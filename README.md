@@ -283,11 +283,6 @@ Until SignPath approves the project, releases are unsigned.
 
 The website (`site/`) is published to GitHub Pages by `.github/workflows/pages.yml`.
 
-## Related projects
-
-[Tweeks](https://www.tweeks.io/) is another browser extension for customizing
-websites and sharing modifications with the community.
-
 ## Trademarks
 
 The OpenAI logo marks chats answered through your ChatGPT plan (Codex). The
