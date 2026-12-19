@@ -56,6 +56,7 @@ export default defineConfig({
             'https://old.reddit.com/*',
             'https://x.com/*',
             'https://kick.com/*',
+            'https://www.youtube.com/*',
             'https://example.com/*',
           ],
         }

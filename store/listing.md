@@ -32,7 +32,7 @@ READY-MADE MODS FOR TWITCH
 • Sidebar thumbnails, uptime in the tab title, and more.
 
 MORE SITES
-Mods for Reddit (where your attention goes), X (who you engage with), Kick, and mods that work on every site, such as total watch time across video sites.
+YouTube (videos vs Shorts, who gets your time, hide Shorts and end-screen cards), Reddit (where your attention goes), X (who you engage with), Kick, and mods that work on every site, such as total watch time across video sites.
 
 BUILD YOUR OWN WITH AI (OPTIONAL)
 Describe what you want in the side panel. Ask AI uses the AI you already pay for, Claude Code or Codex with your ChatGPT plan, through a small optional Windows companion app. The AI studies the site and builds a mod that then runs without AI.
@@ -46,7 +46,7 @@ PRIVATE BY DESIGN
 
 Share mods with friends using a share code. A share code contains only the mod, never your data.
 
-Page Remix is not affiliated with Twitch, Reddit, X, Kick, OpenAI or Anthropic.
+Page Remix is not affiliated with Twitch, YouTube, Reddit, X, Kick, OpenAI or Anthropic.
 
 ## Links
 
@@ -84,7 +84,8 @@ No. All extension code is in the package. User-approved mod scripts run only thr
 Check only what applies:
 - **Website content:** Yes. Mods read pages the user allowed in order to change them or build reports, and Ask AI sends page content to the AI the user chose, only when the user asks.
 - **User activity:** Yes. For example, watch time on Twitch, collected locally for the user's own report.
-- Everything else (personal info, health, financial, authentication, personal communications, location, web history): No.
+- **Web history:** Yes. Watch-time reports record which channels or pages were open and for how long, kept locally.
+- Everything else (personal info, health, financial, authentication, personal communications, location): No.
 
 Certify all three:
 - I do not sell or transfer user data to third parties, outside of the approved use cases.

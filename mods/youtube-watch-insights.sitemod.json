@@ -1,0 +1,198 @@
+{
+  "format": "sitemod/1",
+  "id": "youtube-watch-insights",
+  "icon": "chart",
+  "name": "YouTube: videos vs Shorts, and who you watch",
+  "description": "Counts, on this device only, how long you spend on videos and on Shorts, which channels get your time, and when you watch. The report fills in as you watch.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["youtube", "watch-time", "shorts", "channels", "history"],
+  "sites": ["https://www.youtube.com/*"],
+  "setup": [
+    {
+      "text": "Watch YouTube as usual. Time is counted every 30 seconds while a video or a Short plays in a youtube.com tab, even if the tab is in the background."
+    }
+  ],
+  "collectors": {
+    "videos": {
+      "label": "Video watch time",
+      "description": "Every 30 seconds while a video plays on a youtube.com watch page, saves the video ID, its title and the channel on this device.",
+      "urlRegex": "^https://www\\.youtube\\.com/watch\\?",
+      "everySeconds": 30,
+      "when": { "videoPlaying": true },
+      "fields": {
+        "videoId": { "from": "url", "regex": "[?&]v=([A-Za-z0-9_-]{11})" },
+        "title": [
+          { "from": "dom", "selector": "ytd-watch-metadata h1" },
+          { "from": "value", "value": "Untitled video" }
+        ],
+        "channel": [
+          { "from": "dom", "selector": "ytd-watch-metadata ytd-channel-name a" },
+          { "from": "value", "value": "Unknown channel" }
+        ],
+        "handle": {
+          "from": "dom",
+          "selector": "ytd-watch-metadata ytd-video-owner-renderer a[href^='/@']",
+          "attr": "href",
+          "regex": "^/(@[^/?#]+)"
+        }
+      },
+      "require": ["videoId"]
+    },
+    "shorts": {
+      "label": "Shorts watch time",
+      "description": "Every 30 seconds while a Short plays on youtube.com, saves the Short's ID on this device.",
+      "urlRegex": "^https://www\\.youtube\\.com/shorts/",
+      "everySeconds": 30,
+      "when": { "videoPlaying": true },
+      "fields": {
+        "shortId": { "from": "url", "regex": "/shorts/([A-Za-z0-9_-]{11})" }
+      },
+      "require": ["shortId"]
+    }
+  },
+  "sources": {
+    "videos": { "kind": "collected", "label": "Video watch samples", "collector": "videos" },
+    "shorts": { "kind": "collected", "label": "Shorts watch samples", "collector": "shorts" }
+  },
+  "datasets": {
+    "byChannel": {
+      "from": "videos",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": ["channel", "handle"],
+          "agg": {
+            "seconds": { "fn": "sum", "field": "seconds" },
+            "videos": { "fn": "countDistinct", "field": "videoId" }
+          }
+        },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 15 }
+      ]
+    },
+    "byVideo": {
+      "from": "videos",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": ["videoId", "title", "channel"],
+          "agg": {
+            "seconds": { "fn": "sum", "field": "seconds" },
+            "lastSeen": { "fn": "max", "field": "ts" }
+          }
+        },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 25 }
+      ]
+    },
+    "videos30": {
+      "from": "videos",
+      "pipeline": [
+        { "op": "derive", "field": "age", "fn": "ageDays", "of": "ts" },
+        { "op": "filter", "where": { "field": "age", "lt": 30 } }
+      ]
+    },
+    "shorts30": {
+      "from": "shorts",
+      "pipeline": [
+        { "op": "derive", "field": "age", "fn": "ageDays", "of": "ts" },
+        { "op": "filter", "where": { "field": "age", "lt": 30 } }
+      ]
+    },
+    "videosByDay": {
+      "from": "videos30",
+      "pipeline": [
+        { "op": "derive", "field": "day", "fn": "date", "of": "ts" },
+        { "op": "groupBy", "by": "day", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "day", "dir": "asc" }
+      ]
+    },
+    "shortsByDay": {
+      "from": "shorts30",
+      "pipeline": [
+        { "op": "derive", "field": "day", "fn": "date", "of": "ts" },
+        { "op": "groupBy", "by": "day", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "day", "dir": "asc" }
+      ]
+    },
+    "videosByHour": {
+      "from": "videos",
+      "pipeline": [
+        { "op": "derive", "field": "hour", "fn": "hour", "of": "ts" },
+        { "op": "groupBy", "by": "hour", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "hour", "dir": "asc" }
+      ]
+    },
+    "shortsByHour": {
+      "from": "shorts",
+      "pipeline": [
+        { "op": "derive", "field": "hour", "fn": "hour", "of": "ts" },
+        { "op": "groupBy", "by": "hour", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "hour", "dir": "asc" }
+      ]
+    }
+  },
+  "view": {
+    "title": "What you watch on YouTube",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "id": "summary",
+            "items": [
+              { "label": "Videos, last 30 days", "dataset": "videos30", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+              { "label": "Shorts, last 30 days", "dataset": "shorts30", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+              { "label": "Shorts watched", "dataset": "shorts", "value": { "fn": "countDistinct", "field": "shortId" }, "format": "number" },
+              { "label": "Channels", "dataset": "videos", "value": { "fn": "countDistinct", "field": "channel" }, "format": "number" },
+              { "label": "Counting since", "dataset": "videos", "value": { "fn": "min", "field": "ts" }, "format": "date" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Videos vs Shorts, last 30 days",
+        "widgets": [
+          { "type": "columns", "id": "videosDaily", "title": "Videos per day", "dataset": "videosByDay", "label": "day", "value": "seconds", "format": "duration", "labelFormat": "date" },
+          { "type": "columns", "id": "shortsDaily", "title": "Shorts per day", "dataset": "shortsByDay", "label": "day", "value": "seconds", "format": "duration", "labelFormat": "date" }
+        ]
+      },
+      {
+        "title": "Who gets your time",
+        "widgets": [
+          {
+            "type": "bar",
+            "id": "topChannels",
+            "title": "Channels",
+            "dataset": "byChannel",
+            "label": "channel",
+            "value": "seconds",
+            "format": "duration",
+            "link": "{{origin}}/{{row.handle}}",
+            "empty": "Nothing yet. Watch a video for a minute and come back."
+          },
+          {
+            "type": "table",
+            "id": "topVideos",
+            "title": "Videos you spent the most time on",
+            "dataset": "byVideo",
+            "columns": [
+              { "field": "title", "label": "Video", "link": "{{origin}}/watch?v={{row.videoId}}" },
+              { "field": "channel", "label": "Channel" },
+              { "field": "seconds", "label": "Time", "format": "duration" }
+            ],
+            "limit": 25
+          }
+        ]
+      },
+      {
+        "title": "When you watch",
+        "widgets": [
+          { "type": "columns", "id": "videosHourly", "title": "Videos by hour of day", "dataset": "videosByHour", "label": "hour", "value": "seconds", "format": "duration" },
+          { "type": "columns", "id": "shortsHourly", "title": "Shorts by hour of day", "dataset": "shortsByHour", "label": "hour", "value": "seconds", "format": "duration" }
+        ]
+      }
+    ]
+  }
+}

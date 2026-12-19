@@ -1,0 +1,45 @@
+{
+  "format": "sitemod/1",
+  "id": "youtube-clean-up",
+  "icon": "eye",
+  "name": "YouTube: hide Shorts and end-screen cards",
+  "description": "Hides Shorts shelves on the home page and in search, the Shorts link in the side menu, and the cards that cover the end of a video. Each part can be turned off on its own. The Shorts link is found by its English label.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["youtube", "shorts", "distraction", "clean", "hide"],
+  "sites": ["https://www.youtube.com/*"],
+  "patches": {
+    "homeShorts": {
+      "type": "hide",
+      "label": "Hide Shorts shelves on the home and subscriptions pages",
+      "target": [
+        "ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])",
+        "ytd-rich-shelf-renderer[is-shorts]",
+        "ytd-rich-item-renderer:has(a[href^='/shorts/'])"
+      ]
+    },
+    "searchShorts": {
+      "type": "hide",
+      "label": "Hide Shorts in search results and on watch pages",
+      "target": [
+        "grid-shelf-view-model:has(ytm-shorts-lockup-view-model)",
+        "ytd-reel-shelf-renderer",
+        "ytd-video-renderer:has(a[href^='/shorts/'])"
+      ]
+    },
+    "menuShorts": {
+      "type": "hide",
+      "label": "Hide the Shorts link in the side menu",
+      "target": [
+        "ytd-guide-entry-renderer:has(a[title='Shorts'])",
+        "ytd-mini-guide-entry-renderer:has(a[title='Shorts'])",
+        "ytd-mini-guide-entry-renderer[aria-label='Shorts']"
+      ]
+    },
+    "endCards": {
+      "type": "hide",
+      "label": "Hide end-screen cards over the last seconds of a video",
+      "target": [".ytp-ce-element"]
+    }
+  }
+}
