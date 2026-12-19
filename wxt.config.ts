@@ -60,6 +60,7 @@ export default defineConfig({
             'https://www.google.com/*',
             'https://www.amazon.com/*',
             'https://www.linkedin.com/*',
+            'https://en.wikipedia.org/*',
             'https://example.com/*',
           ],
         }

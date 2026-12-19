@@ -1,0 +1,155 @@
+{
+  "format": "sitemod/1",
+  "id": "wikipedia-reading-insights",
+  "icon": "chart",
+  "name": "Wikipedia: what you read",
+  "description": "Counts, on this device only, how long English Wikipedia articles stay open in front of you, so you can see which articles and topics you actually read and when. Time counts only while the tab is visible.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["wikipedia", "reading", "history", "articles", "learning"],
+  "sites": ["https://en.wikipedia.org/*"],
+  "setup": [
+    {
+      "text": "Read Wikipedia as usual. Time is counted every 15 seconds while an article is the visible tab. Background tabs aren't counted."
+    }
+  ],
+  "collectors": {
+    "reading": {
+      "label": "Reading time",
+      "description": "Every 15 seconds while an English Wikipedia article is the visible tab, saves the article's name and its one-line description on this device.",
+      "urlRegex": "^https://en\\.wikipedia\\.org/wiki/[^:?#]+(?:[?#].*)?$",
+      "everySeconds": 15,
+      "when": { "visible": true, "selectorExists": "body.ns-0" },
+      "fields": {
+        "page": { "from": "url", "regex": "^https://en\\.wikipedia\\.org/wiki/([^?#]+)" },
+        "title": [
+          { "from": "dom", "selector": "#firstHeading" },
+          { "from": "value", "value": "Untitled article" }
+        ],
+        "topic": [
+          { "from": "dom", "selector": ".shortdescription" },
+          { "from": "value", "value": "No description" }
+        ]
+      },
+      "require": ["page"]
+    }
+  },
+  "sources": {
+    "reading": { "kind": "collected", "label": "Reading samples", "collector": "reading" }
+  },
+  "datasets": {
+    "byArticle": {
+      "from": "reading",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": ["page", "title", "topic"],
+          "agg": {
+            "seconds": { "fn": "sum", "field": "seconds" },
+            "lastSeen": { "fn": "max", "field": "ts" }
+          }
+        },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 25 }
+      ]
+    },
+    "recent": {
+      "from": "reading",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": ["page", "title"],
+          "agg": {
+            "seconds": { "fn": "sum", "field": "seconds" },
+            "lastSeen": { "fn": "max", "field": "ts" }
+          }
+        },
+        { "op": "sort", "by": "lastSeen", "dir": "desc" },
+        { "op": "limit", "n": 15 }
+      ]
+    },
+    "last30": {
+      "from": "reading",
+      "pipeline": [
+        { "op": "derive", "field": "age", "fn": "ageDays", "of": "ts" },
+        { "op": "filter", "where": { "field": "age", "lt": 30 } }
+      ]
+    },
+    "byDay": {
+      "from": "last30",
+      "pipeline": [
+        { "op": "derive", "field": "day", "fn": "date", "of": "ts" },
+        { "op": "groupBy", "by": "day", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "day", "dir": "asc" }
+      ]
+    },
+    "byHour": {
+      "from": "reading",
+      "pipeline": [
+        { "op": "derive", "field": "hour", "fn": "hour", "of": "ts" },
+        { "op": "groupBy", "by": "hour", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "hour", "dir": "asc" }
+      ]
+    }
+  },
+  "view": {
+    "title": "What you read on Wikipedia",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "id": "summary",
+            "items": [
+              { "label": "Total reading time", "dataset": "reading", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+              { "label": "Last 30 days", "dataset": "last30", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+              { "label": "Articles", "dataset": "reading", "value": { "fn": "countDistinct", "field": "page" }, "format": "number" },
+              { "label": "Counting since", "dataset": "reading", "value": { "fn": "min", "field": "ts" }, "format": "date" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Most read",
+        "widgets": [
+          {
+            "type": "table",
+            "id": "topArticles",
+            "title": "Articles you spent the most time on",
+            "dataset": "byArticle",
+            "columns": [
+              { "field": "title", "label": "Article", "link": "{{origin}}/wiki/{{row.title}}" },
+              { "field": "topic", "label": "About" },
+              { "field": "seconds", "label": "Time", "format": "duration" }
+            ],
+            "limit": 25
+          }
+        ]
+      },
+      {
+        "title": "Recently read",
+        "widgets": [
+          {
+            "type": "table",
+            "id": "recentArticles",
+            "title": "Latest articles",
+            "dataset": "recent",
+            "columns": [
+              { "field": "title", "label": "Article", "link": "{{origin}}/wiki/{{row.title}}" },
+              { "field": "lastSeen", "label": "Last read", "format": "date" },
+              { "field": "seconds", "label": "Time", "format": "duration" }
+            ],
+            "limit": 15
+          }
+        ]
+      },
+      {
+        "title": "When you read",
+        "widgets": [
+          { "type": "columns", "id": "daily", "title": "Last 30 days", "dataset": "byDay", "label": "day", "value": "seconds", "format": "duration", "labelFormat": "date" },
+          { "type": "columns", "id": "hourly", "title": "By hour of day", "dataset": "byHour", "label": "hour", "value": "seconds", "format": "duration" }
+        ]
+      }
+    ]
+  }
+}
