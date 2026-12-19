@@ -1,0 +1,198 @@
+{
+  "format": "sitemod/1",
+  "id": "amazon-price-log",
+  "icon": "chart",
+  "name": "Amazon: price log for products you view",
+  "description": "Every time you look at a product page, saves its ASIN, title and the price Amazon shows you, on this device only. The report lists each product with its latest, lowest and highest price seen, and which prices changed between your visits. Only products you open are logged; nothing is fetched in the background. Built for amazon.com.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["amazon", "shopping", "price", "price-history", "deals"],
+  "sites": ["https://www.amazon.com/*"],
+  "setup": [
+    {
+      "text": "Shop as usual. While a product page is open and visible, its price is noted every 15 seconds. Come back to a product on another day to see whether the price moved."
+    }
+  ],
+  "collectors": {
+    "views": {
+      "label": "Product prices",
+      "description": "Every 15 seconds while an amazon.com product page is visible, saves the product's ASIN, title, shown price and currency on this device.",
+      "urlRegex": "^https://www\\.amazon\\.com/(?:[^?#]*/)?(?:dp|gp/product)/[A-Z0-9]{10}",
+      "everySeconds": 15,
+      "when": { "visible": true },
+      "fields": {
+        "asin": [
+          { "from": "url", "regex": "/(?:dp|gp/product)/([A-Z0-9]{10})" },
+          { "from": "dom", "selector": "input#ASIN", "attr": "value" }
+        ],
+        "title": [
+          { "from": "dom", "selector": "#productTitle" },
+          { "from": "value", "value": "Untitled product" }
+        ],
+        "price": [
+          { "from": "dom", "selector": "input[name*='customerVisiblePrice][amount]']", "attr": "value", "regex": "^([0-9]+(?:\\.[0-9]+)?)$" },
+          { "from": "dom", "selector": "#twister-plus-price-data-price", "attr": "value", "regex": "^([0-9]+(?:\\.[0-9]+)?)$" },
+          { "from": "dom", "selector": "#corePrice_feature_div .a-price .a-offscreen", "regex": "^[^0-9]*([0-9]+(?:\\.[0-9]+)?)$" }
+        ],
+        "currency": [
+          { "from": "dom", "selector": "input[name*='customerVisiblePrice][currencyCode]']", "attr": "value" }
+        ]
+      },
+      "require": ["asin", "price"]
+    }
+  },
+  "sources": {
+    "views": { "kind": "collected", "label": "Product price samples", "collector": "views" }
+  },
+  "datasets": {
+    "products": {
+      "from": "views",
+      "pipeline": [
+        { "op": "derive", "field": "day", "fn": "date", "of": "ts" },
+        { "op": "sort", "by": "ts", "dir": "desc" },
+        {
+          "op": "groupBy",
+          "by": "asin",
+          "agg": {
+            "title": { "fn": "first", "field": "title" },
+            "price": { "fn": "first", "field": "price" },
+            "currency": { "fn": "first", "field": "currency" },
+            "low": { "fn": "min", "field": "price" },
+            "high": { "fn": "max", "field": "price" },
+            "prices": { "fn": "countDistinct", "field": "price" },
+            "days": { "fn": "countDistinct", "field": "day" },
+            "firstSeen": { "fn": "min", "field": "ts" },
+            "lastSeen": { "fn": "max", "field": "ts" },
+            "seconds": { "fn": "sum", "field": "seconds" }
+          }
+        },
+        { "op": "sort", "by": "lastSeen", "dir": "desc" }
+      ]
+    },
+    "changed": {
+      "from": "products",
+      "pipeline": [{ "op": "filter", "where": { "field": "prices", "gt": 1 } }]
+    },
+    "revisited": {
+      "from": "products",
+      "pipeline": [
+        { "op": "filter", "where": { "field": "days", "gt": 1 } },
+        { "op": "sort", "by": "days", "dir": "desc" },
+        { "op": "limit", "n": 15 }
+      ]
+    },
+    "history": {
+      "from": "views",
+      "pipeline": [
+        { "op": "derive", "field": "day", "fn": "date", "of": "ts" },
+        {
+          "op": "groupBy",
+          "by": ["day", "asin"],
+          "agg": {
+            "title": { "fn": "first", "field": "title" },
+            "low": { "fn": "min", "field": "price" },
+            "high": { "fn": "max", "field": "price" },
+            "currency": { "fn": "first", "field": "currency" }
+          }
+        },
+        { "op": "sort", "by": "day", "dir": "desc" },
+        { "op": "limit", "n": 300 }
+      ]
+    }
+  },
+  "view": {
+    "title": "Prices of products you viewed on Amazon",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "id": "summary",
+            "items": [
+              { "label": "Products logged", "dataset": "products", "value": { "fn": "count" }, "format": "number" },
+              { "label": "Prices that changed", "dataset": "changed", "value": { "fn": "count" }, "format": "number" },
+              { "label": "Time on product pages", "dataset": "views", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+              { "label": "Logging since", "dataset": "views", "value": { "fn": "min", "field": "ts" }, "format": "date" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Prices that changed",
+        "widgets": [
+          {
+            "type": "table",
+            "id": "changedTable",
+            "title": "Products whose price moved while you were watching",
+            "dataset": "changed",
+            "columns": [
+              { "field": "title", "label": "Product", "link": "{{origin}}/dp/{{row.asin}}" },
+              { "field": "price", "label": "Latest" },
+              { "field": "low", "label": "Lowest" },
+              { "field": "high", "label": "Highest" },
+              { "field": "currency", "label": "Currency" },
+              { "field": "lastSeen", "label": "Last viewed", "format": "date" }
+            ],
+            "limit": 50,
+            "empty": "No price changes yet. Prices are compared between your visits to the same product."
+          }
+        ]
+      },
+      {
+        "title": "Everything you looked at",
+        "widgets": [
+          {
+            "type": "table",
+            "id": "productsTable",
+            "title": "Products, most recent first",
+            "dataset": "products",
+            "columns": [
+              { "field": "title", "label": "Product", "link": "{{origin}}/dp/{{row.asin}}" },
+              { "field": "price", "label": "Latest" },
+              { "field": "low", "label": "Lowest" },
+              { "field": "currency", "label": "Currency" },
+              { "field": "days", "label": "Days viewed", "format": "number" },
+              { "field": "lastSeen", "label": "Last viewed", "format": "date" }
+            ],
+            "limit": 100,
+            "empty": "Nothing yet. Open a product page on amazon.com and come back in a minute."
+          },
+          {
+            "type": "bar",
+            "id": "revisitedBar",
+            "title": "Products you kept coming back to (days viewed)",
+            "dataset": "revisited",
+            "label": "title",
+            "value": "days",
+            "format": "number",
+            "link": "{{origin}}/dp/{{row.asin}}",
+            "empty": "Products you view on more than one day show up here."
+          }
+        ]
+      },
+      {
+        "title": "Price by day",
+        "widgets": [
+          {
+            "type": "table",
+            "id": "historyTable",
+            "title": "Price seen each day you viewed a product",
+            "dataset": "history",
+            "columns": [
+              { "field": "day", "label": "Day", "format": "date" },
+              { "field": "title", "label": "Product", "link": "{{origin}}/dp/{{row.asin}}" },
+              { "field": "low", "label": "Lowest" },
+              { "field": "high", "label": "Highest" },
+              { "field": "currency", "label": "Currency" }
+            ],
+            "limit": 300
+          },
+          {
+            "type": "text",
+            "text": "Prices are what amazon.com showed you at the time, for the delivery location set in your browser. They don't include shipping, coupons or other sellers' offers."
+          }
+        ]
+      }
+    ]
+  }
+}
