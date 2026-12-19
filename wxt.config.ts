@@ -61,6 +61,8 @@ export default defineConfig({
             'https://www.amazon.com/*',
             'https://www.linkedin.com/*',
             'https://en.wikipedia.org/*',
+            'https://github.com/*',
+            'https://news.ycombinator.com/*',
             'https://example.com/*',
           ],
         }

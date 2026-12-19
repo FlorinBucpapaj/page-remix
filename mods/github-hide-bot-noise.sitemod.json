@@ -1,0 +1,30 @@
+{
+  "format": "sitemod/1",
+  "id": "github-hide-bot-noise",
+  "icon": "eye",
+  "name": "GitHub: hide bot comments in issues and pull requests",
+  "description": "Hides comments posted by GitHub Apps (bots such as github-actions, dependabot, codecov, vercel or netlify) in issue and pull request conversations, and bot events such as labels added or the issue being locked. Bots are recognized by their /apps/ profile link, so people's comments are never hidden. Each part can be turned off on its own. Nothing is sent anywhere.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["github", "bots", "issues", "pull-requests", "clean", "hide"],
+  "sites": ["https://github.com/*"],
+  "patches": {
+    "botComments": {
+      "type": "hide",
+      "label": "Hide comments by bots",
+      "urlRegex": "^https://github\\.com/[^/?#]+/[^/?#]+/(issues|pull)/\\d+",
+      "target": [
+        "li[data-wrapper-timeline-id]:has([data-testid='avatar-link'][href^='/apps/'])",
+        ".js-timeline-item:has(> .js-comment-container > .TimelineItem-avatar a[href^='/apps/'])"
+      ]
+    },
+    "botEvents": {
+      "type": "hide",
+      "label": "Hide bot events in issues (labels, closing, locking)",
+      "urlRegex": "^https://github\\.com/[^/?#]+/[^/?#]+/issues/\\d+",
+      "target": [
+        "li[data-wrapper-timeline-id]:not([data-wrapper-timeline-id^='IC_']):has(a[href^='/apps/'])"
+      ]
+    }
+  }
+}

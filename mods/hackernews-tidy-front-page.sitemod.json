@@ -1,0 +1,66 @@
+{
+  "format": "sitemod/1",
+  "id": "hackernews-tidy-front-page",
+  "icon": "eye",
+  "name": "Hacker News: skip paywalls and job ads, peek at comments",
+  "description": "In story lists, hides stories from nytimes.com, wsj.com, bloomberg.com, ft.com, economist.com, washingtonpost.com, newyorker.com, theatlantic.com, wired.com, businessinsider.com, theinformation.com, latimes.com, hbr.org and telegraph.co.uk (mostly paywalled), and the YC job ads. Resting the pointer on a \"comments\" link shows the thread in a small preview. Each part can be turned off on its own.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": [
+    "hackernews",
+    "paywall",
+    "jobs",
+    "preview",
+    "clean",
+    "hide"
+  ],
+  "sites": [
+    "https://news.ycombinator.com/*"
+  ],
+  "patches": {
+    "paywalls": {
+      "type": "hide",
+      "label": "Hide stories from paywalled news sites",
+      "urlRegex": "^https://news\\.ycombinator\\.com/(?!item|from)",
+      "target": [
+        "tr.athing:has(.sitebit a:is([href$=\"=nytimes.com\"],[href$=\"=wsj.com\"],[href$=\"=bloomberg.com\"],[href$=\"=ft.com\"],[href$=\"=economist.com\"],[href$=\"=washingtonpost.com\"],[href$=\"=newyorker.com\"]))",
+        "tr.athing:has(.sitebit a:is([href$=\"=nytimes.com\"],[href$=\"=wsj.com\"],[href$=\"=bloomberg.com\"],[href$=\"=ft.com\"],[href$=\"=economist.com\"],[href$=\"=washingtonpost.com\"],[href$=\"=newyorker.com\"])) + tr",
+        "tr.athing:has(.sitebit a:is([href$=\"=nytimes.com\"],[href$=\"=wsj.com\"],[href$=\"=bloomberg.com\"],[href$=\"=ft.com\"],[href$=\"=economist.com\"],[href$=\"=washingtonpost.com\"],[href$=\"=newyorker.com\"])) + tr + tr.spacer",
+        "tr.athing:has(.sitebit a:is([href$=\"=theatlantic.com\"],[href$=\"=wired.com\"],[href$=\"=businessinsider.com\"],[href$=\"=theinformation.com\"],[href$=\"=latimes.com\"],[href$=\"=hbr.org\"],[href$=\"=telegraph.co.uk\"]))",
+        "tr.athing:has(.sitebit a:is([href$=\"=theatlantic.com\"],[href$=\"=wired.com\"],[href$=\"=businessinsider.com\"],[href$=\"=theinformation.com\"],[href$=\"=latimes.com\"],[href$=\"=hbr.org\"],[href$=\"=telegraph.co.uk\"])) + tr",
+        "tr.athing:has(.sitebit a:is([href$=\"=theatlantic.com\"],[href$=\"=wired.com\"],[href$=\"=businessinsider.com\"],[href$=\"=theinformation.com\"],[href$=\"=latimes.com\"],[href$=\"=hbr.org\"],[href$=\"=telegraph.co.uk\"])) + tr + tr.spacer"
+      ]
+    },
+    "jobAds": {
+      "type": "hide",
+      "label": "Hide YC job ads in story lists",
+      "urlRegex": "^https://news\\.ycombinator\\.com/(?!jobs|item|from)",
+      "target": [
+        "tr.athing.submission:has(+ tr > td.subtext > .age:first-child)",
+        "tr:has(> td.subtext > .age:first-child)",
+        "tr:has(> td.subtext > .age:first-child) + tr.spacer"
+      ]
+    },
+    "commentsPreview": {
+      "type": "hoverPreview",
+      "label": "Preview the thread when you hover a comments link",
+      "urlRegex": "^https://news\\.ycombinator\\.com/(?!item)",
+      "target": "td.subtext .subline > a[href^=\"item?id=\"]",
+      "params": {
+        "id": {
+          "from": "attr",
+          "attr": "href",
+          "regex": "id=(\\d+)"
+        }
+      },
+      "content": {
+        "kind": "embed",
+        "url": "{{origin}}/item?id={{param.id}}",
+        "width": 560,
+        "height": 420
+      },
+      "delayMs": 600,
+      "placement": "below"
+    }
+  }
+}
