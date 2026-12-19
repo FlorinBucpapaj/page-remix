@@ -1,0 +1,50 @@
+{
+  "format": "sitemod/1",
+  "id": "google-search-clean-up",
+  "icon": "eye",
+  "name": "Google Search: hide AI Overviews and ads",
+  "description": "Hides the AI Overview box, the AI Mode tab and sponsored results on google.com searches, and adds a \"Web only\" button that switches to Google's plain list of links. Each part can be turned off on its own. Works on www.google.com only.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["google", "search", "ai-overview", "ads", "clean"],
+  "sites": ["https://www.google.com/*"],
+  "patches": {
+    "aiOverview": {
+      "type": "hide",
+      "label": "Hide the AI Overview box above the results",
+      "urlRegex": "^https://www\\.google\\.com/search",
+      "target": [
+        "#rcnt div[data-hveid]:has(#m-x-content):not(:has(#rso)):not(:has([data-q])):not(:has([data-async-elrc]))"
+      ]
+    },
+    "aiModeTab": {
+      "type": "hide",
+      "label": "Hide the AI Mode tab",
+      "urlRegex": "^https://www\\.google\\.com/search",
+      "target": ["a[href*='udm=50']"]
+    },
+    "ads": {
+      "type": "hide",
+      "label": "Hide sponsored results at the top and bottom",
+      "urlRegex": "^https://www\\.google\\.com/search",
+      "target": ["#tads", "#tadsb", "#bottomads", "#atvcap", ".commercial-unit-desktop-top", ".commercial-unit-desktop-rhs"]
+    },
+    "webOnly": {
+      "type": "button",
+      "label": "\"Web only\" button: plain links, no AI or extras",
+      "urlRegex": "^https://www\\.google\\.com/search\\?(?!.*[?&]udm=)",
+      "anchor": {
+        "selector": ["div[role='listitem']:has(a[href*='udm=2&'])", "div[role='listitem']:has(a[href*='udm=2'])"],
+        "position": "before"
+      },
+      "text": "Web only",
+      "title": "Show only links to web pages (Google's Web filter)",
+      "look": { "copyFrom": ["a[jsname='pxBnId']"] },
+      "action": {
+        "kind": "click",
+        "selector": ["a[href*='udm=web']", "a[href*='udm=14']"],
+        "missing": "Google didn't offer its Web filter for this search."
+      }
+    }
+  }
+}

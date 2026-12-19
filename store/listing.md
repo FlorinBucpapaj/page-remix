@@ -32,7 +32,7 @@ READY-MADE MODS FOR TWITCH
 • Sidebar thumbnails, uptime in the tab title, and more.
 
 MORE SITES
-YouTube (videos vs Shorts, who gets your time, hide Shorts and end-screen cards), Reddit (where your attention goes), X (who you engage with), Kick, and mods that work on every site, such as total watch time across video sites.
+Google Search (hide AI Overviews and ads), YouTube (videos vs Shorts, who gets your time, hide Shorts and end-screen cards), Reddit (where your attention goes), X (who you engage with), Kick, and mods that work on every site, such as total watch time across video sites.
 
 BUILD YOUR OWN WITH AI (OPTIONAL)
 Describe what you want in the side panel. Ask AI uses the AI you already pay for, Claude Code or Codex with your ChatGPT plan, through a small optional Windows companion app. The AI studies the site and builds a mod that then runs without AI.
@@ -46,7 +46,7 @@ PRIVATE BY DESIGN
 
 Share mods with friends using a share code. A share code contains only the mod, never your data.
 
-Page Remix is not affiliated with Twitch, YouTube, Reddit, X, Kick, OpenAI or Anthropic.
+Page Remix is not affiliated with Google, Twitch, YouTube, Reddit, X, Kick, OpenAI or Anthropic.
 
 ## Links
 

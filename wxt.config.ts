@@ -57,6 +57,7 @@ export default defineConfig({
             'https://x.com/*',
             'https://kick.com/*',
             'https://www.youtube.com/*',
+            'https://www.google.com/*',
             'https://example.com/*',
           ],
         }
