@@ -1,8 +1,8 @@
 {
   "name": "page-remix",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
-  "description": "Build persistent, shareable custom reports and UI on top of websites. Working name.",
+  "description": "Mods for YouTube, Google, Amazon, Twitch, GitHub and more: hide clutter, see your own stats, build your own with AI. No tracking.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

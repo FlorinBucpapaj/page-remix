@@ -10,7 +10,7 @@ Page Remix: Twitch Previews, Watch Stats & Site Mods
 
 ## Summary / short description (max 132 characters)
 
-Mods for the sites you use: Twitch hover previews, a Clip button and watch-time stats. Build your own with AI. No account, no tracking.
+Mods for YouTube, Google, Amazon, Twitch, GitHub and more: hide clutter, see your own stats, build your own with AI. No tracking.
 
 ## Category
 
@@ -25,14 +25,15 @@ English
 
 Page Remix adds features to the websites you use, and keeps your data in your browser.
 
-READY-MADE MODS FOR TWITCH
-• Live previews: hover a channel in the sidebar to watch a muted live preview without leaving the page.
-• Clip button: a Clip button next to Follow, so clipping is one click away.
-• What you actually watch: Twitch doesn't show your watch history. Page Remix counts the time you spend on each channel and turns it into a private report: top channels, categories, and late-night viewing.
-• Sidebar thumbnails, uptime in the tab title, and more.
-
-MORE SITES
-Google Search (hide AI Overviews, ads and other extras, one-click recent results), Amazon (hide sponsored results, price history charts, a price log for products you view), LinkedIn (hide promoted posts, a log of jobs you looked at), Wikipedia (what you read), GitHub (repos you spend time in, hide bot comments), Hacker News (reading report, skip paywalled sites and job ads, comment previews), YouTube (videos vs Shorts, who gets your time, hide Shorts and end-screen cards, a focus mode without recommendations), Reddit (where your attention goes), X (who you engage with), Kick, and mods that work on every site, such as total watch time across video sites.
+READY-MADE MODS (install in one click, turn each part on or off)
+• YouTube: hide Shorts and end-screen cards, a focus mode without recommendations, and a private report of time on videos vs Shorts and which channels get your time.
+• Google Search: hide AI Overviews, the AI Mode tab, ads, "People also ask" and other extras. One-click "Past week" and "Web only" buttons.
+• Amazon: hide sponsored results, see a price-history chart when you hover a price, and keep a private log of prices you've seen.
+• Twitch: live previews when you hover a sidebar channel, a Clip button next to Follow, and a report of what you actually watch.
+• GitHub: hide bot comments, and see which repos you spend time in.
+• Hacker News: skip paywalled sites and job ads, preview comments on hover, read without comments, and a reading report.
+• LinkedIn: hide promoted posts and upsells, and keep a private log of jobs you looked at.
+• Wikipedia, Reddit, X, Kick, and mods that work on every site, such as total watch time across video sites.
 
 BUILD YOUR OWN WITH AI (OPTIONAL)
 Describe what you want in the side panel. Ask AI uses the AI you already pay for, Claude Code or Codex with your ChatGPT plan, through a small optional Windows companion app. The AI studies the site and builds a mod that then runs without AI.
@@ -104,7 +105,7 @@ Everything works with no login. To test: open https://www.twitch.tv, open the Pa
 
 ## Releasing an update
 
-1. Bump `version` in `package.json` (for example 0.1.2), and bump the version in each starter mod you changed.
+1. Bump `version` in `package.json` (for example 0.2.1), and bump the version in each starter mod you changed.
 2. `npm run zip:store` builds `.output-store/page-remix-<version>-chrome.zip`.
 3. Chrome dashboard: Package → Upload new package → Submit for review. Edge Partner Center: Update → Packages → Replace → Publish.
 4. Only if the listing changed: edit this file and paste the changed fields. Only if the UI changed: `npm run build:e2e && npm run store:assets` for new screenshots.

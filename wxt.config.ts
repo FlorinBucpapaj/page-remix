@@ -19,10 +19,10 @@ export default defineConfig({
   manifest: ({ mode }) => ({
     name: 'Page Remix',
     description:
-      'Build persistent, shareable reports and UI on top of the sites you use. Your data stays on your device.',
+      'Mods for YouTube, Google, Amazon, Twitch, GitHub and more: hide clutter, see your own stats, build your own with AI. No tracking.',
     // Store builds (npm run zip:store) leave out the pinned key, which the stores
     // don't accept, and the local build stamp.
-    ...(process.env.STORE_BUILD ? {} : { key: EXTENSION_KEY, version_name: '0.1.1 build ' + Date.now() }),
+    ...(process.env.STORE_BUILD ? {} : { key: EXTENSION_KEY, version_name: `${process.env.npm_package_version ?? ''} build ${Date.now()}` }),
     permissions: [
       'storage',
       'unlimitedStorage',
