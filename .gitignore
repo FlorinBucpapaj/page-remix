@@ -13,3 +13,4 @@ companion/host.sh
 companion/dev.sitemods.companion.json
 .playwright-mcp/
 docs/growth-plan.html
+.output-store/

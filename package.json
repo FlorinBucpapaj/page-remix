@@ -1,5 +1,5 @@
 {
-  "name": "sitemods",
+  "name": "page-remix",
   "version": "0.1.1",
   "private": true,
   "description": "Build persistent, shareable custom reports and UI on top of websites. Working name.",
@@ -21,7 +21,9 @@
     "companion:install": "node companion/install.mjs",
     "companion:uninstall": "node companion/install.mjs --uninstall",
     "companion:package": "node scripts/package-companion.mjs",
-    "registry:bundle": "node scripts/registry-bundle.mjs"
+    "registry:bundle": "node scripts/registry-bundle.mjs",
+    "store:assets": "tsx scripts/store-assets.ts",
+    "zip:store": "node scripts/zip-store.mjs"
   },
   "dependencies": {
     "idb": "^8.0.4",

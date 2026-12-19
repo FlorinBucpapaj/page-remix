@@ -12,13 +12,17 @@ export const EXTENSION_ID = 'gpakhcabmihkkbghcmachdookkdhgoap';
 // See https://wxt.dev/api/config.html
 export default defineConfig({
   srcDir: 'src',
+  // Store packages build into their own folder, so the unpacked dev build (which
+  // keeps the pinned extension id) is never replaced by one without it.
+  outDir: process.env.STORE_BUILD ? '.output-store' : '.output',
   modules: ['@wxt-dev/module-react'],
   manifest: ({ mode }) => ({
     name: 'Page Remix',
     description:
       'Build persistent, shareable reports and UI on top of the sites you use. Your data stays on your device.',
-    key: EXTENSION_KEY,
-    version_name: '0.1.1 build ' + Date.now(),
+    // Store builds (npm run zip:store) leave out the pinned key, which the stores
+    // don't accept, and the local build stamp.
+    ...(process.env.STORE_BUILD ? {} : { key: EXTENSION_KEY, version_name: '0.1.1 build ' + Date.now() }),
     permissions: [
       'storage',
       'unlimitedStorage',
