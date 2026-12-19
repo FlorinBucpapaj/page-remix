@@ -1,0 +1,44 @@
+{
+  "format": "sitemod/1",
+  "id": "amazon-hide-sponsored",
+  "icon": "eye",
+  "name": "Amazon: hide sponsored results and ad carousels",
+  "description": "Hides sponsored products in search results, the sponsored brand banners, video ads and carousels between them, and the sponsored product carousels and ad slots on product pages. Matched by Amazon's own ad markup rather than the word \"Sponsored\". Each part can be turned off on its own. Built for amazon.com.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["amazon", "shopping", "sponsored", "ads", "hide", "clean"],
+  "sites": ["https://www.amazon.com/*"],
+  "patches": {
+    "searchSponsored": {
+      "type": "hide",
+      "label": "Hide sponsored products in search results",
+      "target": [
+        "[data-component-type='s-search-result'].AdHolder",
+        "[data-component-type='s-search-result']:has(.puis-sponsored-label-text)",
+        "[data-component-type='s-search-result']:has(a[href*='/sspa/click'])"
+      ]
+    },
+    "searchAdBlocks": {
+      "type": "hide",
+      "label": "Hide sponsored banners, videos and carousels in search",
+      "target": [
+        ".s-result-item.AdHolder",
+        ".s-result-item:has(.s-widget-sponsored-label-text)",
+        ".s-result-item:has([class*='ad-feedback'])",
+        ".s-result-item:has([data-component-type='sbv-video-single-product'])"
+      ]
+    },
+    "productSponsored": {
+      "type": "hide",
+      "label": "Hide sponsored carousels and ad slots on product pages",
+      "target": [
+        "[id^='sims-sponsoredProducts']",
+        "div.a-carousel-container[id^='sp_detail']",
+        "[data-cel-widget^='adplacements:']",
+        "[id$='-dramabot_feature_div']",
+        "#cr-ADPlaceholder",
+        "[data-cel-widget^='multi-brand-video-desktop']"
+      ]
+    }
+  }
+}

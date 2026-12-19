@@ -1,0 +1,168 @@
+{
+  "format": "sitemod/1",
+  "id": "linkedin-jobs-viewed",
+  "icon": "clock",
+  "name": "LinkedIn: jobs you looked at",
+  "description": "Keeps a private log, on this device only, of the job postings you open on LinkedIn: job ID, title, company and location, plus how long you spent on each. The report shows which companies you look at most and how many jobs you open per day. Checked on public job pages while signed out. The signed-in job view uses other markup, which was not checked, so titles or companies may be missing there.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["linkedin", "jobs", "job-search", "history", "companies"],
+  "sites": ["https://www.linkedin.com/*"],
+  "setup": [
+    {
+      "text": "Browse jobs as usual. While a job posting is open and the tab is visible, it is noted every 15 seconds.",
+      "url": "{{origin}}/jobs/"
+    }
+  ],
+  "collectors": {
+    "jobs": {
+      "label": "Job postings you open",
+      "description": "Every 15 seconds while a LinkedIn job posting is visible, saves its job ID, title, company and location on this device.",
+      "urlRegex": "^https://www\\.linkedin\\.com/jobs/(?:view/|search|collections)",
+      "everySeconds": 15,
+      "when": { "visible": true },
+      "fields": {
+        "jobId": [
+          { "from": "url", "regex": "/jobs/view/(?:[^/?#]*-)?([0-9]{6,})" },
+          { "from": "url", "regex": "[?&]currentJobId=([0-9]{6,})" }
+        ],
+        "title": [
+          { "from": "dom", "selector": "h1.top-card-layout__title" },
+          { "from": "dom", "selector": ".job-details-jobs-unified-top-card__job-title h1" },
+          { "from": "dom", "selector": ".job-details-jobs-unified-top-card__job-title" },
+          { "from": "dom", "selector": "title", "regex": "^(?:\\(\\d+\\)\\s*)?([^|]+?)\\s*\\|\\s*[^|]+?\\s*\\|\\s*LinkedIn$" }
+        ],
+        "company": [
+          { "from": "dom", "selector": "a.topcard__org-name-link" },
+          { "from": "dom", "selector": ".job-details-jobs-unified-top-card__company-name a" },
+          { "from": "dom", "selector": ".job-details-jobs-unified-top-card__company-name" },
+          { "from": "dom", "selector": "title", "regex": "^(?:\\(\\d+\\)\\s*)?[^|]+?\\s*\\|\\s*([^|]+?)\\s*\\|\\s*LinkedIn$" }
+        ],
+        "location": [
+          { "from": "dom", "selector": ".topcard__flavor--bullet" },
+          { "from": "dom", "selector": ".job-details-jobs-unified-top-card__primary-description-container .tvm__text" }
+        ]
+      },
+      "require": ["jobId"]
+    }
+  },
+  "sources": {
+    "jobs": { "kind": "collected", "label": "Job posting samples", "collector": "jobs" }
+  },
+  "datasets": {
+    "byJob": {
+      "from": "jobs",
+      "pipeline": [
+        { "op": "sort", "by": "ts", "dir": "desc" },
+        {
+          "op": "groupBy",
+          "by": "jobId",
+          "agg": {
+            "title": { "fn": "first", "field": "title" },
+            "company": { "fn": "first", "field": "company" },
+            "location": { "fn": "first", "field": "location" },
+            "firstSeen": { "fn": "min", "field": "ts" },
+            "lastSeen": { "fn": "max", "field": "ts" },
+            "seconds": { "fn": "sum", "field": "seconds" }
+          }
+        },
+        { "op": "sort", "by": "lastSeen", "dir": "desc" }
+      ]
+    },
+    "byCompany": {
+      "from": "byJob",
+      "pipeline": [
+        { "op": "filter", "where": { "field": "company", "exists": true } },
+        {
+          "op": "groupBy",
+          "by": "company",
+          "agg": {
+            "jobs": { "fn": "count" },
+            "seconds": { "fn": "sum", "field": "seconds" }
+          }
+        },
+        { "op": "sort", "by": "jobs", "dir": "desc" },
+        { "op": "limit", "n": 15 }
+      ]
+    },
+    "jobs30": {
+      "from": "byJob",
+      "pipeline": [
+        { "op": "derive", "field": "age", "fn": "ageDays", "of": "firstSeen" },
+        { "op": "filter", "where": { "field": "age", "lt": 30 } }
+      ]
+    },
+    "perDay": {
+      "from": "jobs30",
+      "pipeline": [
+        { "op": "derive", "field": "day", "fn": "date", "of": "firstSeen" },
+        { "op": "groupBy", "by": "day", "agg": { "jobs": { "fn": "count" } } },
+        { "op": "sort", "by": "day", "dir": "asc" }
+      ]
+    }
+  },
+  "view": {
+    "title": "Jobs you looked at on LinkedIn",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "id": "summary",
+            "items": [
+              { "label": "Jobs opened", "dataset": "byJob", "value": { "fn": "count" }, "format": "number" },
+              { "label": "Last 30 days", "dataset": "jobs30", "value": { "fn": "count" }, "format": "number" },
+              { "label": "Companies", "dataset": "byJob", "value": { "fn": "countDistinct", "field": "company" }, "format": "number" },
+              { "label": "Time reading jobs", "dataset": "jobs", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+              { "label": "Logging since", "dataset": "jobs", "value": { "fn": "min", "field": "ts" }, "format": "date" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Jobs",
+        "widgets": [
+          {
+            "type": "table",
+            "id": "jobsTable",
+            "title": "Job postings, most recent first",
+            "dataset": "byJob",
+            "columns": [
+              { "field": "title", "label": "Job", "link": "{{origin}}/jobs/view/{{row.jobId}}/" },
+              { "field": "company", "label": "Company" },
+              { "field": "location", "label": "Location" },
+              { "field": "seconds", "label": "Time", "format": "duration" },
+              { "field": "lastSeen", "label": "Last opened", "format": "date" }
+            ],
+            "limit": 200,
+            "empty": "Nothing yet. Open a job posting on LinkedIn and come back in a minute."
+          }
+        ]
+      },
+      {
+        "title": "Where you look",
+        "widgets": [
+          {
+            "type": "bar",
+            "id": "topCompanies",
+            "title": "Companies by jobs opened",
+            "dataset": "byCompany",
+            "label": "company",
+            "value": "jobs",
+            "format": "number"
+          },
+          {
+            "type": "columns",
+            "id": "jobsDaily",
+            "title": "New jobs opened per day, last 30 days",
+            "dataset": "perDay",
+            "label": "day",
+            "value": "jobs",
+            "format": "number",
+            "labelFormat": "date"
+          }
+        ]
+      }
+    ]
+  }
+}

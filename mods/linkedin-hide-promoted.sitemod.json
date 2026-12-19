@@ -1,0 +1,46 @@
+{
+  "format": "sitemod/1",
+  "id": "linkedin-hide-promoted",
+  "icon": "eye",
+  "name": "LinkedIn: hide promoted posts, ads and upsells",
+  "description": "Hides promoted posts in the feed, ad slots in the side columns, and app and Premium upsell banners. Matched by LinkedIn's own ad markup rather than the word \"Promoted\", so it works in any language. Each part can be turned off on its own. The feed needs you signed in, so these selectors were not checked on a signed-in feed and may need updating when LinkedIn changes its page. \"Suggested\" posts carry no marker apart from the label text, so they are not hidden.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["linkedin", "feed", "promoted", "ads", "hide", "clean"],
+  "sites": ["https://www.linkedin.com/*"],
+  "patches": {
+    "promotedPosts": {
+      "type": "hide",
+      "label": "Hide promoted posts in the feed",
+      "target": [
+        "[componentkey*='urn:li:sponsoredContentV2']",
+        "[data-sponsored-tracking-url]",
+        "article[data-is-sponsored]",
+        "li[data-is-sponsored='true']",
+        "div.feed-shared-update-v2:has([data-sponsored-tracking-url])",
+        ".update-components-promo"
+      ]
+    },
+    "adSlots": {
+      "type": "hide",
+      "label": "Hide ad slots in the side columns",
+      "target": [
+        ".ad-banner-container",
+        "iframe[componentkey$='_ad']",
+        "iframe[title='Advertisement' i]",
+        "section:has(> iframe[title='Advertisement' i])"
+      ]
+    },
+    "upsells": {
+      "type": "hide",
+      "label": "Hide app and Premium upsell banners",
+      "target": [
+        "#app-upsell-container",
+        ".windows-app-upsell",
+        ".upsell-bottom",
+        ".promo-bottom-sheet",
+        ".omnibanner"
+      ]
+    }
+  }
+}
