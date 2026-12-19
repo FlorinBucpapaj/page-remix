@@ -1,0 +1,43 @@
+{
+  "format": "sitemod/1",
+  "id": "google-search-fewer-extras",
+  "icon": "eye",
+  "name": "Google Search: hide People also ask, videos and related searches",
+  "description": "Hides the boxes Google mixes into the results: People also ask, the Videos and Short videos carousels, the Images strip, and the People also search for list at the bottom. Ordinary web results stay. Each part can be turned off on its own. Works on www.google.com only.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["google", "search", "clean", "videos", "people-also-ask", "hide"],
+  "sites": ["https://www.google.com/*"],
+  "patches": {
+    "peopleAlsoAsk": {
+      "type": "hide",
+      "label": "Hide People also ask",
+      "urlRegex": "^https://www\\.google\\.com/search",
+      "target": ["#rso div.ULSxyf:has(.related-question-pair)", "#rso div.MjjYud:has(.related-question-pair)"]
+    },
+    "videos": {
+      "type": "hide",
+      "label": "Hide the Videos carousel",
+      "urlRegex": "^https://www\\.google\\.com/search\\?(?!.*[?&]udm=)",
+      "target": ["#rso div.ULSxyf:has([data-vid]):not(:has([data-issv]))"]
+    },
+    "shortVideos": {
+      "type": "hide",
+      "label": "Hide the Short videos carousel",
+      "urlRegex": "^https://www\\.google\\.com/search\\?(?!.*[?&]udm=)",
+      "target": ["#rso div.ULSxyf:has([data-issv])"]
+    },
+    "images": {
+      "type": "hide",
+      "label": "Hide the Images strip in web results",
+      "urlRegex": "^https://www\\.google\\.com/search\\?(?!.*[?&]udm=)",
+      "target": ["#rso div.ULSxyf:has(#iur)"]
+    },
+    "relatedSearches": {
+      "type": "hide",
+      "label": "Hide People also search for at the bottom",
+      "urlRegex": "^https://www\\.google\\.com/search",
+      "target": ["#botstuff #bres"]
+    }
+  }
+}

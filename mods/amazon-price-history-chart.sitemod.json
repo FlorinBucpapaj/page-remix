@@ -1,0 +1,47 @@
+{
+  "format": "sitemod/1",
+  "id": "amazon-price-history-chart",
+  "icon": "chart",
+  "name": "Amazon: price history chart on hover",
+  "description": "Rest the pointer on a price, on a product page or in search results, to see that product's Amazon price history as a chart from camelcamelcamel.com. Hovering sends the product's ASIN to camelcamelcamel.com to load the image. Products camelcamelcamel doesn't track show an empty chart. Built for amazon.com.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["amazon", "shopping", "price", "price-history", "deals", "hover"],
+  "sites": ["https://www.amazon.com/*"],
+  "embeds": ["https://charts.camelcamelcamel.com"],
+  "patches": {
+    "productPage": {
+      "type": "hoverPreview",
+      "label": "Price history when you hover the price on a product page",
+      "target": ["#corePriceDisplay_desktop_feature_div[data-csa-c-asin]", "#corePrice_feature_div[data-csa-c-asin]"],
+      "params": {
+        "asin": { "from": "attr", "attr": "data-csa-c-asin", "regex": "^([A-Z0-9]{10})$" }
+      },
+      "content": {
+        "kind": "image",
+        "url": "https://charts.camelcamelcamel.com/us/{{param.asin}}/amazon.png?force=1&zero=0&w=600&h=320",
+        "width": 600,
+        "height": 320
+      },
+      "delayMs": 500,
+      "placement": "below"
+    },
+    "searchResults": {
+      "type": "hoverPreview",
+      "label": "Price history when you hover a price in search results",
+      "urlRegex": "^https://www\\.amazon\\.com/s[?/]",
+      "target": ["div[data-component-type='s-search-result'] a[href*='/dp/']:has(.a-price)"],
+      "params": {
+        "asin": { "from": "attr", "attr": "href", "regex": "/dp/([A-Z0-9]{10})" }
+      },
+      "content": {
+        "kind": "image",
+        "url": "https://charts.camelcamelcamel.com/us/{{param.asin}}/amazon.png?force=1&zero=0&w=600&h=320",
+        "width": 600,
+        "height": 320
+      },
+      "delayMs": 500,
+      "placement": "below"
+    }
+  }
+}
