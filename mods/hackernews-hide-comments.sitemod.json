@@ -1,0 +1,24 @@
+{
+  "format": "sitemod/1",
+  "id": "hackernews-hide-comments",
+  "icon": "eye",
+  "name": "Hacker News: read without comments",
+  "description": "Hides the comment threads on story pages and the comment counts in story lists, for reading links without the discussion. Each part can be turned off on its own. A \"|\" separator stays where a comment count was.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["hackernews", "comments", "focus", "distraction", "hide"],
+  "sites": ["https://news.ycombinator.com/*"],
+  "patches": {
+    "threads": {
+      "type": "hide",
+      "label": "Hide comment threads on story pages",
+      "urlRegex": "^https://news\\.ycombinator\\.com/item",
+      "target": ["table.comment-tree"]
+    },
+    "counts": {
+      "type": "hide",
+      "label": "Hide comment counts in story lists",
+      "target": ["td.subtext .subline > a[href^='item?id=']:last-child"]
+    }
+  }
+}

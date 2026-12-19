@@ -1,0 +1,46 @@
+{
+  "format": "sitemod/1",
+  "id": "youtube-tidy-menu",
+  "icon": "eye",
+  "name": "YouTube: trim the side menu and video buttons",
+  "description": "Hides the Explore links (Music, Live, Gaming, News and the like) and the other-YouTube-apps links in the side menu, the legal and help footer under the menu, and the Download, Clip and Thanks buttons under videos. Home, Shorts, Subscriptions and your library stay. Each part can be turned off on its own.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["youtube", "clean", "menu", "sidebar", "buttons", "hide"],
+  "sites": ["https://www.youtube.com/*"],
+  "patches": {
+    "explore": {
+      "type": "hide",
+      "label": "Hide Explore links in the side menu",
+      "target": [
+        "ytd-guide-section-renderer:has(a[href='/gaming']):not(:has(a[href='/']))",
+        "ytd-guide-entry-renderer:has(a:is([href='/gaming'],[href='/playables'],[href='/feed/trending'],[href='/feed/explore'],[href='/feed/podcasts'],[href='/feed/courses'],[href='/feed/storefront'],[href='/labs'],[href='/channel_memberships']))",
+        "ytd-guide-entry-renderer:has(a:is([href='/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ'],[href='/channel/UC4R8DWoMoI7CAwX8_LjQHig'],[href='/channel/UCYfdidRxbB8Qhf0Nx7ioOYw'],[href='/channel/UCEgdi0XIXXZ-qJOFPf4JSKw'],[href='/channel/UCtFRv9O2AHqOZjjynzrv-xg'],[href='/channel/UCrpQ4p1Ql_hG8rKXIKM1MOQ']))",
+        "ytd-guide-entry-renderer:has(a[href='/channel/UCkYQyvc_i9hXEo4xic9Hh2g'])"
+      ]
+    },
+    "otherApps": {
+      "type": "hide",
+      "label": "Hide links to other YouTube apps in the side menu",
+      "target": [
+        "ytd-guide-section-renderer:has(a[href*='studio.youtube.com']):not(:has(a[href='/']))",
+        "ytd-guide-entry-renderer:has(a:is([href*='youtubekids.com'],[href*='music.youtube.com'],[href*='studio.youtube.com'],[href='/premium']))"
+      ]
+    },
+    "footer": {
+      "type": "hide",
+      "label": "Hide the links footer under the side menu",
+      "target": ["ytd-guide-renderer #footer"]
+    },
+    "extraButtons": {
+      "type": "hide",
+      "label": "Hide Download, Clip and Thanks under videos",
+      "urlRegex": "^https://www\\.youtube\\.com/watch",
+      "target": [
+        "ytd-watch-metadata ytd-download-button-renderer",
+        "ytd-watch-metadata yt-button-view-model:has(button[aria-label='Clip'])",
+        "ytd-watch-metadata yt-button-view-model:has(button[aria-label='Thanks'])"
+      ]
+    }
+  }
+}

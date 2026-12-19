@@ -1,0 +1,41 @@
+{
+  "format": "sitemod/1",
+  "id": "google-search-recent-results",
+  "icon": "clock",
+  "name": "Google Search: one-click recent results",
+  "description": "Adds \"Past week\" and \"Past year\" buttons next to Tools on google.com searches, so you can limit results to recent pages without opening the Tools menu. They press Google's own time filters. Google no longer sorts web results by date; these filters are the closest it offers. Works on www.google.com only.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["google", "search", "date", "recent", "filter", "button"],
+  "sites": ["https://www.google.com/*"],
+  "patches": {
+    "pastWeek": {
+      "type": "button",
+      "label": "\"Past week\" button",
+      "urlRegex": "^https://www\\.google\\.com/search\\?(?!.*[?&]tbs=qdr:w)",
+      "anchor": { "selector": ["#hdtb-tls"], "up": 1, "position": "before" },
+      "text": "Past week",
+      "title": "Only show pages from the past week (Google's time filter)",
+      "look": { "copyFrom": ["a[jsname='pxBnId']"] },
+      "action": {
+        "kind": "click",
+        "selector": ["a[href*='tbs=qdr:w']"],
+        "missing": "Google didn't offer a time filter for this search."
+      }
+    },
+    "pastYear": {
+      "type": "button",
+      "label": "\"Past year\" button",
+      "urlRegex": "^https://www\\.google\\.com/search\\?(?!.*[?&]tbs=qdr:y)",
+      "anchor": { "selector": ["#hdtb-tls"], "up": 1, "position": "before" },
+      "text": "Past year",
+      "title": "Only show pages from the past year (Google's time filter)",
+      "look": { "copyFrom": ["a[jsname='pxBnId']"] },
+      "action": {
+        "kind": "click",
+        "selector": ["a[href*='tbs=qdr:y']"],
+        "missing": "Google didn't offer a time filter for this search."
+      }
+    }
+  }
+}
