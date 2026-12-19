@@ -1,0 +1,202 @@
+{
+  "format": "sitemod/1",
+  "id": "github-repo-time",
+  "icon": "clock",
+  "name": "GitHub: repos you spend time in",
+  "description": "Counts, on this device only, how long you spend in each GitHub repository and in which part of it (code, issues, pull requests, actions and so on), plus when you're on GitHub. Only repository pages are counted, while the tab is in front. The repo name and section come from the page address. Nothing is sent anywhere.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["github", "repos", "time", "issues", "pull-requests", "history"],
+  "sites": ["https://github.com/*"],
+  "setup": [
+    {
+      "text": "Use GitHub as usual. Every 20 seconds while a repository page on github.com is the tab in front, the repository and section are counted. Logged in or out both work."
+    }
+  ],
+  "collectors": {
+    "repoPages": {
+      "label": "Time in repositories",
+      "description": "Every 20 seconds while a github.com repository page is the visible tab, saves the owner, the repository name and the section (code, issues, pull, actions...) taken from the page address, on this device.",
+      "urlRegex": "^https://github\\.com/[^/?#]+/[^/?#]+",
+      "everySeconds": 20,
+      "when": { "visible": true },
+      "fields": {
+        "owner": {
+          "from": "url",
+          "regex": "^https://github\\.com/([^/?#]+)/[^/?#]+",
+          "exclude": [
+            "about", "account", "apps", "codespaces", "collections", "contact", "copilot", "customer-stories",
+            "dashboard", "enterprise", "enterprises", "events", "explore", "features", "github-copilot", "home",
+            "issues", "login", "marketplace", "models", "new", "notifications", "orgs", "organizations", "password_reset",
+            "pricing", "pulls", "readme", "resources", "search", "security", "sessions", "settings", "site", "solutions",
+            "sponsors", "stars", "team", "topics", "trending", "users", "watching"
+          ]
+        },
+        "name": { "from": "url", "regex": "^https://github\\.com/[^/?#]+/([^/?#]+)" },
+        "repo": { "from": "url", "regex": "^https://github\\.com/([^/?#]+/[^/?#]+)" },
+        "section": [
+          { "from": "url", "regex": "^https://github\\.com/[^/?#]+/[^/?#]+/(issues|pull|actions|discussions|releases|wiki|commit|compare|projects|security|tags|branches)" },
+          { "from": "url", "regex": "^https://github\\.com/[^/?#]+/[^/?#]+/(?!blob/|tree/|blame/|raw/|find/)([a-z-]+)" },
+          { "from": "value", "value": "code" }
+        ]
+      },
+      "require": ["owner", "name", "repo"]
+    }
+  },
+  "sources": {
+    "repoPages": { "kind": "collected", "label": "Repository page samples", "collector": "repoPages" }
+  },
+  "datasets": {
+    "last30": {
+      "from": "repoPages",
+      "pipeline": [
+        { "op": "derive", "field": "age", "fn": "ageDays", "of": "ts" },
+        { "op": "filter", "where": { "field": "age", "lt": 30 } }
+      ]
+    },
+    "byRepo": {
+      "from": "repoPages",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": ["repo", "owner", "name"],
+          "agg": {
+            "seconds": { "fn": "sum", "field": "seconds" },
+            "lastSeen": { "fn": "max", "field": "ts" }
+          }
+        },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 25 }
+      ]
+    },
+    "byOwner": {
+      "from": "repoPages",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "owner",
+          "agg": {
+            "seconds": { "fn": "sum", "field": "seconds" },
+            "repos": { "fn": "countDistinct", "field": "repo" }
+          }
+        },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 15 }
+      ]
+    },
+    "bySection": {
+      "from": "repoPages",
+      "pipeline": [
+        { "op": "groupBy", "by": "section", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "seconds", "dir": "desc" }
+      ]
+    },
+    "byRepoSection": {
+      "from": "repoPages",
+      "pipeline": [
+        { "op": "groupBy", "by": ["repo", "owner", "name", "section"], "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 40 }
+      ]
+    },
+    "byDay": {
+      "from": "last30",
+      "pipeline": [
+        { "op": "derive", "field": "day", "fn": "date", "of": "ts" },
+        { "op": "groupBy", "by": "day", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "day", "dir": "asc" }
+      ]
+    },
+    "byWeekday": {
+      "from": "repoPages",
+      "pipeline": [
+        { "op": "derive", "field": "wd", "fn": "weekdayNum", "of": "ts" },
+        { "op": "derive", "field": "weekday", "fn": "weekday", "of": "ts" },
+        { "op": "groupBy", "by": ["wd", "weekday"], "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "wd", "dir": "asc" }
+      ]
+    },
+    "byHour": {
+      "from": "repoPages",
+      "pipeline": [
+        { "op": "derive", "field": "hour", "fn": "hour", "of": "ts" },
+        { "op": "groupBy", "by": "hour", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "hour", "dir": "asc" }
+      ]
+    }
+  },
+  "view": {
+    "title": "Where you spend time on GitHub",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "id": "summary",
+            "items": [
+              { "label": "In repos, last 30 days", "dataset": "last30", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+              { "label": "Repos visited", "dataset": "repoPages", "value": { "fn": "countDistinct", "field": "repo" }, "format": "number" },
+              { "label": "Owners", "dataset": "repoPages", "value": { "fn": "countDistinct", "field": "owner" }, "format": "number" },
+              { "label": "Counting since", "dataset": "repoPages", "value": { "fn": "min", "field": "ts" }, "format": "date" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Repositories",
+        "widgets": [
+          {
+            "type": "bar",
+            "id": "topRepos",
+            "title": "Repos you spend the most time in",
+            "dataset": "byRepo",
+            "label": "repo",
+            "value": "seconds",
+            "format": "duration",
+            "link": "{{origin}}/{{row.owner}}/{{row.name}}",
+            "empty": "Nothing yet. Spend a minute in a repository and come back."
+          },
+          {
+            "type": "bar",
+            "id": "sections",
+            "title": "What you do there (pull = pull requests, code = files and the repo home)",
+            "dataset": "bySection",
+            "label": "section",
+            "value": "seconds",
+            "format": "duration"
+          },
+          {
+            "type": "table",
+            "id": "repoSections",
+            "title": "Repo and section",
+            "dataset": "byRepoSection",
+            "columns": [
+              { "field": "repo", "label": "Repository", "link": "{{origin}}/{{row.owner}}/{{row.name}}" },
+              { "field": "section", "label": "Section" },
+              { "field": "seconds", "label": "Time", "format": "duration" }
+            ],
+            "limit": 40
+          },
+          {
+            "type": "bar",
+            "id": "topOwners",
+            "title": "Users and organizations",
+            "dataset": "byOwner",
+            "label": "owner",
+            "value": "seconds",
+            "format": "duration",
+            "link": "{{origin}}/{{row.owner}}"
+          }
+        ]
+      },
+      {
+        "title": "When",
+        "widgets": [
+          { "type": "columns", "id": "daily", "title": "Per day, last 30 days", "dataset": "byDay", "label": "day", "value": "seconds", "format": "duration", "labelFormat": "date" },
+          { "type": "columns", "id": "weekdays", "title": "By weekday", "dataset": "byWeekday", "label": "weekday", "value": "seconds", "format": "duration" },
+          { "type": "columns", "id": "hourly", "title": "By hour of day", "dataset": "byHour", "label": "hour", "value": "seconds", "format": "duration" }
+        ]
+      }
+    ]
+  }
+}

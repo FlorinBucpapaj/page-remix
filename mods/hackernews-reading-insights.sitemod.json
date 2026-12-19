@@ -1,0 +1,194 @@
+{
+  "format": "sitemod/1",
+  "id": "hackernews-reading-insights",
+  "icon": "chart",
+  "name": "Hacker News: threads and sites you spend time on",
+  "description": "Counts, on this device only, how long you spend in Hacker News comment threads and on story lists, which threads and linked sites get your time, and when you read. Only time on news.ycombinator.com is counted, while the tab is in front. Nothing is sent anywhere.",
+  "author": "Page Remix starter pack",
+  "version": "0.1.0",
+  "tags": ["hackernews", "reading", "time", "domains", "threads", "history"],
+  "sites": ["https://news.ycombinator.com/*"],
+  "setup": [
+    {
+      "text": "Read Hacker News as usual. Every 20 seconds while a Hacker News tab is in front, the open thread or story list is counted. Time spent on the linked articles themselves is not counted."
+    }
+  ],
+  "collectors": {
+    "threads": {
+      "label": "Time in threads",
+      "description": "Every 20 seconds while a Hacker News thread is the visible tab, saves the story's ID, title and linked site (or Ask HN / Show HN) on this device.",
+      "urlRegex": "^https://news\\.ycombinator\\.com/item\\?id=\\d+",
+      "everySeconds": 20,
+      "when": { "visible": true },
+      "fields": {
+        "storyId": [
+          { "from": "dom", "selector": ".fatitem .onstory a", "attr": "href", "regex": "id=(\\d+)" },
+          { "from": "url", "regex": "[?&]id=(\\d+)" }
+        ],
+        "title": [
+          { "from": "dom", "selector": ".fatitem .titleline > a" },
+          { "from": "dom", "selector": ".fatitem .onstory a" },
+          { "from": "value", "value": "Untitled thread" }
+        ],
+        "site": [
+          { "from": "dom", "selector": ".fatitem .titleline .sitestr" },
+          { "from": "dom", "selector": ".fatitem .titleline", "regex": "^((?:Ask|Show|Tell|Launch) HN)\\b" },
+          { "from": "value", "value": "(no linked site)" }
+        ]
+      },
+      "require": ["storyId"]
+    },
+    "lists": {
+      "label": "Time on story lists",
+      "description": "Every 20 seconds while a Hacker News story list (front page, new, ask, show, best) is the visible tab, saves which list it is on this device.",
+      "urlRegex": "^https://news\\.ycombinator\\.com/(news|newest|front|ask|show|best|active|)(?:[?#]|$)",
+      "everySeconds": 20,
+      "when": { "visible": true },
+      "fields": {
+        "list": [
+          { "from": "url", "regex": "^https://news\\.ycombinator\\.com/([a-z]+)" },
+          { "from": "value", "value": "news" }
+        ]
+      }
+    }
+  },
+  "sources": {
+    "threads": { "kind": "collected", "label": "Thread reading samples", "collector": "threads" },
+    "lists": { "kind": "collected", "label": "Story list samples", "collector": "lists" }
+  },
+  "datasets": {
+    "threads30": {
+      "from": "threads",
+      "pipeline": [
+        { "op": "derive", "field": "age", "fn": "ageDays", "of": "ts" },
+        { "op": "filter", "where": { "field": "age", "lt": 30 } }
+      ]
+    },
+    "lists30": {
+      "from": "lists",
+      "pipeline": [
+        { "op": "derive", "field": "age", "fn": "ageDays", "of": "ts" },
+        { "op": "filter", "where": { "field": "age", "lt": 30 } }
+      ]
+    },
+    "all30": { "from": ["threads30", "lists30"] },
+    "byThread": {
+      "from": "threads",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": ["storyId", "title", "site"],
+          "agg": {
+            "seconds": { "fn": "sum", "field": "seconds" },
+            "lastSeen": { "fn": "max", "field": "ts" }
+          }
+        },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 25 }
+      ]
+    },
+    "bySite": {
+      "from": "threads",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "site",
+          "agg": {
+            "seconds": { "fn": "sum", "field": "seconds" },
+            "stories": { "fn": "countDistinct", "field": "storyId" }
+          }
+        },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 15 }
+      ]
+    },
+    "byList": {
+      "from": "lists",
+      "pipeline": [
+        { "op": "groupBy", "by": "list", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "seconds", "dir": "desc" }
+      ]
+    },
+    "byDay": {
+      "from": "all30",
+      "pipeline": [
+        { "op": "derive", "field": "day", "fn": "date", "of": "ts" },
+        { "op": "groupBy", "by": "day", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "day", "dir": "asc" }
+      ]
+    },
+    "byHour": {
+      "from": ["threads", "lists"],
+      "pipeline": [
+        { "op": "derive", "field": "hour", "fn": "hour", "of": "ts" },
+        { "op": "groupBy", "by": "hour", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "hour", "dir": "asc" }
+      ]
+    }
+  },
+  "view": {
+    "title": "What you read on Hacker News",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "id": "summary",
+            "items": [
+              { "label": "In threads, last 30 days", "dataset": "threads30", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+              { "label": "On story lists, last 30 days", "dataset": "lists30", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+              { "label": "Threads opened", "dataset": "threads", "value": { "fn": "countDistinct", "field": "storyId" }, "format": "number" },
+              { "label": "Linked sites", "dataset": "threads", "value": { "fn": "countDistinct", "field": "site" }, "format": "number" },
+              { "label": "Counting since", "dataset": "all30", "value": { "fn": "min", "field": "ts" }, "format": "date" }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Where your time goes",
+        "widgets": [
+          {
+            "type": "table",
+            "id": "topThreads",
+            "title": "Threads you spent the most time in",
+            "dataset": "byThread",
+            "columns": [
+              { "field": "title", "label": "Story", "link": "{{origin}}/item?id={{row.storyId}}" },
+              { "field": "site", "label": "Site" },
+              { "field": "seconds", "label": "Time", "format": "duration" }
+            ],
+            "limit": 25,
+            "empty": "Nothing yet. Open a thread for a minute and come back."
+          },
+          {
+            "type": "bar",
+            "id": "topSites",
+            "title": "Linked sites whose threads you read",
+            "dataset": "bySite",
+            "label": "site",
+            "value": "seconds",
+            "format": "duration",
+            "empty": "Nothing yet."
+          },
+          {
+            "type": "bar",
+            "id": "lists",
+            "title": "Story lists (news = front page)",
+            "dataset": "byList",
+            "label": "list",
+            "value": "seconds",
+            "format": "duration",
+            "empty": "Nothing yet."
+          }
+        ]
+      },
+      {
+        "title": "When you read",
+        "widgets": [
+          { "type": "columns", "id": "daily", "title": "Per day, last 30 days", "dataset": "byDay", "label": "day", "value": "seconds", "format": "duration", "labelFormat": "date" },
+          { "type": "columns", "id": "hourly", "title": "By hour of day", "dataset": "byHour", "label": "hour", "value": "seconds", "format": "duration" }
+        ]
+      }
+    ]
+  }
+}
