@@ -1,0 +1,236 @@
+{
+  "format": "sitemod-registry/1",
+  "mods": [
+    {
+      "id": "global-hide-promotions",
+      "name": "Hide ads and newsletter pop-ups",
+      "description": "Hides common banner ad slots and newsletter pop-ups on the page. Some sites use different labels or may keep scrolling locked. Ad requests and new windows are unaffected.",
+      "author": null,
+      "version": "0.1.0",
+      "tags": [
+        "global",
+        "adblock",
+        "popup",
+        "ads",
+        "newsletter"
+      ],
+      "extends": null,
+      "sites": [
+        "*://*"
+      ],
+      "file": "../mods/global-hide-promotions.sitemod.json",
+      "fingerprint": "6b1f-4873-5046-cc8c",
+      "runsCode": false
+    },
+    {
+      "id": "global-watch-time-sites",
+      "name": "Watch time by website",
+      "description": "Break down Total watch time by website. Uses the same saved history, including videos you watched before installing this add-on.",
+      "author": null,
+      "version": "0.1.0",
+      "tags": [
+        "global",
+        "watchtime",
+        "video",
+        "breakdown"
+      ],
+      "extends": "global-watch-time",
+      "sites": [
+        "*://*"
+      ],
+      "file": "../mods/global-watch-time-sites.sitemod.json",
+      "fingerprint": "4257-9176-968f-a83f",
+      "runsCode": false
+    },
+    {
+      "id": "global-watch-time",
+      "name": "Total watch time",
+      "description": "See how much video you watch across all websites in one local report. Counts visible tabs with a playing video, including autoplay.",
+      "author": null,
+      "version": "0.1.0",
+      "tags": [
+        "global",
+        "watchtime",
+        "video",
+        "history"
+      ],
+      "extends": null,
+      "sites": [
+        "*://*"
+      ],
+      "file": "../mods/global-watch-time.sitemod.json",
+      "fingerprint": "3b61-5d45-8929-a0f5",
+      "runsCode": false
+    },
+    {
+      "id": "kick-followed-and-chat",
+      "name": "Kick: followed channels and chat",
+      "description": "See your followed channels' latest captured live status, viewers, titles and categories. Count successful chat messages you send after installation by chatroom and day.",
+      "author": "Generated with Codex from a recording, reviewed",
+      "version": "0.1.0",
+      "tags": [
+        "followed",
+        "live",
+        "categories",
+        "chat",
+        "messages"
+      ],
+      "extends": null,
+      "sites": [
+        "https://kick.com"
+      ],
+      "file": "../mods/kick-followed-and-chat.sitemod.json",
+      "fingerprint": "af91-c476-21a8-9a52",
+      "runsCode": false
+    },
+    {
+      "id": "reddit-subreddit-insights",
+      "name": "Reddit: where your attention goes",
+      "description": "Which subreddits you upvote, comment, post and save in most, how your activity changes over time, and which subscriptions you never engage with.",
+      "author": "Site Mods starter pack",
+      "version": "0.1.0",
+      "tags": [
+        "subreddits",
+        "upvotes",
+        "comments",
+        "saved",
+        "subscriptions",
+        "activity"
+      ],
+      "extends": null,
+      "sites": [
+        "https://www.reddit.com",
+        "https://old.reddit.com"
+      ],
+      "file": "../mods/reddit-subreddit-insights.sitemod.json",
+      "fingerprint": "9768-c31d-0837-5898",
+      "runsCode": false
+    },
+    {
+      "id": "twitch-sidebar-thumbnails",
+      "name": "Twitch: sidebar thumbnails",
+      "description": "Hover a channel in the left sidebar to see a still thumbnail of the stream. Lighter than a video preview.",
+      "author": "Site Mods",
+      "version": "0.1.0",
+      "tags": [
+        "sidebar",
+        "preview",
+        "thumbnail",
+        "hover",
+        "image"
+      ],
+      "extends": null,
+      "sites": [
+        "https://www.twitch.tv"
+      ],
+      "file": "../mods/twitch-sidebar-thumbnails.sitemod.json",
+      "fingerprint": "4986-13e6-2e47-38e1",
+      "runsCode": false
+    },
+    {
+      "id": "twitch-ui-tweaks",
+      "name": "Twitch: live previews and a Clip button",
+      "description": "Hover a channel in the left sidebar to watch a muted live preview, and get a Clip button next to Follow under the stream.",
+      "author": "Site Mods",
+      "version": "0.1.6",
+      "tags": [
+        "sidebar",
+        "preview",
+        "video",
+        "hover",
+        "clip",
+        "button"
+      ],
+      "extends": null,
+      "sites": [
+        "https://www.twitch.tv"
+      ],
+      "file": "../mods/twitch-ui-tweaks.sitemod.json",
+      "fingerprint": "b3ae-1bb6-fb02-7187",
+      "runsCode": false
+    },
+    {
+      "id": "twitch-uptime-title",
+      "name": "Twitch: stream uptime in the tab title",
+      "description": "Shows how long a stream has been live at the start of its tab title, so you can see it from other tabs. An example of a mod that runs code.",
+      "author": "Site Mods",
+      "version": "0.1.0",
+      "tags": [
+        "uptime",
+        "tab-title",
+        "example",
+        "script"
+      ],
+      "extends": null,
+      "sites": [
+        "https://www.twitch.tv"
+      ],
+      "file": "../mods/twitch-uptime-title.sitemod.json",
+      "fingerprint": "aa1d-ba1b-40dc-afc3",
+      "runsCode": true
+    },
+    {
+      "id": "twitch-watch-extras",
+      "name": "Twitch watch insights: details",
+      "description": "Add-on for “Twitch: what you actually watch”: a channel table with days watched and last seen, your most watched stream titles, and late-night watching.",
+      "author": "Site Mods",
+      "version": "0.1.0",
+      "tags": [
+        "watch-time",
+        "titles",
+        "night",
+        "add-on"
+      ],
+      "extends": "twitch-watch-insights",
+      "sites": [
+        "https://www.twitch.tv"
+      ],
+      "file": "../mods/twitch-watch-extras.sitemod.json",
+      "fingerprint": "f872-f153-b9ad-ae1f",
+      "runsCode": false
+    },
+    {
+      "id": "twitch-watch-insights",
+      "name": "Twitch: what you actually watch",
+      "description": "Counts, on this device only, how long you watch each channel and category and when you watch. Twitch doesn't show viewers this, so the report fills in as you watch.",
+      "author": "Site Mods starter pack",
+      "version": "0.1.0",
+      "tags": [
+        "watch-time",
+        "streams",
+        "channels",
+        "categories",
+        "history"
+      ],
+      "extends": null,
+      "sites": [
+        "https://www.twitch.tv"
+      ],
+      "file": "../mods/twitch-watch-insights.sitemod.json",
+      "fingerprint": "8515-c893-4faf-d50d",
+      "runsCode": false
+    },
+    {
+      "id": "x-engagement-insights",
+      "name": "X: who you engage with",
+      "description": "Which accounts you like and bookmark most, and what your home timeline is made of. Built only from responses X already loads while you scroll, so it makes no extra requests to X.",
+      "author": "Site Mods starter pack",
+      "version": "0.1.0",
+      "tags": [
+        "likes",
+        "bookmarks",
+        "timeline",
+        "ads",
+        "authors",
+        "twitter"
+      ],
+      "extends": null,
+      "sites": [
+        "https://x.com"
+      ],
+      "file": "../mods/x-engagement-insights.sitemod.json",
+      "fingerprint": "251f-f49b-4151-43c8",
+      "runsCode": false
+    }
+  ]
+}

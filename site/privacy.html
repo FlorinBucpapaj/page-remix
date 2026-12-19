@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Page Remix</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="logo.svg" width="28" height="28" alt="">Page Remix</a>
+  <nav><a href="./">Home</a><a href="privacy.html" aria-current="page">Privacy</a><a href="code-signing.html">Code signing policy</a><a href="https://github.com/FlorinBucpapaj/page-remix">Source code</a></nav>
+</header>
+<main>
+  <h1>Privacy policy</h1>
+  <p class="updated">Effective 19 December 2026. Covers the Page Remix browser extension and the optional Page Remix Companion app.</p>
+
+  <div class="box">
+    <p><b>In short:</b> Page Remix has no accounts, no analytics, no ads and no server of its own. Your mods and everything they collect stay in your browser. Data leaves your device only when you ask for it: when a mod reads a site you allowed, when you chat with an AI through Ask AI, or when you choose to share something.</p>
+  </div>
+
+  <p>Page Remix is an open-source project (Apache-2.0) maintained by Florin Bucpapaj. You can read every line of the code that handles your data on <a href="https://github.com/FlorinBucpapaj/page-remix">GitHub</a>.</p>
+
+  <h2>What stays on your device</h2>
+  <p>These are saved in your browser's own extension storage (and IndexedDB) on your computer. We can't see them.</p>
+  <ul>
+    <li><b>Your mods and settings</b>, including which sites each mod may use.</li>
+    <li><b>Data your mods collect</b>, such as the time you spend watching Twitch channels, and the reports built from it.</li>
+    <li><b>Learn recordings</b>: when you press Learn, the extension records the data responses a site loads in that tab, so a mod can be built from them. Recording stops by itself (by default after 30 minutes, 2,000 responses or 50 MB), and recordings are deleted after the number of days you set in Settings (7 by default). Headers that look like secrets (such as authorization tokens) are split off when recorded and are never exported.</li>
+    <li><b>Ask AI chats</b>: the 20 most recent chats, with the site they were about and that site's icon, taken from the browser's own icon cache.</li>
+    <li><b>Resource readings</b>: CPU, memory and storage figures for Page Remix itself, kept in memory while Settings is open.</li>
+  </ul>
+  <p>Removing the extension deletes all of this. You can also remove single mods, chats and recordings inside the extension.</p>
+
+  <h2>When data leaves your device</h2>
+
+  <h3>1. To the sites you use, when a mod needs it</h3>
+  <p>A mod works on the sites you allowed it to use, and only after you grant access. Some mods read data from that same site as you, with your login, for example your saved posts from Reddit. Those requests go only to that site, just as when you browse it yourself.</p>
+
+  <h3>2. To the AI you choose, when you use Ask AI</h3>
+  <p>Ask AI is optional and needs the Companion app. When you send a message, Page Remix passes it through the Companion to the AI program you are logged in to on your computer: <b>Claude Code</b> (Anthropic) or <b>Codex</b> (OpenAI), using your own account with them. Depending on what you ask, this can include:</p>
+  <ul>
+    <li>your messages and any images you attach;</li>
+    <li>content from the tab the AI is working in: page text and structure, screenshots (only if you allow them), and data responses the page loaded or that the AI fetched from the same site, with secret-looking values replaced;</li>
+    <li>a short summary of your installed mods, so the AI can help with them.</li>
+  </ul>
+  <p>The AI also writes your chat titles, through the same program. Anthropic and OpenAI handle this data under their own terms and privacy policies: <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a>. In the default "Ask first" mode, Page Remix asks you before the AI acts in your tab. "Read only" and "Chat only" modes limit what it can do.</p>
+
+  <h3>3. When you share a mod</h3>
+  <p>Share codes and mod files contain only the mod's definition, never the data it collected, your cookies or your settings. They go only where you send them. If you submit a mod to the public registry, it becomes public on GitHub, under GitHub's terms.</p>
+
+  <h3>4. If you remove the extension</h3>
+  <p>The browser opens a short, optional "why did you leave?" page on this website. Its address includes only the Page Remix version and your browser family, such as "Edge", nothing that identifies you. If you choose to answer, your answer is stored in a Google Form (see <a href="https://policies.google.com/privacy">Google's privacy policy</a>). This website is hosted on GitHub Pages, which keeps standard server logs (see <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>).</p>
+
+  <h2>What we never do</h2>
+  <ul>
+    <li>We don't collect analytics, usage statistics or crash reports.</li>
+    <li>We don't sell or rent data, show ads, or share data with data brokers.</li>
+    <li>We don't use data for anything unrelated to the features you use, or to decide creditworthiness or for lending.</li>
+    <li>No person reads your data, because none of it reaches us.</li>
+  </ul>
+  <p>Page Remix's use of data complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/policies">Chrome Web Store User Data Policy</a>, including its Limited Use requirements.</p>
+
+  <h2>The Companion app</h2>
+  <p>The Companion is an optional Windows program that connects the extension to your AI program. It runs only on your computer and opens no network ports. Only the Page Remix extension can start it. It runs the AI program in an empty working folder (<code>%USERPROFILE%\.sitemods\agent</code>), where it briefly stores images you attach to a chat. On Windows it also measures the memory used by Page Remix's browser process, and that reading stays on your computer. It sends nothing anywhere by itself. You can remove it from Windows Settings → Apps → Page Remix Companion, which also deletes that folder.</p>
+
+  <h2>Why the extension asks for each permission</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Permission</th><th>What it is used for</th></tr></thead>
+    <tbody>
+      <tr><td>Site access (asked per site)</td><td>Lets a mod you installed run on that site. Access to all sites is asked for only for mods meant for every site, or to take screenshots for Ask AI.</td></tr>
+      <tr><td>storage, unlimitedStorage</td><td>Saves your mods, settings and collected data on your device.</td></tr>
+      <tr><td>scripting, userScripts</td><td>Applies mods to pages. Mods that run code stay off until you turn them on in Settings and in your browser's "Allow user scripts" switch, and you approve each one's code.</td></tr>
+      <tr><td>sidePanel, tabs, activeTab</td><td>Shows the side panel and knows which site it is next to.</td></tr>
+      <tr><td>alarms, notifications</td><td>Stops recordings at their limits, deletes old recordings, and tells you when a recording stopped.</td></tr>
+      <tr><td>nativeMessaging</td><td>Talks to the optional Companion app.</td></tr>
+      <tr><td>favicon</td><td>Shows site icons next to your saved chats, from the browser's own cache.</td></tr>
+      <tr><td>processes (optional)</td><td>Shows Page Remix's own CPU and memory use in Settings, where the browser supports it.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h2>Children</h2>
+  <p>Page Remix is not directed at children under 13.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will be posted here with a new date. Earlier versions are kept in the project's history on GitHub.</p>
+
+  <h2>Contact</h2>
+  <p>Questions or requests: open an issue at <a href="https://github.com/FlorinBucpapaj/page-remix/issues">github.com/FlorinBucpapaj/page-remix/issues</a>, or use the contact email shown on the Page Remix store listing.</p>
+</main>
+<footer>Page Remix · <a href="https://github.com/FlorinBucpapaj/page-remix">Source code</a> · <a href="code-signing.html">Code signing policy</a></footer>
+</body>
+</html>

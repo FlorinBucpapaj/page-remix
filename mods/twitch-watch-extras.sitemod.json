@@ -1,0 +1,101 @@
+{
+  "format": "sitemod/1",
+  "id": "twitch-watch-extras",
+  "icon": "layers",
+  "name": "Twitch watch insights: details",
+  "description": "Add-on for “Twitch: what you actually watch”: a channel table with days watched and last seen, your most watched stream titles, and late-night watching.",
+  "author": "Site Mods",
+  "version": "0.1.0",
+  "tags": ["watch-time", "titles", "night", "add-on"],
+  "sites": ["https://www.twitch.tv/*"],
+  "extends": "twitch-watch-insights",
+  "datasets": {
+    "watchDays": {
+      "from": "watch",
+      "pipeline": [
+        { "op": "derive", "field": "day", "fn": "date", "of": "ts" },
+        { "op": "derive", "field": "hour", "fn": "hour", "of": "ts" }
+      ]
+    },
+    "channelTable": {
+      "from": "watchDays",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "channel",
+          "agg": {
+            "seconds": { "fn": "sum", "field": "seconds" },
+            "days": { "fn": "countDistinct", "field": "day" },
+            "lastSeen": { "fn": "max", "field": "ts" }
+          }
+        },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 25 }
+      ]
+    },
+    "topTitles": {
+      "from": "watchDays",
+      "pipeline": [
+        { "op": "groupBy", "by": ["channel", "title"], "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "filter", "where": { "field": "title", "exists": true } },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 15 }
+      ]
+    },
+    "lateNight": {
+      "from": "watchDays",
+      "pipeline": [
+        { "op": "filter", "where": { "field": "hour", "lt": 5 } },
+        { "op": "groupBy", "by": "channel", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 10 }
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "widget": "topChannels",
+      "with": {
+        "type": "table",
+        "title": "Channels",
+        "dataset": "channelTable",
+        "columns": [
+          { "field": "channel", "label": "Channel", "link": "{{origin}}/{{row.channel}}" },
+          { "field": "seconds", "label": "Watched", "format": "duration" },
+          { "field": "days", "label": "Days", "format": "number" },
+          { "field": "lastSeen", "label": "Last seen", "format": "date" }
+        ],
+        "empty": "Nothing yet. Play a stream for a minute and come back."
+      }
+    }
+  ],
+  "view": {
+    "sections": [
+      {
+        "title": "Details",
+        "widgets": [
+          {
+            "type": "table",
+            "title": "Most watched stream titles",
+            "dataset": "topTitles",
+            "columns": [
+              { "field": "title", "label": "Title" },
+              { "field": "channel", "label": "Channel" },
+              { "field": "seconds", "label": "Watched", "format": "duration" }
+            ],
+            "empty": "Titles appear after you've watched a few streams."
+          },
+          {
+            "type": "bar",
+            "title": "Late-night watching (midnight to 5am)",
+            "dataset": "lateNight",
+            "label": "channel",
+            "value": "seconds",
+            "format": "duration",
+            "empty": "No late nights yet."
+          }
+        ]
+      }
+    ]
+  }
+}

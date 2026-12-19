@@ -1,0 +1,221 @@
+/* Lightbox + Annotator overlays for chat images (see ImageTools.tsx) */
+.lightbox,
+.annotator {
+  position: fixed;
+  inset: 0;
+  z-index: 1000; /* above every panel popup (menus, slash menu, toasts) */
+  display: flex;
+  flex-direction: column;
+  background: rgb(0 0 0 / 0.94);
+  color: #f2f2f2;
+  font: 13px/1.45 var(--font);
+  outline: none;
+  overscroll-behavior: contain;
+}
+
+/* icon buttons on the dark overlay */
+.lightbox .it-btn,
+.annotator .it-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.08);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lightbox .it-btn:hover:not(:disabled),
+.annotator .it-btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.16);
+  border-color: rgb(255 255 255 / 0.32);
+  text-decoration: none;
+}
+.annotator .it-btn[aria-pressed='true'],
+.lightbox .it-btn[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.lightbox .it-btn:disabled,
+.annotator .it-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.lightbox :focus-visible,
+.annotator :focus-visible {
+  outline: 2px solid #8fb4ff;
+  outline-offset: 2px;
+}
+
+/* ---------- Lightbox ---------- */
+.lightbox-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+}
+.lightbox-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 12px;
+}
+.lightbox-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.lightbox-stage img {
+  position: absolute;
+  inset: 12px;
+  margin: auto;
+  max-width: calc(100% - 24px);
+  max-height: calc(100% - 24px);
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  box-shadow: 0 6px 30px rgb(0 0 0 / 0.5);
+  background: #fff; /* transparent PNGs stay readable */
+}
+.lightbox-stage img.zoomable {
+  cursor: zoom-in;
+}
+.lightbox.actual .lightbox-stage {
+  display: flex;
+  overflow: auto;
+  padding: 12px;
+  cursor: grab;
+}
+.lightbox.actual .lightbox-stage img {
+  position: static;
+  flex: none;
+  margin: auto; /* centers when smaller, never clips when larger */
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
+.lightbox.actual.panning .lightbox-stage,
+.lightbox.actual.panning .lightbox-stage img {
+  cursor: grabbing;
+}
+
+/* ---------- Annotator ---------- */
+.annotator {
+  background: #141416;
+}
+.annotator-bar,
+.annotator-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 8px 10px;
+  background: #1f1f22;
+}
+.annotator-bar {
+  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  padding-top: calc(8px + env(safe-area-inset-top, 0px));
+}
+.annotator-actions {
+  border-top: 1px solid rgb(255 255 255 / 0.1);
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+}
+.annotator-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.annotator-sep {
+  width: 1px;
+  height: 22px;
+  background: rgb(255 255 255 / 0.16);
+}
+.annotator-swatch {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.25);
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+.annotator-swatch:hover {
+  border-color: rgb(255 255 255 / 0.6);
+}
+.annotator-swatch[aria-pressed='true'] {
+  border-color: #fff;
+  box-shadow:
+    0 0 0 2px var(--accent),
+    inset 0 0 0 1px rgb(0 0 0 / 0.35);
+}
+.annotator-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 12px;
+}
+.annotator-frame {
+  position: relative;
+  flex: none;
+  box-shadow: 0 6px 30px rgb(0 0 0 / 0.5);
+}
+.annotator-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
+  background: #fff;
+}
+.annotator-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.annotator-spacer {
+  flex: 1 1 auto;
+}
+.annotator-error {
+  color: #ff8a8a;
+  font-size: 12px;
+}
+.annotator-text-btn {
+  height: 32px;
+  padding: 0 12px;
+  gap: 5px;
+  border-radius: 8px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(255 255 255 / 0.08);
+  color: #f2f2f2;
+}
+.annotator-text-btn:hover:not(:disabled) {
+  border-color: rgb(255 255 255 / 0.32);
+}
+.annotator-text-btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}

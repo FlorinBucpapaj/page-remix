@@ -1,0 +1,579 @@
+{
+  "format": "sitemod/1",
+  "id": "reddit-subreddit-insights",
+  "icon": "chart",
+  "name": "Reddit: where your attention goes",
+  "description": "Which subreddits you upvote, comment, post and save in most, how your activity changes over time, and which subscriptions you never engage with.",
+  "author": "Site Mods starter pack",
+  "version": "0.1.0",
+  "tags": [
+    "subreddits",
+    "upvotes",
+    "comments",
+    "saved",
+    "subscriptions",
+    "activity"
+  ],
+  "sites": [
+    "https://www.reddit.com/*",
+    "https://old.reddit.com/*"
+  ],
+  "setup": [
+    {
+      "text": "Log in to Reddit, then press Refresh. Reddit only lists your latest ~1000 items per list, so older activity won't appear."
+    }
+  ],
+  "variables": {
+    "username": [
+      {
+        "from": "json",
+        "url": "{{origin}}/api/me.json",
+        "path": "data.name"
+      },
+      {
+        "from": "input",
+        "label": "Your Reddit username",
+        "placeholder": "e.g. spez"
+      }
+    ]
+  },
+  "sources": {
+    "upvoted": {
+      "kind": "http",
+      "label": "Upvoted",
+      "request": {
+        "url": "{{origin}}/user/{{var.username}}/upvoted.json",
+        "query": {
+          "limit": "100",
+          "raw_json": "1",
+          "after": "{{cursor}}"
+        }
+      },
+      "items": "data.children[*].data",
+      "fields": {
+        "id": "name",
+        "subreddit": "subreddit",
+        "title": "title",
+        "created": "created_utc",
+        "score": "score",
+        "permalink": "permalink"
+      },
+      "key": "id",
+      "paginate": {
+        "cursor": "data.after"
+      },
+      "limits": {
+        "maxPages": 10,
+        "delayMs": 1200
+      }
+    },
+    "comments": {
+      "kind": "http",
+      "label": "Your comments",
+      "request": {
+        "url": "{{origin}}/user/{{var.username}}/comments.json",
+        "query": {
+          "limit": "100",
+          "raw_json": "1",
+          "after": "{{cursor}}"
+        }
+      },
+      "items": "data.children[*].data",
+      "fields": {
+        "id": "name",
+        "subreddit": "subreddit",
+        "title": "link_title",
+        "created": "created_utc",
+        "score": "score",
+        "permalink": "permalink"
+      },
+      "key": "id",
+      "paginate": {
+        "cursor": "data.after"
+      },
+      "limits": {
+        "maxPages": 10,
+        "delayMs": 1200
+      }
+    },
+    "submitted": {
+      "kind": "http",
+      "label": "Your posts",
+      "request": {
+        "url": "{{origin}}/user/{{var.username}}/submitted.json",
+        "query": {
+          "limit": "100",
+          "raw_json": "1",
+          "after": "{{cursor}}"
+        }
+      },
+      "items": "data.children[*].data",
+      "fields": {
+        "id": "name",
+        "subreddit": "subreddit",
+        "title": "title",
+        "created": "created_utc",
+        "score": "score",
+        "permalink": "permalink"
+      },
+      "key": "id",
+      "paginate": {
+        "cursor": "data.after"
+      },
+      "limits": {
+        "maxPages": 10,
+        "delayMs": 1200
+      }
+    },
+    "saved": {
+      "kind": "http",
+      "label": "Saved",
+      "request": {
+        "url": "{{origin}}/user/{{var.username}}/saved.json",
+        "query": {
+          "limit": "100",
+          "raw_json": "1",
+          "after": "{{cursor}}"
+        }
+      },
+      "items": "data.children[*].data",
+      "fields": {
+        "id": "name",
+        "subreddit": "subreddit",
+        "title": [
+          "title",
+          "link_title"
+        ],
+        "created": "created_utc",
+        "score": "score",
+        "permalink": "permalink"
+      },
+      "key": "id",
+      "paginate": {
+        "cursor": "data.after"
+      },
+      "limits": {
+        "maxPages": 10,
+        "delayMs": 1200
+      }
+    },
+    "subscriptions": {
+      "kind": "http",
+      "label": "Subscriptions",
+      "request": {
+        "url": "{{origin}}/subreddits/mine/subscriber.json",
+        "query": {
+          "limit": "100",
+          "after": "{{cursor}}"
+        }
+      },
+      "items": "data.children[*].data",
+      "fields": {
+        "subreddit": "display_name",
+        "subscribers": "subscribers",
+        "title": "title"
+      },
+      "key": "subreddit",
+      "paginate": {
+        "cursor": "data.after"
+      },
+      "limits": {
+        "maxPages": 10,
+        "delayMs": 1200
+      }
+    }
+  },
+  "datasets": {
+    "engaged": {
+      "from": [
+        "upvoted",
+        "comments",
+        "submitted",
+        "saved"
+      ],
+      "pipeline": [
+        {
+          "op": "derive",
+          "field": "sub",
+          "fn": "lower",
+          "of": "subreddit"
+        }
+      ]
+    },
+    "topUpvoted": {
+      "from": "upvoted",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "subreddit",
+          "agg": {
+            "upvotes": {
+              "fn": "count"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "upvotes",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 15
+        }
+      ]
+    },
+    "topCommented": {
+      "from": "comments",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "subreddit",
+          "agg": {
+            "comments": {
+              "fn": "count"
+            },
+            "karma": {
+              "fn": "sum",
+              "field": "score"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "comments",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 15
+        }
+      ]
+    },
+    "topSaved": {
+      "from": "saved",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "subreddit",
+          "agg": {
+            "saved": {
+              "fn": "count"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "saved",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 10
+        }
+      ]
+    },
+    "topPosted": {
+      "from": "submitted",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "subreddit",
+          "agg": {
+            "posts": {
+              "fn": "count"
+            },
+            "karma": {
+              "fn": "sum",
+              "field": "score"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "posts",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 10
+        }
+      ]
+    },
+    "byMonth": {
+      "from": "engaged",
+      "pipeline": [
+        {
+          "op": "derive",
+          "field": "month",
+          "fn": "month",
+          "of": "created"
+        },
+        {
+          "op": "groupBy",
+          "by": "month",
+          "agg": {
+            "items": {
+              "fn": "count"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "month",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 24
+        },
+        {
+          "op": "sort",
+          "by": "month",
+          "dir": "asc"
+        }
+      ]
+    },
+    "commentWeekdays": {
+      "from": "comments",
+      "pipeline": [
+        {
+          "op": "derive",
+          "field": "wd",
+          "fn": "weekdayNum",
+          "of": "created"
+        },
+        {
+          "op": "derive",
+          "field": "weekday",
+          "fn": "weekday",
+          "of": "created"
+        },
+        {
+          "op": "groupBy",
+          "by": [
+            "wd",
+            "weekday"
+          ],
+          "agg": {
+            "comments": {
+              "fn": "count"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "wd",
+          "dir": "asc"
+        }
+      ]
+    },
+    "engagedSubs": {
+      "from": "engaged",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "sub",
+          "agg": {
+            "items": {
+              "fn": "count"
+            }
+          }
+        }
+      ]
+    },
+    "quietSubs": {
+      "from": "subscriptions",
+      "pipeline": [
+        {
+          "op": "derive",
+          "field": "sub",
+          "fn": "lower",
+          "of": "subreddit"
+        },
+        {
+          "op": "antiJoin",
+          "dataset": "engagedSubs",
+          "on": "sub"
+        },
+        {
+          "op": "sort",
+          "by": "subscribers",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 50
+        }
+      ]
+    }
+  },
+  "view": {
+    "title": "Where your Reddit attention goes",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "items": [
+              {
+                "label": "Upvotes analysed",
+                "dataset": "upvoted",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Comments",
+                "dataset": "comments",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Subreddits you engage with",
+                "dataset": "engaged",
+                "value": {
+                  "fn": "countDistinct",
+                  "field": "sub"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Subscriptions",
+                "dataset": "subscriptions",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Quiet subscriptions",
+                "dataset": "quietSubs",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Where you spend your attention",
+        "widgets": [
+          {
+            "type": "bar",
+            "title": "Most upvoted subreddits",
+            "dataset": "topUpvoted",
+            "label": "subreddit",
+            "value": "upvotes",
+            "format": "number",
+            "link": "{{origin}}/r/{{row.subreddit}}",
+            "empty": "No upvotes found yet. Press Refresh."
+          },
+          {
+            "type": "bar",
+            "title": "Where you comment",
+            "dataset": "topCommented",
+            "label": "subreddit",
+            "value": "comments",
+            "format": "number",
+            "link": "{{origin}}/r/{{row.subreddit}}",
+            "empty": "No comments found."
+          }
+        ]
+      },
+      {
+        "title": "Activity over time",
+        "widgets": [
+          {
+            "type": "columns",
+            "title": "Upvotes, comments, posts and saves per month (by the date the item was created)",
+            "dataset": "byMonth",
+            "label": "month",
+            "value": "items",
+            "format": "number",
+            "labelFormat": "month"
+          },
+          {
+            "type": "columns",
+            "title": "Which days you comment",
+            "dataset": "commentWeekdays",
+            "label": "weekday",
+            "value": "comments",
+            "format": "number"
+          }
+        ]
+      },
+      {
+        "title": "Saved and posted",
+        "widgets": [
+          {
+            "type": "bar",
+            "title": "Most saved from",
+            "dataset": "topSaved",
+            "label": "subreddit",
+            "value": "saved",
+            "format": "number",
+            "link": "{{origin}}/r/{{row.subreddit}}",
+            "empty": "Nothing saved."
+          },
+          {
+            "type": "table",
+            "title": "Where you post",
+            "dataset": "topPosted",
+            "columns": [
+              {
+                "field": "subreddit",
+                "label": "Subreddit",
+                "link": "{{origin}}/r/{{row.subreddit}}"
+              },
+              {
+                "field": "posts",
+                "label": "Posts",
+                "format": "number"
+              },
+              {
+                "field": "karma",
+                "label": "Score",
+                "format": "number"
+              }
+            ],
+            "empty": "No posts found."
+          }
+        ]
+      },
+      {
+        "title": "Subscriptions you never engage with",
+        "widgets": [
+          {
+            "type": "table",
+            "title": "Subscribed, but not in any of your recent upvotes, comments, posts or saves",
+            "dataset": "quietSubs",
+            "columns": [
+              {
+                "field": "subreddit",
+                "label": "Subreddit",
+                "link": "{{origin}}/r/{{row.subreddit}}"
+              },
+              {
+                "field": "subscribers",
+                "label": "Members",
+                "format": "number"
+              }
+            ],
+            "limit": 50,
+            "empty": "None found. Either you engage with every subscription, or your subscriptions haven't been loaded yet."
+          },
+          {
+            "type": "text",
+            "text": "Based on your latest ~1000 items per list (a Reddit limit). Everything is computed in your browser; nothing is sent anywhere."
+          }
+        ]
+      }
+    ]
+  }
+}

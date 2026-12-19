@@ -1,0 +1,408 @@
+{
+  "format": "sitemod/1",
+  "id": "kick-followed-and-chat",
+  "icon": "star",
+  "name": "Kick: followed channels and chat",
+  "description": "See your followed channels' latest captured live status, viewers, titles and categories. Count successful chat messages you send after installation by chatroom and day.",
+  "author": "Generated with Codex from a recording, reviewed",
+  "version": "0.1.0",
+  "tags": [
+    "followed",
+    "live",
+    "categories",
+    "chat",
+    "messages"
+  ],
+  "sites": [
+    "https://kick.com/*"
+  ],
+  "setup": [
+    {
+      "text": "Log in to Kick, then reload a channel page so Kick loads your followed channels. Reload it again when you want updated live status, categories and viewer counts.",
+      "url": "{{origin}}/"
+    },
+    {
+      "text": "Send chat messages normally on channel pages. Successful send responses are recorded locally from installation onward; earlier messages are not imported."
+    }
+  ],
+  "sources": {
+    "followed": {
+      "kind": "captured",
+      "label": "Followed channels",
+      "match": {
+        "urlRegex": "^https://kick\\.com/api/v2/channels/followed(?:\\?|$)",
+        "method": "GET"
+      },
+      "items": "channels[*]",
+      "fields": {
+        "id": "channel_id",
+        "slug": "channel_slug",
+        "channel": "user_username",
+        "live": "is_live",
+        "viewers": "viewer_count",
+        "showViewers": "show_view_count",
+        "category": "category_name",
+        "categorySlug": "category_slug",
+        "title": "session_title"
+      },
+      "key": "id"
+    },
+    "sentMessages": {
+      "kind": "captured",
+      "label": "Successful chat sends",
+      "match": {
+        "urlRegex": "^https://kick\\.com/api/v2/messages/send/[0-9]+(?:\\?|$)",
+        "method": "POST"
+      },
+      "items": "data",
+      "fields": {
+        "id": "id",
+        "chatroom": "chatroom_id",
+        "created": "created_at"
+      },
+      "key": "id",
+      "where": {
+        "type": "message"
+      }
+    }
+  },
+  "datasets": {
+    "liveFollowed": {
+      "from": "followed",
+      "pipeline": [
+        {
+          "op": "filter",
+          "where": {
+            "field": "live",
+            "eq": true
+          }
+        }
+      ]
+    },
+    "visibleViewers": {
+      "from": "liveFollowed",
+      "pipeline": [
+        {
+          "op": "filter",
+          "where": {
+            "field": "showViewers",
+            "eq": true
+          }
+        },
+        {
+          "op": "sort",
+          "by": "viewers",
+          "dir": "desc"
+        }
+      ]
+    },
+    "hiddenViewers": {
+      "from": "liveFollowed",
+      "pipeline": [
+        {
+          "op": "filter",
+          "where": {
+            "field": "showViewers",
+            "ne": true
+          }
+        },
+        {
+          "op": "sort",
+          "by": "channel",
+          "dir": "asc"
+        }
+      ]
+    },
+    "categories": {
+      "from": "liveFollowed",
+      "pipeline": [
+        {
+          "op": "filter",
+          "where": [
+            {
+              "field": "category",
+              "exists": true
+            },
+            {
+              "field": "category",
+              "ne": ""
+            }
+          ]
+        },
+        {
+          "op": "groupBy",
+          "by": [
+            "category",
+            "categorySlug"
+          ],
+          "agg": {
+            "channels": {
+              "fn": "countDistinct",
+              "field": "id"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "channels",
+          "dir": "desc"
+        }
+      ]
+    },
+    "messages": {
+      "from": "sentMessages",
+      "pipeline": [
+        {
+          "op": "filter",
+          "where": {
+            "field": "id",
+            "exists": true
+          }
+        },
+        {
+          "op": "dedupe",
+          "by": "id"
+        },
+        {
+          "op": "derive",
+          "field": "day",
+          "fn": "date",
+          "of": "created"
+        }
+      ]
+    },
+    "chatByChannel": {
+      "from": "messages",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "chatroom",
+          "agg": {
+            "messages": {
+              "fn": "count"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "messages",
+          "dir": "desc"
+        }
+      ]
+    },
+    "chatByDay": {
+      "from": "messages",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "day",
+          "agg": {
+            "messages": {
+              "fn": "count"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "day",
+          "dir": "asc"
+        }
+      ]
+    },
+    "chatByChannelDay": {
+      "from": "messages",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": [
+            "day",
+            "chatroom"
+          ],
+          "agg": {
+            "messages": {
+              "fn": "count"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "day",
+          "dir": "desc"
+        }
+      ]
+    }
+  },
+  "view": {
+    "title": "Your Kick dashboard",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "items": [
+              {
+                "label": "Followed channels captured",
+                "dataset": "followed",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Live at last capture",
+                "dataset": "liveFollowed",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Sent messages captured",
+                "dataset": "messages",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Chatrooms messaged",
+                "dataset": "messages",
+                "value": {
+                  "fn": "countDistinct",
+                  "field": "chatroom"
+                },
+                "format": "number"
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": "Live status, viewers and categories reflect each channel's most recently captured followed-list entry, not a continuously updated feed. Reload a Kick channel page to capture updates. Channels removed from your follows may remain in locally stored captures."
+          }
+        ]
+      },
+      {
+        "title": "Followed channels live",
+        "widgets": [
+          {
+            "type": "table",
+            "title": "Latest live channels",
+            "dataset": "visibleViewers",
+            "columns": [
+              {
+                "field": "channel",
+                "label": "Channel",
+                "link": "{{origin}}/{{row.slug}}"
+              },
+              {
+                "field": "viewers",
+                "label": "Viewers",
+                "format": "number"
+              },
+              {
+                "field": "category",
+                "label": "Category"
+              },
+              {
+                "field": "title",
+                "label": "Title"
+              }
+            ],
+            "empty": "No live followed channels with visible viewer counts captured. Log in and reload a Kick channel page to load the followed list."
+          },
+          {
+            "type": "table",
+            "title": "Live with viewer counts hidden",
+            "dataset": "hiddenViewers",
+            "columns": [
+              {
+                "field": "channel",
+                "label": "Channel",
+                "link": "{{origin}}/{{row.slug}}"
+              },
+              {
+                "field": "category",
+                "label": "Category"
+              },
+              {
+                "field": "title",
+                "label": "Title"
+              }
+            ],
+            "empty": "No live followed channels with hidden viewer counts captured. Reload a Kick channel page to update the followed list."
+          }
+        ]
+      },
+      {
+        "title": "Categories",
+        "widgets": [
+          {
+            "type": "bar",
+            "title": "Live followed channels by category",
+            "dataset": "categories",
+            "label": "category",
+            "value": "channels",
+            "format": "number",
+            "empty": "No live categories captured. Log in and reload a Kick channel page while followed channels are live."
+          },
+          {
+            "type": "text",
+            "text": "Categories describe the latest captured live streams. The recorded followed-list response does not provide offline channels' categories or historical category activity."
+          }
+        ]
+      },
+      {
+        "title": "Your sent chat",
+        "widgets": [
+          {
+            "type": "bar",
+            "title": "Messages by chatroom",
+            "dataset": "chatByChannel",
+            "label": "chatroom",
+            "value": "messages",
+            "format": "number",
+            "empty": "Send a chat message on a Kick channel page after installation to start counting."
+          },
+          {
+            "type": "columns",
+            "title": "Messages per day",
+            "dataset": "chatByDay",
+            "label": "day",
+            "value": "messages",
+            "format": "number",
+            "labelFormat": "date",
+            "empty": "Send chat messages normally on Kick to populate daily counts."
+          },
+          {
+            "type": "table",
+            "title": "Daily counts by chatroom",
+            "dataset": "chatByChannelDay",
+            "columns": [
+              {
+                "field": "day",
+                "label": "Day",
+                "format": "date"
+              },
+              {
+                "field": "chatroom",
+                "label": "Chatroom ID",
+                "format": "text"
+              },
+              {
+                "field": "messages",
+                "label": "Messages",
+                "format": "number"
+              }
+            ],
+            "limit": 100,
+            "empty": "Send a chat message on a Kick channel page to add a daily chatroom count."
+          },
+          {
+            "type": "text",
+            "text": "Counts include successful send responses captured in this browser after installation. Message text is not extracted. Each channel's chat is identified by its chatroom ID: send responses contain no channel name, and this format cannot join channel-info responses to message rows. Earlier messages and sends from other devices are not included."
+          }
+        ]
+      }
+    ]
+  }
+}

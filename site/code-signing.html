@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code signing policy · Page Remix</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="logo.svg" width="28" height="28" alt="">Page Remix</a>
+  <nav><a href="./">Home</a><a href="privacy.html">Privacy</a><a href="code-signing.html" aria-current="page">Code signing policy</a><a href="https://github.com/FlorinBucpapaj/page-remix">Source code</a></nav>
+</header>
+<main>
+  <h1>Code signing policy</h1>
+  <div class="box">
+    <p>Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>.</p>
+  </div>
+  <p class="updated">Status: the project has applied to SignPath Foundation. Releases published before approval are unsigned, so Windows SmartScreen may warn about them.</p>
+
+  <h2>What is signed</h2>
+  <p>Only <code>PageRemixCompanion.exe</code>, the optional Windows app that connects the Page Remix extension to the AI program you are logged in to. It is built by <a href="https://github.com/FlorinBucpapaj/page-remix/actions">GitHub Actions</a> from the source code in <a href="https://github.com/FlorinBucpapaj/page-remix">this repository</a>, using the workflow in <code>.github/workflows/companion.yml</code>. Nothing built on a personal computer is signed. Each signed file carries the product name "Page Remix Companion" and the release version.</p>
+
+  <h2>Team roles</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Role</th><th>Members</th></tr></thead>
+    <tbody>
+      <tr><td>Committers and reviewers</td><td><a href="https://github.com/FlorinBucpapaj">Florin Bucpapaj</a> (maintainer)</td></tr>
+      <tr><td>Approvers</td><td><a href="https://github.com/FlorinBucpapaj">Florin Bucpapaj</a> (maintainer)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Changes from anyone else are merged only after the maintainer reviews them in a pull request. Every signing request is approved by hand in SignPath. Team members use multi-factor authentication for GitHub and SignPath.</p>
+
+  <h2>Privacy</h2>
+  <p>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. When you use Ask AI, your messages go to the AI program you chose (Claude Code or Codex), under that provider's privacy policy. See the full <a href="privacy.html">privacy policy</a>.</p>
+
+  <h2>Installing and removing</h2>
+  <p>The Companion installs for your Windows user only, without admin rights, into <code>%LOCALAPPDATA%\PageRemix\Companion</code>. It registers itself with Chrome, Edge and Brave so that only the Page Remix extension can start it, and it says so while it installs. Remove it any time from Windows Settings → Apps → Page Remix Companion.</p>
+</main>
+<footer>Page Remix · <a href="https://github.com/FlorinBucpapaj/page-remix">Source code</a> · <a href="privacy.html">Privacy policy</a></footer>
+</body>
+</html>

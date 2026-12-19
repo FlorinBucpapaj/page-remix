@@ -1,0 +1,28 @@
+{
+  "format": "sitemod/1",
+  "id": "global-watch-time-sites",
+  "extends": "global-watch-time",
+  "name": "Watch time by website",
+  "icon": "chart",
+  "version": "0.1.0",
+  "description": "Break down Total watch time by website. Uses the same saved history, including videos you watched before installing this add-on.",
+  "tags": ["global", "watchtime", "video", "breakdown"],
+  "sites": ["*://*/*"],
+  "datasets": {
+    "bySite": {
+      "from": "watch",
+      "pipeline": [
+        { "op": "groupBy", "by": "site", "agg": { "seconds": { "fn": "sum", "field": "seconds" } } },
+        { "op": "sort", "by": "seconds", "dir": "desc" },
+        { "op": "limit", "n": 20 }
+      ]
+    }
+  },
+  "view": {
+    "sections": [
+      { "widgets": [
+        { "type": "bar", "title": "Top websites", "dataset": "bySite", "label": "site", "value": "seconds", "format": "duration", "empty": "Sites appear here as you watch." }
+      ] }
+    ]
+  }
+}

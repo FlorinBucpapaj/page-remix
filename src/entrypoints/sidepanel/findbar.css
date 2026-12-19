@@ -1,0 +1,100 @@
+/* "Find in chat" bar (see FindBar.tsx). Uses the panel tokens from style.css. */
+.find-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+}
+.chat-sticky .find-bar {
+  margin-top: 8px;
+}
+.find-field {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  margin-right: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.find-field:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 70%, var(--border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.find-field.none {
+  border-color: color-mix(in srgb, var(--danger) 55%, var(--border));
+}
+.find-icon {
+  flex: none;
+  display: inline-flex;
+  color: var(--muted);
+}
+.find-bar .find-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  outline: none;
+}
+.find-bar .find-input::placeholder {
+  color: var(--muted);
+}
+.find-count {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.find-count:empty {
+  display: none;
+}
+.find-field.none .find-count {
+  color: var(--danger);
+}
+.find-bar .find-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--muted);
+}
+.find-bar .find-btn:hover:not(:disabled) {
+  background: var(--hover, color-mix(in srgb, var(--fg) 8%, transparent));
+  color: var(--fg);
+}
+.find-bar .find-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Matches (CSS Custom Highlight API; the DOM is not touched) */
+::highlight(chat-find) {
+  background-color: rgb(255 213 0 / 0.4);
+}
+::highlight(chat-find-current) {
+  background-color: #ff9632;
+  color: #1d1d1f;
+}
+:root[data-theme="dark"] ::highlight(chat-find) {
+  background-color: rgb(255 204 0 / 0.32);
+}

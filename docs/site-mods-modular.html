@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site Mods · Five modular layouts</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,CanvasText);font:14px/1.45 var(--font-sans,system-ui,sans-serif)}
+:root{color-scheme:light dark}
+button,select,input,textarea{font:inherit;color:inherit;accent-color:var(--accentColor,var(--ring,#7760ce))}
+button{background:none;cursor:pointer;padding:0;border:0;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accentColor,var(--ring,#8881ec));outline-offset:-2px}
+button:active{opacity:.78}
+svg{display:block;flex:none}
+[hidden]{display:none!important}
+main{width:100%;max-width:1040px;margin:auto}
+#tools,.head,.row,.maker,.site,.cap,.options,.utility,.bar,.tip,.name,.available,.foot{display:flex;align-items:center;gap:8px}
+#tools{flex-wrap:wrap;margin:5px auto 16px;gap:8px 12px}
+#tools label{display:flex;align-items:center;gap:5px;font-size:12px}
+#tools select,.head select,#tools button{background:var(--card,Canvas);color:inherit;border:1px solid var(--border,#8886);padding:6px 9px;border-radius:var(--radius,8px);font-size:13px;font-weight:550}
+#tools button{margin-left:auto}
+#tools select{max-width:285px}
+#overview{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,1.6vw,20px)}
+.sample{min-width:0;position:relative}
+.sample>button{justify-content:start;width:100%;font-size:13px;letter-spacing:-.2px;font-weight:650;gap:6px;margin:0 0 7px}
+.sample>button span{font:11px var(--font-mono,monospace);opacity:.7}
+.sample>button:after{content:'';position:absolute;inset:0;z-index:1}
+.sample:hover .frame,.sample>button:focus-visible+.frame{outline:2px solid var(--ring,#918ef8);outline-offset:2px}
+.frame{overflow:clip;border-radius:6px;position:relative}
+.frame .panel{transform-origin:0 0;width:360px;pointer-events:none}
+#pair{display:grid;grid-template-columns:repeat(2,minmax(0,390px));justify-content:center;gap:16px;margin:15px auto 0}
+.column{min-width:0}
+.head{margin:0 0 6px;gap:3px}
+.head button{border-radius:9px;width:31px;height:31px}
+.head button:hover{background:var(--secondary,#7772)}
+.head select{flex:1;text-align:center;min-width:0;border:0;color:inherit;font-size:15px;letter-spacing:-.2px}
+.lesson{font-size:13px;line-height:1.45;min-height:76px;margin:0 0 10px}
+.lesson strong{display:block;margin-bottom:3px}
+.lesson span,footer{opacity:.78}
+footer{text-align:center;font-size:12px;margin:12px auto 3px}
+@media(max-width:650px){#pair{grid-template-columns:minmax(0,390px)}.lesson{min-height:0}.sample>button{display:grid;justify-items:center;justify-content:center;font-size:11px;gap:1px}.sample>button span{font-size:10px}#tools label:first-child{width:100%}#tools select{flex:1;max-width:none}#tools{gap:8px}.head select{font-size:14px}#overview{gap:5px}}
+/* Panel themes. Layout never depends on a site name or a particular mod. */
+.panel{--accentColor:var(--tone);--txt:#f2f3f8;--sub:#a5a7b4;--bg:#15161e;--surface:#20212b;--line:#343540;--over:#11141f;--off:#4b4e5b;--soft:color-mix(in srgb,var(--accentColor) 13%,var(--bg));--r:14px;--pad:15px;
+height:740px;display:flex;flex-direction:column;min-width:0;isolation:isolate;overflow:hidden;background:var(--bg);color:var(--txt);border-radius:17px;border:1px solid var(--line);font:13px/1.42 "Segoe UI",system-ui,sans-serif;color-scheme:dark;container-type:inline-size}
+.panel.light{--txt:#1a202d;--sub:#596475;--bg:#f7f8fc;--surface:#fff;--line:#dce0e9;--over:white;--off:#9199a7;--accentColor:var(--deep);color-scheme:light}
+.panel.matched{--accentColor:var(--siteAccent);--bg:var(--siteBg);--surface:color-mix(in srgb,var(--txt) 5%,var(--bg));--line:color-mix(in srgb,var(--txt) 14%,var(--bg));--sub:color-mix(in srgb,var(--txt) 67%,var(--bg));font-family:var(--siteFont)}
+.panel button:hover:not(:disabled){background-color:color-mix(in srgb,var(--txt) 6%,transparent)}
+.panel .primary{background:var(--accentColor);color:var(--over);font-weight:650;padding:9px 13px;border-radius:9px;font-size:12px}
+.panel .primary:hover:not(:disabled){background:color-mix(in srgb,var(--accentColor) 88%,var(--txt))}
+.panel header{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 var(--pad);gap:8px;flex:none}
+.maker{font-weight:700;font-size:16px;letter-spacing:-.52px;margin-right:auto}
+.maker svg{color:var(--accentColor)}
+.gear{height:32px;width:32px;flex:none;color:var(--sub);border-radius:10px;margin-right:-5px}
+.gear[aria-pressed=true]{color:var(--accentColor);background:var(--soft)}
+nav{display:flex;align-items:stretch;flex:none;gap:3px}
+nav button{position:relative;color:var(--sub);font-size:11px;flex:1;flex-direction:column;white-space:nowrap;padding:7px 0;gap:4px;font-weight:550;border-radius:9px}
+nav [aria-pressed=true]{background:var(--soft);color:var(--accentColor)}
+.bottom{border-top:1px solid var(--line);padding:8px 6px 3px}
+.middle{flex:1;min-height:0;display:flex}
+.scroll{flex:1;padding:0 var(--pad) 12px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;min-width:0;overscroll-behavior:contain}
+.site{gap:12px;position:relative;isolation:isolate;min-height:82px}
+.site .domain{min-width:0}
+.site strong{text-wrap:balance;font-size:21px;letter-spacing:-.8px;line-height:1.2;font-weight:680;display:block;overflow-wrap:anywhere}
+.site small{color:var(--sub);display:block;font-size:12px;margin-top:4px}
+.fav{height:42px;width:42px;background:var(--brand);display:grid;place-items:center;border-radius:13px;color:white;flex:none}
+.cap{margin:0;min-height:45px;font-size:13px;font-weight:650;width:100%;justify-content:flex-start;text-align:left;letter-spacing:-.18px}
+.cap .n,.available .n{font-variant-numeric:tabular-nums;color:var(--sub);font-size:12px;font-weight:500}
+.cap svg:last-child{margin-left:auto;color:var(--sub)}
+.mods{display:flex;flex-direction:column;gap:8px}
+.mod{position:relative;min-width:0;display:flex;align-items:center;gap:5px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);padding:0 12px}
+.open{min-width:0;flex:1;gap:10px;justify-content:flex-start;padding:14px 0;text-align:left;overflow-wrap:anywhere}
+.panel .open:hover:not(:disabled){background:none;color:var(--accentColor)}
+.symbol{width:36px;height:36px;display:grid;place-items:center;flex:none;color:var(--symbol,var(--sub));background:color-mix(in srgb,currentColor 13%,transparent);border-radius:11px}
+.symbol.blank{background:none;border:1.5px dashed var(--line);color:var(--sub)}
+.label{display:block;min-width:0}
+.label b{font-size:13.5px;display:block;font-weight:620;line-height:1.35;letter-spacing:-.12px}
+.label small{font-size:11.5px;line-height:1.4;color:var(--sub);display:block;margin-top:3px}
+.switch{border-radius:10px;width:38px;height:36px;flex:none}
+.switch i{background:var(--off);width:33px;height:19px;padding:3px;border-radius:20px;display:block}
+.switch i:before{content:'';display:block;width:13px;height:13px;border-radius:50%;background:white;transition:transform .15s}
+.switch[aria-checked=true] i{background:var(--accentColor)}
+.switch[aria-checked=true] i:before{transform:translateX(14px);background:var(--over)}
+.mod.child{margin-left:30px;background:transparent}
+.child:before{content:'';position:absolute;top:-10px;right:100%;height:calc(50% + 10px);width:15px;border:solid color-mix(in srgb,var(--sub) 65%,var(--bg));border-width:0 0 1.5px 1.5px;border-radius:0 0 0 9px}
+.child .open{padding-block:8px}
+.child .symbol{width:26px;height:26px;border-radius:8px}
+.child .symbol svg{width:16px}
+.child .label b{font-size:12.5px}
+.more{margin-top:15px;border-top:1px solid var(--line)}
+.available{width:100%;justify-content:flex-start;padding:14px 0;font-weight:550;color:var(--txt);font-size:12.5px}
+.available svg{color:var(--sub)}
+.available .n{margin-left:auto}
+.more>div+div{border-top:1px solid var(--line)}
+.foot{gap:12px;padding:9px var(--pad) 11px;color:var(--sub);font:10.5px Consolas,monospace;flex:none;min-height:35px}
+.foot button{color:var(--accentColor);margin-left:auto;font:600 11.5px 'Segoe UI',sans-serif}
+.alt{padding-top:15px}
+.alt h2{margin:6px 0 16px;font-size:23px;letter-spacing:-.8px}
+.alt h3{font-size:14px;margin:0 0 10px}
+.alt p,.hint,.empty p{line-height:1.5;font-size:12.5px;color:var(--sub);margin:6px 0 14px}
+.alt section,.notice,.empty{padding:15px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);margin:10px 0}
+.notice{display:flex;align-items:center;gap:5px;padding:6px 7px 6px 11px;border-radius:10px}
+.notice b{margin-right:auto}
+.panel .notice button{font-size:12px;padding:5px 7px;border-radius:7px}
+.spaces .notice{font-size:12px;padding-inline:7px;gap:3px}
+.empty{text-align:center;padding:30px 12px}
+.empty .symbol{margin:0 auto 13px}
+.plain{color:var(--accentColor);padding-block:7px;font-weight:600}
+.empty .plain{display:flex;width:100%;margin-top:7px}
+.row.between{justify-content:space-between}
+.alt label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.alt input[type=checkbox]{width:16px;height:16px;margin:0}
+.options{border-radius:10px;background:color-mix(in srgb,var(--txt) 7%,transparent);padding:3px;gap:3px;flex-wrap:wrap}
+.options button{flex:1;font-size:12px;min-height:29px;white-space:nowrap;border-radius:7px;color:var(--sub);padding:3px}
+.options [aria-pressed=true]{color:var(--txt);background:var(--surface);box-shadow:0 1px 4px #0002;font-weight:600}
+.field{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--txt);padding:11px;resize:vertical;display:block;margin:9px 0}
+.field::placeholder{color:var(--sub)}
+.hit{width:100%;text-align:left;justify-content:flex-start;gap:10px;padding-block:12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.hit>svg{margin-left:auto}
+.hit .symbol{width:31px;height:31px}
+.alt .row .symbol{width:42px;height:42px}
+.alt .big{font-size:16px;letter-spacing:-.4px;overflow-wrap:anywhere;flex:1}
+.alt .options{margin-top:7px}
+.alt .back{color:var(--sub);margin-bottom:12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.meta span{font-size:11px;padding:4px 8px;border-radius:6px;background:var(--bg);color:var(--sub)}
+
+/* 11. Stack — a consistent summary on every row. */
+.stack{--tone:#bba4ff;--deep:#7140db}
+.stack header{border:0}
+.stack .site{overflow:hidden;border-radius:17px;padding:17px 14px;background:linear-gradient(115deg,var(--soft),color-mix(in srgb,var(--accentColor) 24%,var(--bg)));min-height:92px;margin-bottom:5px}
+.stack .site>svg{position:absolute;right:-14px;top:0;height:100%;z-index:-1;color:var(--accentColor);opacity:.47;mask-image:linear-gradient(90deg,transparent,black)}
+.stack .site .domain{max-width:70%}
+.stack .mod{border-color:color-mix(in srgb,var(--line) 72%,var(--bg))}
+.stack .child .label small{display:none}
+/* 12. Outline — compact rows with status filters. */
+.outline{--tone:#61dbbf;--deep:#007161;--r:8px;--pad:16px}
+.outline:not(.matched):not(.light){--bg:#101918;--line:#263633;--surface:#21332f;--sub:#9cb3ad}
+.outline .top,.shelf .top{padding:0 var(--pad);border-bottom:1px solid var(--line);gap:6px}
+.top button{font-size:12px;padding:10px 0;border-radius:0}
+.top [aria-pressed=true]{background:none;box-shadow:inset 0 -2px var(--accentColor)}
+.outline .site strong{font-size:23px}
+.outline .site .fav{width:35px;height:35px;border-radius:10px}
+.outline .site small{font:11px Consolas,monospace;margin-top:5px}
+.outline .site{min-height:83px}
+.outline .options{margin-bottom:8px}
+.outline .cap{min-height:38px;font-size:12px;letter-spacing:.1px;color:var(--sub)}
+.outline .mods{gap:0}
+.outline .mod,.spaces .mod{border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding-inline:0}
+.outline .open{padding:13px 0}
+.outline .open .symbol{background:none;border:0;height:23px;width:22px}
+.outline .label b{font-size:13px}
+.outline .mod .label small{display:none}
+.outline .mod.child{border:0;margin-left:29px}
+.outline .child .open{padding-block:6px}
+.outline .child:before,.spaces .child:before{right:calc(100% + 5px);top:-9px;height:calc(50% + 9px)}
+.outline .more{margin-top:5px}
+.outline .foot,.spaces .foot{border-top:1px solid var(--line)}
+.outline .plain{width:100%;margin-top:10px;border:1px dashed var(--line);border-radius:9px;padding:11px}
+/* 13. Shelf — the same module in a two-column grid. */
+.shelf{--tone:#93bdff;--deep:#1f5cc6;--r:15px}
+.shelf:not(.matched):not(.light){--bg:#0f1522;--surface:#1a2538;--line:#2e3b50;--sub:#a3b2cb}
+.shelf .site{justify-content:center;gap:9px;min-height:75px}
+.shelf .site strong{font-size:19px}
+.shelf .site .fav{height:35px;width:35px;border-radius:10px}
+.shelf .site small{font-size:11px}
+.shelf .cap{min-height:38px}
+.shelf .mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.shelf .mod:not(.child){padding:0}
+.shelf .mod:not(.child) .open{flex-direction:column;align-items:flex-start;padding:12px;height:100%;gap:12px}
+.shelf .mod:not(.child) .switch{position:absolute;right:9px;top:10px}
+.shelf .label{max-width:100%;overflow-wrap:anywhere}
+.shelf .child{grid-column:span 2;margin-left:25px}
+.shelf .child .label small{display:none}
+.shelf .wide{grid-column:span 2}
+.shelf .mod.wide .open{flex-direction:row;align-items:center;padding:12px 55px 12px 12px}
+.shelf .mod.wide .switch{top:calc(50% - 18px)}
+.shelf .mod:not(.child):not(.wide) .open{padding:10px 11px;gap:8px}
+.shelf .mod .label small{margin-top:2px;font-size:11px}
+.shelf .site{min-height:67px}
+.shelf .child .open{padding-block:5px}
+.shelf .mod .symbol{height:32px;width:32px}
+.shelf .child .symbol{height:24px;width:24px}
+.shelf .available{padding-block:11px}
+.parentHint{font-size:11.5px;color:var(--sub);margin:6px 0 12px}
+.child+.child:after{content:'';position:absolute;right:calc(100% + 15px);bottom:50%;height:calc(100% + 14px);border-left:1.5px solid var(--sub)}
+.spaces .child+.child:after,.outline .child+.child:after{right:calc(100% + 20px)}
+.spot .child+.child:after{right:calc(100% + 8px)}
+.shelf .more{margin-top:12px}
+/* 14. Spaces — group by who made the mod. */
+.spaces{--tone:#fabe76;--deep:#994f13;--r:10px;--pad:13px}
+.spaces:not(.matched):not(.light){--bg:#1c1917;--surface:#29241f;--line:#3f3832;--sub:#bcb1a8}
+.spaces.light:not(.matched){--bg:#fffaf2;--line:#e7dfd0}
+.rail{flex-direction:column;gap:9px;background:var(--surface);border-right:1px solid var(--line);padding:12px 4px}
+.rail button{flex:none;width:48px;font-size:10.5px;gap:5px;padding-block:9px}
+.spaces .site{gap:9px;min-height:83px}
+.spaces .site strong{font-size:19px}
+.spaces .site .fav{width:34px;height:34px;border-radius:9px}
+.spaces .holder{margin:0 0 12px}
+.spaces .cap{min-height:36px;color:var(--accentColor);gap:6px}
+.spaces .cap .n{font-size:11px}.spaces .cap{flex-wrap:wrap;gap:4px}.spaces .cap .n{white-space:nowrap}
+.spaces .mods{gap:0}
+.spaces .open{padding:12px 0;gap:8px}
+.spaces .open .symbol{width:28px;height:28px;border-radius:8px}
+.spaces .label b{font-size:13px}
+.spaces .label small{font-size:11px}
+.spaces .child{margin-left:28px;border:none}
+.spaces .child .open{padding:3px 0}
+.spaces .child .symbol{width:20px;height:20px;background:transparent}
+.spaces .child .label small{font-size:10.5px}
+.spaces .more .available{font-size:12px;gap:6px}
+.spaces .more .available svg:first-child{display:none}
+/* 15. Spotlight — inline disclosure instead of a dedicated details screen. */
+.spot{--tone:#ffa4ba;--deep:#b22b55;--r:15px}
+.spot:not(.matched):not(.light){--bg:#1c161e;--surface:#2a202c;--line:#443342;--sub:#bea9b8}
+.spot header{border-bottom:none}
+.spot .site{align-items:center;justify-content:center;flex-direction:column;gap:9px;padding-block:6px 10px;text-align:center}
+.spot .site .fav{height:45px;width:45px;border-radius:15px;box-shadow:0 0 0 5px var(--soft)}
+.spot .site .domain{max-width:100%}
+.spot .site strong{font-size:21px}
+.spot .site small{margin-top:3px}
+.spot .mods{gap:0;border:1px solid var(--line);background:var(--surface);border-radius:var(--r)}
+.spot .mod{border-radius:0;background:none;border:0;flex-wrap:wrap;gap:0 5px}
+.spot .mod:not(:first-child):not(.child){border-top:1px solid var(--line)}
+.spot .mod .label small{display:none}
+.spot .mod .open{padding:11px 0;gap:9px}
+.spot .mod .symbol{width:30px;height:30px;border-radius:10px}
+.spot .mod .open>svg{color:var(--sub);margin-left:auto}
+.spot .child{margin-left:28px}
+.spot .child .open{padding:4px 0 8px}
+.spot .child:before{width:14px;right:calc(100% - 6px)}
+.spot .expanded{background:var(--soft);border-radius:12px}
+.spot .reveal{width:100%;padding:0 4px 13px 39px;overflow-wrap:anywhere}
+.spot .reveal p{margin:0 0 7px;color:var(--sub);font-size:12px}
+.spot .more{margin-top:8px;border:0}
+.spot .available{padding:11px 0}
+@container(max-width:330px){
+ .site .domain strong{font-size:18px}
+ .open .label b{font-size:12.5px}
+ .mod .open{gap:7px}
+ .site .fav{width:33px;height:33px}
+ .cap{gap:5px}
+ .alt .options button{font-size:11px}
+ .top button{font-size:11px}
+}
+</style></head><body>
+<main>
+<div id="tools">
+<label>Test site <select id="scenario" aria-label="Test site"></select></label>
+<label><input type="checkbox" id="fallback"> No mod icons</label>
+<button type="button" id="reset">Reset preview</button>
+</div>
+<div id="overview"></div>
+<div id="pair"></div>
+<footer>Interactive examples · Sample data · No changes to your extension</footer>
+</main>
+<script>
+
+const paths={
+  gear:'<path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3.6-1.4 1.8v3.6l1.4 1.8-2 3.6-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3.6 1.4-1.8v-3.6L3 8.4l2-3.6L7 5Z"/><circle cx="12" cy="12" r="3.5"/>',
+  home:'<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M3 9h18M6 6.5h.05M9 6.5h.05"/>',
+  grid:'<rect x="3" y="3" width="7.2" height="7.2" rx="1.7"/><rect x="13.8" y="3" width="7.2" height="7.2" rx="1.7"/><rect x="3" y="13.8" width="7.2" height="7.2" rx="1.7"/><rect x="13.8" y="13.8" width="7.2" height="7.2" rx="1.7"/>',
+  spark:'<path d="M10 4c1.4 6.7 2.4 7.6 9 9-6.6 1.4-7.6 2.4-9 9-1.4-6.6-2.4-7.6-9-9 6.6-1.4 7.6-2.3 9-9ZM19 1v6m-3-3h6"/>',
+  import:'<path d="M12 2v13m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+  learn:'<path d="M3 12h4l3-9 4 18 3-9h4"/>',
+  tv:'<rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8"/><path fill="currentColor" stroke="none" d="m10 7 6 4-6 4z"/>',
+  stats:'<path stroke-width="2.5" d="M5 20v-6m7 6V4m7 16V9"/>',
+  addon:'<path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4H4v-5a3 3 0 1 0 0-6z"/>',
+  timer:'<circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 6V2m6 6 2-2m-8 8 3-4"/>',
+  twitch:'<path stroke="none" fill="currentColor" fill-rule="evenodd" d="M5 1h18v13l-6 6h-5l-4 4v-4H2V6Zm1 2v13h4v4l4-4h4l3-3V3Zm5 3h2v6h-2Zm5 0h2v6h-2Z"/>',
+  globe:'<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/>',
+  box:'<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 6 6 6-6 6"/>',back:'<path d="m10 5-7 7 7 7M3 12h18"/>',
+  update:'<path d="M21 10a9 9 0 0 0-16-4L3 9m0-6v6h6m-6 5a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/>',
+  arrow:'<path d="M12 20V4m-7 7 7-7 7 7"/>',
+  expand:'<path d="M14 3h7v7m0-7-7 7M10 21H3v-7m0 7 7-7"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/>',
+  done:'<path d="m4 13 5 5L20 6"/>',
+  orbit:'<g fill="currentColor" stroke="none"><path d="M1 7 12 1l11 6-11 6z"/><path d="m1 12 3-1.7 8 4.4 8-4.4 3 1.7-11 6z" opacity=".8"/><path d="m1 17 3-1.7 8 4.4 8-4.4 3 1.7-11 6z" opacity=".55"/></g>',
+  index:'<path fill="currentColor" stroke="none" d="M1 5 12 1v6L1 11zm0 9 11-4v6L1 20zM14 5l9-3v16l-9 4Z"/>',
+  pulse:'<path fill="currentColor" stroke="none" d="M0 20 7 4h5L5 20zm7 0 7-16h5l-7 16zm7 0 6-13h4l-6 13z"/>'
+}
+function icon(key,n=18){return `<svg width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${paths[key]}</svg>`}
+
+Object.assign(paths,{
+  pin:'<path d="m15 3 6 6-4 1-5 6-5-5 6-5zM4 20l6-6M5 9l10 10"/>',
+  book:'<path d="M4 3h16v18l-8-5-8 5Z"/>',
+  notes:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+  eye:'<path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/>',
+  person:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>',
+  shelf:'<path d="M4 3v18m6-18v18m5-17 6 16" stroke-width="3"/>',
+  tree:'<path d="M3 5h18M3 12h18M3 19h18" stroke-width="2.5"/>',
+  folder:'<path d="M2 5h8l3 3h9v12H2zM2 11h20"/>',
+  store:'<path d="M4 4h16l2 7a3 3 0 0 1-5 1 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-1zM4 14v6h16v-6"/>',
+  code:'<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18"/>',
+  github:'<path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.5 21.4c.5.1.7-.2.7-.5v-2c-3 .7-3.7-1.3-3.7-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.6 1.2 3.2.9a2.4 2.4 0 0 1 .7-1.5c-2.5-.3-5-1.2-5-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.4.1-3 0 0 1-.3 3.1 1.2a10.8 10.8 0 0 1 5.6 0C17 5.1 18 5.4 18 5.4c.6 1.6.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5 5.5.4.3.8 1 .8 2.1v2.9c0 .3.2.6.7.5A11 11 0 0 0 12 1Z"/>',
+  wiki:'<path d="m2 6 6 13 6-13m-5 0 7 13 6-13M1 6h4m4 0h6m4 0h4"/>',
+  left:'<path d="m15 6-6 6 6 6"/>'
+})
+const layouts=[
+ ['Stack','stack','orbit','Visual hierarchy','Name first, source second. The extra line makes ownership clear but leaves room for fewer mods.'],
+ ['Outline','outline','tree','Information density','Compact rows and status filters help you scan a long list. Open a mod to see who made it.'],
+ ['Shelf','shelf','grid','Recognition','Icon tiles make familiar mods easy to spot. Try hiding the icons to see how well the names work alone.'],
+ ['Spaces','spaces','folder','Grouping','Your own mods and marketplace finds sit in separate groups. This works best when you remember the source.'],
+ ['Spotlight','spot','spark','Progressive disclosure','Open one row for details without leaving the list. The expanded row pushes the next items down.']
+]
+const palettes=[['#c1a4ff','#7140c0'],['#73dac8','#007968'],['#ffc681','#924809'],['#86bfff','#2259b5'],['#ffa1ba','#ae2654']]
+const create=(id,name,description,source,mark,color,on=true,parent=null)=>({id,name,description,source,mark,color,on,parent})
+const mine='Yours',market='Marketplace'
+const common=()=>[
+ create('clean','Focus mode','Hide distracting parts of the page until you turn them back on.',mine,'eye',0),
+ create('save','Saved links','Keep links from this site in a private reading list.',market,'book',1),
+ create('note','Link notes','Add short reminders to the links you save.',market,null,0,true,'save'),
+ create('jump','Quick navigation','Jump between frequently visited sections.',mine,null,1,false),
+ create('size','Text size controls','Adjust text size without zooming the entire page.',market,'code',2)
+]
+const sites=[
+ {host:'twitch.tv',label:'Mixed collection',logo:'twitch',brand:'#8a42ed',accent:'#c293ff',bg:'#0e0e10',font:'Arial',items:common()},
+ {host:'github.com',label:'Long names',logo:'github',brand:'#25292e',accent:'#0969da',bg:'#ffffff',font:'Segoe UI',light:true,items:[
+   create('one','Highlight pull requests waiting for my review','Mark open pull requests that need my feedback.',market,'code',3),
+   create('two','Highlight pull requests waiting for my team’s review','Highlight reviews requested from the entire team.',mine,'code',3,false),
+   create('labels','Issue labels','Organize project issues by label.',market,null,0),
+   create('color','Custom label colors','Set your own colors for labels.',mine,'grid',2,true,'labels'),
+   create('list','Saved repository filters','Reuse your search queries on any repository.',mine,null,0)
+ ]},
+ {host:'projects.design.example.org',label:'Busy list',brand:'#176558',logo:'globe',accent:'#65dcc5',bg:'#0b2725',font:'Georgia',items:[
+   ...common(),create('tags','Tags','Organize saved links using labels.',mine,'pin',4,true,'save'),
+   ...['Page notes','Pin toolbar','Reading timer','Contrast checker','Weekly summary','Shortcut editor','Copy clean URLs','Recent documents','Bookmark folders','Focus reminders'].map((name,i)=>create('extra'+i,name,'An example mod for a larger collection.',i%2?market:mine,['notes','pin','timer',null,'stats'][i%5],i%5,i%3!==0))
+ ]},
+ {host:'en.wikipedia.org',label:'No mods',brand:'#454748',logo:'wiki',accent:'#3156ab',bg:'#f8f9fa',light:true,font:'Georgia',items:[]}
+]
+const extra=[create('read','Reading progress','Remember where you left off on long pages.',market,'stats',1),create('pin','Pin this page','Save a shortcut to the current page.',market,'pin',2)]
+const tabs=['This site','Ask AI','Gallery','Import','Learn','Settings']
+const glyphs=['home','spark','grid','import','learn','gear']
+const $=s=>document.querySelector(s)
+const os=window.matchMedia('(prefers-color-scheme: dark)')
+const btn=(act,body,cls='',attr='')=>`<button type="button" class="${cls}" data-act="${act}" ${attr}>${body}</button>`
+const label=(str)=>`aria-label="${str}" title="${str}"`
+const press=v=>`aria-pressed="${v}"`
+const choices=(key,names,selected,disabled=false)=>`<div class="options">${names.map((name,i)=>btn(key+':'+i,name,'',press(i===selected)+(disabled?' disabled':''))).join('')}</div>`
+const control=(m,on)=>btn('toggle:'+m.id,'<i></i>','switch',`role="switch" aria-checked="${on}" ${label(m.name)}`)
+const starts=()=>({page:0,detail:null,reveal:sites[site].items[0]?.id,filter:0,closed:new Set(),expanded:new Set(),meter:true,notice:false,updated:false,record:false})
+let site=0,icons=true,theme=0,match=false,selected=[0,1],states=layouts.map(starts)
+const active=()=>sites[site]
+const getDark=()=>match?!active().light:theme===0?os.matches:theme===1
+const mains=()=>active().items.filter(m=>!m.parent)
+const children=m=>active().items.filter(c=>c.parent===m.id)
+const other=()=>sites.filter(s=>s!==active()&&s.items.length)
+function symbol(m){
+ const key=icons&&m.mark&&Object.hasOwn(paths,m.mark)?m.mark:null
+ return `<span class="symbol ${key?'':'blank'}" ${key?'style="--symbol:'+palettes[m.color][getDark()?0:1]+'"':'title="Default mod icon"'}>${icon(key||'box',19)}</span>`
+}
+function host(k){
+ const s=active(),count=s.items.filter(m=>m.on).length
+ const waves=k===0?`<svg viewBox="0 0 130 92" fill="none" aria-hidden="true">${Array.from({length:15},(_,i)=>`<path d="M-8 ${i*7+45} Q42 ${i*4-30} 71 ${i*5+8} T143 ${i*6-26}" stroke="currentColor" stroke-width="1.2"/>`).join('')}</svg>`:''
+ return `<div class="site">${waves}<span class="fav">${icon(s.logo,24)}</span><div class="domain"><strong>${s.host.replaceAll('.','.<wbr>')}</strong><small>${s.items.length?count+' of '+s.items.length+' enabled':'No mods installed'}</small></div></div>`
+}
+function row(k,m,wide=false){
+ const state=states[k],opened=k===4&&state.reveal===m.id
+ const small=k===3?(m.parent?m.source:m.on?'Enabled':'Paused'):m.source+(m.parent?' · Add-on':'')
+ const content=symbol(m)+`<span class="label"><b>${m.name}</b><small>${small}</small></span>`+(k===4?icon(opened?'down':'right',15):'')
+ const more=opened?`<div class="reveal"><p>${m.description}</p><div class="meta"><span>${m.source}</span><span>${m.on?'Enabled':'Paused'}</span></div></div>`:''
+ return `<div class="mod${m.parent?' child':''}${wide?' wide':''}${opened?' expanded':''}">${btn('details:'+m.id,content,'open',k===4?'aria-expanded="'+opened+'"':'')}${control(m,m.on)}${more}</div>`
+}
+function group(k,items,title,key){
+ const state=states[k],open=!state.closed.has(key)
+ const visible=m=>!state.filter||m.on===(state.filter===1)
+ const parents=items.filter(m=>visible(m)||children(m).some(visible))
+ const numChildren=parents.flatMap(children).filter(visible).length
+ const count=parents.filter(visible).length+(numChildren?' + '+numChildren+' add-on'+(numChildren===1?'':'s'):'')
+ const cap=btn('section:'+key,(k===3?icon(key==='own'?'person':'store',16):'')+title+'<span class="n">'+count+'</span>'+icon(open?'down':'right',15),'cap','aria-expanded="'+open+'"')
+ let content=''
+ if(k===2){
+   // Place a family in the first column and its children immediately beneath the pair.
+   const solo=parents.filter(m=>!children(m).length)
+   for(const m of parents.filter(m=>children(m).length)){
+     content+=row(k,m,!solo.length)
+     if(solo.length)content+=row(k,solo.shift())
+     content+=children(m).map(c=>row(k,c)).join('')
+   }
+   content+=solo.map((m,i)=>row(k,m,i%2===0&&i===solo.length-1)).join('')
+ }else{
+   for(const m of parents){
+     content+=visible(m)?row(k,m):'<div class="parentHint">Add-ons for '+m.name+'</div>'
+     content+=children(m).filter(visible).map(c=>row(k,c)).join('')
+   }
+ }
+ return `<div class="holder">${cap}${open?'<div class="mods">'+(content||'<p class="hint">No mods match this filter.</p>')+'</div>':''}</div>`
+}
+function hit(m){return btn('inspect:'+m.id,symbol(m)+'<span class="label"><b>'+m.name+'</b><small>'+m.source+'</small></span>'+icon('right',16),'hit')}
+function more(state){
+ const section=(id,ico,title,n,body)=>{
+   const open=state.expanded.has(id)
+   return '<div>'+btn('extra:'+id,icon(ico,17)+title+'<span class="n">'+n+'</span>'+icon(open?'down':'right',15),'available','aria-expanded="'+open+'"')+(open?body:'')+'</div>'
+ }
+ return `<div class="more">${section('available','store','Available for this site',extra.length,extra.map(hit).join(''))}${section('other','globe','Other sites',other().length,other().map(s=>btn('site:'+sites.indexOf(s),icon(s.logo,17)+s.host+icon('right',16),'hit')).join(''))}</div>`
+}
+function home(k){
+ const state=states[k],items=mains()
+ let content
+ if(!items.length)content=`<div class="empty"><div class="symbol">${icon('box',22)}</div><b>Make this site yours</b><p>Find a mod in the gallery or describe what you’d like to change.</p>${btn('tab:2','Browse gallery','primary')}${btn('tab:1','Create with AI','plain')}</div>`
+ else if(k===3)content=[mine,market].map((source,i)=>{
+    const own=items.filter(m=>m.source===source)
+    return own.length?group(k,own,i?'Marketplace':'Created by you',i?'market':'own'):''
+ }).join('')
+ else content=(k===1?choices('filter',['All','Enabled','Paused'],state.filter):'')+group(k,items,'Installed mods','all')
+ return host(k)+content+more(state)+(k===1&&items.length?btn('tab:2',icon('grid',15)+'Browse gallery','plain'):'')
+}
+
+function alt(k){
+ const state=states[k],page=state.page
+ if(state.detail){
+   const m=[...active().items,...extra].find(m=>m.id===state.detail)
+   return btn('back',icon('back',15)+tabs[page],'back')+`<section><div class="row">${symbol(m)}<b class="big">${m.name}</b>${active().items.includes(m)?control(m,m.on):''}</div><p>${m.description}</p><div class="meta"><span>${m.source}</span><span>${active().host}</span></div></section>`
+ }
+ const title='<h2>'+tabs[page]+'</h2>'
+ if(page===5)return title+`<section><h3>Appearance</h3><label><input type="checkbox" data-match ${match?'checked':''}> Match the site's style</label>
+  <p>Use the site's colors and font. Turn this off to choose your own theme.</p>
+  Panel theme ${choices('theme',['Computer','Dark','Light'],theme,match)}<p>Changes apply to all five previews.</p></section>
+  <section><div class="row between">Show resource meters ${control({id:'meter',name:'Resource meters'},state.meter)}</div></section>`
+ if(page===2)return title+'<p>Available for '+active().host+'</p>'+extra.map(hit).join('')+'<p>Installed</p>'+active().items.map(hit).join('')
+ if(page===1)return title+'<p>Create a mod for '+active().host+'. What would you like to change?</p><textarea class="field" rows="4" aria-label="New mod" placeholder="Describe a mod…"></textarea>'+btn('sample','Preview request','primary')+'<p role="status">Nothing is sent from this preview.</p>'
+ if(page===3)return title+'<p>Import a mod using a file or share code.</p><textarea class="field" rows="4" aria-label="Share code" placeholder="Sample share code"></textarea>'+btn('sample','Review','primary')+'<p role="status">Preview only. Use sample data.</p>'
+ return title+'<p>See how '+active().host+' loads data before building a mod.</p><section class="row between">Learn mode'+control({id:'record',name:'Learn mode'},state.record)+'</section><p>Demo only. No page data is recorded.</p>'
+}
+function panel(k,mini=false){
+ const [name,kind,mark]=layouts[k]
+ const state=states[k],s=active(),dark=getDark()
+ const here=mini||!state.page&&!state.detail
+ const navClass=k===3?'rail':k===1||k===2?'top':'bottom'
+ const nav=`<nav class="${navClass}" aria-label="${name}">${tabs.slice(0,5).map((t,i)=>btn('tab:'+i,(navClass==='top'?'':icon(glyphs[i],18))+(k===3&&i===0?'Site':t),'',press(mini?i===0:state.page===i))).join('')}</nav>`
+ const notice=!mini&&state.notice?`<div class="notice"><b>Apply changes</b>${btn('clear','Refresh','primary','title="Refresh '+s.host+'"')}${btn('clear','Dismiss')}</div>`:''
+ return `<div class="panel ${kind} ${dark?'':'light'} ${match?'matched':''}" role="region" aria-label="${name}" style="--brand:${s.brand};--siteAccent:${s.accent};--siteBg:${s.bg};--siteFont:${s.font},sans-serif" ${mini?'inert':''}>
+ <header><div class="maker">${icon(mark,23)}Site Mods</div>${btn('tab:5',icon('gear',19),'gear',label('Settings')+' '+press(!mini&&state.page===5))}</header>
+ ${navClass==='top'?nav:''}
+ <div class="middle">${navClass==='rail'?nav:''}<div class="scroll">${notice}${here?home(k):'<div class="alt">'+alt(k)+'</div>'}</div></div>
+ ${navClass==='bottom'?nav:''}
+ <div class="foot">${state.meter?'<span>CPU 0.4%</span><span>RAM 26 MB</span>':''}${state.updated?'':btn('update',icon('update',13)+'Update')}</div></div>`
+}
+const id=k=>k+11+' · '+layouts[k][0]
+function column(k,side){
+ const opts=layouts.map((l,i)=>`<option value="${i}" ${k===i?'selected':''}>${id(i)}</option>`).join('')
+ return `<article class="column" data-side="${side}" data-design="${k}">
+ <div class="head">${btn('step:-1',icon('left',17),'',label('Previous design'))}<select aria-label="Design ${side+1}">${opts}</select>${btn('step:1',icon('right',17),'',label('Next design'))}</div>
+ <div class="lesson"><strong>${layouts[k][3]}</strong><span>${layouts[k][4]}</span></div>
+ ${panel(k)}</article>`
+}
+function scale(){
+ document.querySelectorAll('.frame').forEach(el=>{
+   const z=el.getBoundingClientRect().width/360
+   el.style.height=z*740+'px'
+   el.firstElementChild.style.transform='scale('+z+')'
+ })
+}
+function draw(keep=false){
+ const offsets=Array.from(document.querySelectorAll('#pair .scroll'),el=>el.scrollTop)
+ $('#scenario').value=site
+ $('#fallback').checked=!icons
+ $('#overview').innerHTML=layouts.map(([name],k)=>`<div class="sample">${btn('pick:'+k,'<span>'+(k+11)+'</span>'+name,'',label('Try '+name))}<div class="frame">${panel(k,true)}</div></div>`).join('')
+ $('#pair').innerHTML=selected.map(column).join('')
+ if(keep)document.querySelectorAll('#pair .scroll').forEach((el,i)=>el.scrollTop=offsets[i])
+ scale()
+}
+function choose(side,k){
+ if(selected[1-side]===k)selected[1-side]=selected[side]
+ selected[side]=k
+ draw()
+}
+function changeSite(next){
+ site=next
+ states=layouts.map(starts)
+ draw()
+}
+$('#scenario').innerHTML=sites.map((s,i)=>`<option value="${i}">${s.host} · ${s.label}</option>`).join('')
+$('#scenario').onchange=e=>changeSite(+e.target.value)
+$('#fallback').onchange=e=>{icons=!e.target.checked;draw(true)}
+$('#reset').onclick=()=>{
+ sites.forEach(s=>s.items.forEach(m=>m.on=m.initial))
+ theme=0;match=false;icons=true;selected=[0,1];changeSite(0)
+}
+sites.forEach(s=>s.items.forEach(m=>m.initial=m.on))
+$('#overview').onclick=e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ choose(0,+button.dataset.act.split(':')[1])
+ if(innerWidth<=650)$('#pair').scrollIntoView({block:'start'})
+}
+$('#pair').onchange=e=>{
+ const side=+e.target.closest('article').dataset.side
+ if(e.target.matches('select'))choose(side,+e.target.value)
+ else if(e.target.matches('[data-match]')){match=e.target.checked;draw(true)}
+}
+$('#pair').onclick=e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ const [act,value]=button.dataset.act.split(':')
+ const article=button.closest('article'),side=+article.dataset.side,k=selected[side],state=states[k]
+ const flip=set=>set.has(value)?set.delete(value):set.add(value)
+ switch(act){
+ case 'step':{
+   let next=(k+5+Number(value))%5
+   if(next===selected[1-side])next=(next+5+Number(value))%5
+   return choose(side,next)
+ }
+ case 'tab':state.page=state.page===5&&+value===5?0:+value;state.detail=null;break
+ case 'theme':theme=+value;break
+ case 'section':flip(state.closed);break
+ case 'extra':flip(state.expanded);break
+ case 'site':return changeSite(+value)
+ case 'filter':state.filter=+value;state.closed.clear();break
+ case 'toggle':{
+    if(value==='meter'||value==='record')state[value]=!state[value]
+    else{
+      const m=active().items.find(item=>item.id===value)
+      m.on=!m.on
+      state.notice=true
+    }
+    break
+ }
+ case 'details':if(k===4)state.reveal=state.reveal===value?null:value;else state.detail=value;break
+ case 'inspect':state.detail=value;break
+ case 'back':state.detail=null;break
+ case 'update':state.updated=true;state.notice=true;state.page=0;state.detail=null;break
+ case 'clear':state.notice=false;break
+ case 'sample':article.querySelector('[role=status]').textContent='This is a local example. No request was sent.';return
+ }
+ draw(!['tab','filter','inspect','update','toggle','back'].includes(act)&&(act!=='details'||k===4))
+ const col=document.querySelector('[data-side="'+side+'"]')
+ const newButton=col.querySelector('[data-act="'+button.dataset.act+'"]')
+ if(e.detail===0)newButton?.focus({preventScroll:true})
+ if(act==='extra'&&state.expanded.has(value))newButton.parentElement.scrollIntoView({block:'nearest'})
+}
+os.addEventListener('change',()=>{if(!match&&!theme)draw(true)})
+window.addEventListener('resize',scale)
+draw()
+</script></body></html>

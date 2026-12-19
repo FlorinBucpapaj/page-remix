@@ -1,0 +1,37 @@
+{
+  "format": "sitemod/1",
+  "id": "global-watch-time",
+  "name": "Total watch time",
+  "icon": "clock",
+  "version": "0.1.0",
+  "description": "See how much video you watch across all websites in one local report. Counts visible tabs with a playing video, including autoplay.",
+  "tags": ["global", "watchtime", "video", "history"],
+  "sites": ["*://*/*"],
+  "setup": [
+    { "text": "Reload any open video page and keep it visible while playing. The first sample takes 10 seconds. Embedded players in other frames and background tabs are excluded." }
+  ],
+  "collectors": {
+    "watch": {
+      "label": "Video playback",
+      "description": "Every 10 seconds during playback in a visible tab, saves the site hostname, timestamp and elapsed seconds locally. No page titles, paths or search terms.",
+      "urlRegex": "^https?://",
+      "everySeconds": 10,
+      "when": { "visible": true, "videoPlaying": true },
+      "fields": { "site": { "from": "url", "regex": "^https?://(?:[^/?#@]*@)?([^/?#:@]+|\\[[^\\]]+\\])" } },
+      "require": ["site"]
+    }
+  },
+  "sources": {
+    "watch": { "kind": "collected", "label": "Visible video playback", "collector": "watch" }
+  },
+  "view": {
+    "sections": [
+      { "widgets": [
+        { "type": "kpis", "id": "totals", "items": [
+          { "label": "Total watch time", "dataset": "watch", "value": { "fn": "sum", "field": "seconds" }, "format": "duration" },
+          { "label": "Websites", "dataset": "watch", "value": { "fn": "countDistinct", "field": "site" }, "format": "number" }
+        ] }
+      ] }
+    ]
+  }
+}

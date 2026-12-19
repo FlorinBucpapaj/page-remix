@@ -1,0 +1,30 @@
+{
+  "format": "sitemod/1",
+  "id": "twitch-sidebar-thumbnails",
+  "icon": "eye",
+  "name": "Twitch: sidebar thumbnails",
+  "description": "Hover a channel in the left sidebar to see a still thumbnail of the stream. Lighter than a video preview.",
+  "author": "Site Mods",
+  "version": "0.1.0",
+  "tags": ["sidebar", "preview", "thumbnail", "hover", "image"],
+  "sites": ["https://www.twitch.tv/*"],
+  "embeds": ["https://static-cdn.jtvnw.net"],
+  "patches": {
+    "sidebarThumb": {
+      "type": "hoverPreview",
+      "label": "Thumbnail when you hover a sidebar channel",
+      "target": ["a[data-a-id^='followed-channel']", "a[data-a-id^='recommended-channel']", "a.side-nav-card__link"],
+      "params": {
+        "channel": { "from": "attr", "attr": "href", "regex": "^/([A-Za-z0-9_]{2,25})/?$" }
+      },
+      "content": {
+        "kind": "image",
+        "url": "https://static-cdn.jtvnw.net/previews-ttv/live_user_{{param.channel}}-320x180.jpg",
+        "width": 320,
+        "height": 180
+      },
+      "delayMs": 250,
+      "placement": "right-below"
+    }
+  }
+}

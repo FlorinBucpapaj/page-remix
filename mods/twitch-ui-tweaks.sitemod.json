@@ -1,0 +1,97 @@
+{
+  "format": "sitemod/1",
+  "id": "twitch-ui-tweaks",
+  "icon": "play",
+  "name": "Twitch: live previews and a Clip button",
+  "description": "Hover a channel in the left sidebar to watch a muted live preview, and get a Clip button next to Follow under the stream.",
+  "author": "Site Mods",
+  "version": "0.1.6",
+  "tags": [
+    "sidebar",
+    "preview",
+    "video",
+    "hover",
+    "clip",
+    "button"
+  ],
+  "sites": [
+    "https://www.twitch.tv/*"
+  ],
+  "embeds": [
+    "https://player.twitch.tv"
+  ],
+  "patches": {
+    "sidebarPreview": {
+      "type": "hoverPreview",
+      "label": "Live video preview when you hover a sidebar channel",
+      "target": [
+        "a.side-nav-card__link",
+        "a[data-test-selector='followed-channel']",
+        "a[data-test-selector='recommended-channel']",
+        ".side-nav a.side-nav-card[href]"
+      ],
+      "params": {
+        "channel": {
+          "from": "attr",
+          "attr": "href",
+          "regex": "^/([A-Za-z0-9_]{2,25})/?$"
+        }
+      },
+      "content": {
+        "kind": "embed",
+        "url": "https://player.twitch.tv/?channel={{param.channel}}&parent={{host}}&muted=true&autoplay=true&controls=false",
+        "width": 400,
+        "height": 225
+      },
+      "delayMs": 400,
+      "placement": "right-below",
+      "mountIn": ".online-side-nav-channel-tooltip__body, .side-nav-guest-star-tooltip__body"
+    },
+    "previewLabels": {
+      "type": "hide",
+      "label": "Hide the paid-promotion and audience labels in previews",
+      "inEmbed": "https://player.twitch.tv",
+      "target": [
+        ".disclosure-card",
+        "[data-a-target='content-classification-warning-disclosure-overlay']"
+      ]
+    },
+    "clipButton": {
+      "type": "button",
+      "label": "Clip button next to Follow",
+      "urlRegex": "^https://www\\.twitch\\.tv/[A-Za-z0-9_]{2,25}/?(\\?|$)",
+      "anchor": {
+        "selector": [
+          "[data-a-target='follow-button']",
+          "[data-a-target='unfollow-button']"
+        ],
+        "up": 1,
+        "position": "before"
+      },
+      "text": "Clip",
+      "title": "Clip this stream (Alt+X)",
+      "icon": "clip",
+      "iconFrom": [
+        "[data-a-target='player-clip-button']"
+      ],
+      "look": {
+        "copyFrom": [
+          "[data-a-target='unfollow-button']",
+          "[data-a-target='subscribe-button']",
+          "[data-a-target='follow-button']"
+        ]
+      },
+      "action": {
+        "kind": "click",
+        "selector": [
+          "[data-a-target='player-clip-button']",
+          "button[aria-label^='Clip']",
+          "[data-a-target='player-overlay-clip-button']",
+          "button[data-test-selector*='clip-button']",
+          "button[aria-label*='Alt+X' i]"
+        ],
+        "missing": "The Twitch clip control is unavailable for this stream. Check the player controls and the clip settings for this channel."
+      }
+    }
+  }
+}

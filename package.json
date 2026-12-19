@@ -1,0 +1,47 @@
+{
+  "name": "sitemods",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Build persistent, shareable custom reports and UI on top of websites. Working name.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "prebuild": "node scripts/build-memory.mjs",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "postinstall": "wxt prepare",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "learn": "tsx scripts/learn.ts",
+    "build:e2e": "wxt build --mode e2e",
+    "e2e": "tsx scripts/e2e.ts",
+    "validate": "tsx scripts/validate-mods.ts",
+    "icons": "tsx scripts/make-icons.ts",
+    "companion:install": "node companion/install.mjs",
+    "companion:uninstall": "node companion/install.mjs --uninstall",
+    "companion:package": "node scripts/package-companion.mjs",
+    "registry:bundle": "node scripts/registry-bundle.mjs"
+  },
+  "dependencies": {
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.65.1",
+    "postject": "^1.0.0-alpha.6",
+    "rcedit": "5.0.2",
+    "tsx": "^4.23.15",
+    "typescript": "5.9",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  }
+}

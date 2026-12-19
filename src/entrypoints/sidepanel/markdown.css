@@ -1,0 +1,244 @@
+/* Chat Markdown (Markdown.tsx). Everything lives under .md; colors come from style.css variables. */
+.md {
+  --md-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  --tk-str: #1a7f37;
+  --tk-num: #b35900;
+  --tk-kw: #8a3fc7;
+  --tk-key: #0b62c4;
+  --tk-tag: #c0362c;
+  --tk-attr: #8a6100;
+  --tk-com: var(--muted);
+  font: 13px/1.45 var(--font);
+  color: var(--fg);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+:root[data-theme="dark"] .md {
+  --tk-str: #8ad48a;
+  --tk-num: #f2a65e;
+  --tk-kw: #d29bf5;
+  --tk-key: #7fb6ff;
+  --tk-tag: #ff8d84;
+  --tk-attr: #e8c27a;
+}
+
+/* block rhythm: tight 6px gaps, no outer margin on the first and last block of any container */
+.md p,
+.md ul,
+.md ol,
+.md blockquote,
+.md hr,
+.md .md-code,
+.md .md-table {
+  margin: 6px 0;
+}
+.md > :first-child,
+.md li > :first-child,
+.md blockquote > :first-child {
+  margin-top: 0;
+}
+.md > :last-child,
+.md li > :last-child,
+.md blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+/* headings: chat sizes, and undo the panel's global h2/h3 styles */
+.md h1,
+.md h2,
+.md h3,
+.md h4,
+.md h5,
+.md h6 {
+  margin: 10px 0 4px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.md h1 {
+  font-size: 16px;
+}
+.md h2 {
+  font-size: 15px;
+}
+.md h3 {
+  font-size: 14px;
+}
+.md h4 {
+  font-size: 13px;
+}
+.md h5 {
+  font-size: 12.5px;
+}
+.md h6 {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.md ul,
+.md ol {
+  padding-left: 1.4em;
+}
+.md li + li {
+  margin-top: 2px;
+}
+.md li > p {
+  margin: 0;
+}
+.md li > ul,
+.md li > ol {
+  margin: 2px 0;
+}
+.md li::marker {
+  color: var(--muted);
+}
+.md li.md-task {
+  list-style: none;
+}
+.md li.md-task input {
+  margin: 0 0.45em 0 -1.3em;
+  vertical-align: -2px;
+  accent-color: var(--accent);
+  pointer-events: none;
+}
+
+.md blockquote {
+  padding: 0 0 0 9px;
+  border-left: 3px solid var(--border);
+  color: var(--muted);
+}
+.md hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin: 10px 0;
+}
+.md a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+}
+.md a:hover {
+  text-decoration-color: currentColor;
+}
+.md del {
+  color: var(--muted);
+}
+.md code {
+  font-family: var(--md-mono);
+  font-size: 0.92em;
+}
+.md :not(pre) > code {
+  padding: 0.05em 0.35em;
+  border-radius: 4px;
+  background: var(--track);
+  word-break: break-word;
+}
+
+/* code blocks */
+.md .md-code {
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.md .md-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 3px 2px 9px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  font-size: 11px;
+}
+.md .md-lang {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.md .md-open .md-lang::after {
+  content: ' …';
+  animation: md-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes md-pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+.md .md-code-head button {
+  flex: none;
+  padding: 1px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.md .md-code-head button:hover {
+  background: var(--track);
+  color: var(--fg);
+}
+.md pre {
+  margin: 0;
+  padding: 7px 9px;
+  overflow-x: auto;
+  white-space: pre;
+  tab-size: 2;
+  font: 12px/1.45 var(--md-mono);
+}
+.md pre code {
+  font: inherit;
+  white-space: inherit;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+.md .tk-str {
+  color: var(--tk-str);
+}
+.md .tk-num {
+  color: var(--tk-num);
+}
+.md .tk-kw {
+  color: var(--tk-kw);
+}
+.md .tk-key {
+  color: var(--tk-key);
+}
+.md .tk-tag {
+  color: var(--tk-tag);
+}
+.md .tk-attr {
+  color: var(--tk-attr);
+}
+.md .tk-com {
+  color: var(--tk-com);
+  font-style: italic;
+}
+
+/* tables scroll sideways inside the narrow panel */
+.md .md-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.md table {
+  border-collapse: collapse;
+  font-size: 12px;
+  overflow-wrap: normal;
+}
+.md th,
+.md td {
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.md th {
+  background: var(--card);
+  font-weight: 600;
+  white-space: nowrap;
+}

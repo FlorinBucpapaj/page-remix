@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Page Remix was removed</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+  fieldset { border: 0; padding: 0; margin: 18px 0; }
+  legend { font-weight: 600; margin-bottom: 8px; }
+  .reasons { display: grid; gap: 8px; }
+  .reasons label { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; min-height: 44px; }
+  .reasons label:has(input:checked) { border-color: var(--brand); background: var(--panel); }
+  .reasons input { width: 18px; height: 18px; accent-color: var(--brand); }
+  textarea { width: 100%; min-height: 110px; font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+  .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./"><img src="logo.svg" width="28" height="28" alt="">Page Remix</a>
+</header>
+<main>
+  <h1>Page Remix was removed</h1>
+  <p class="lead">Your mods and their data were deleted with it. If you have a moment, tell us why you left. It's optional and anonymous, and it's the best way we have to make Page Remix better.</p>
+
+  <form id="survey">
+    <fieldset>
+      <legend>Why did you remove it?</legend>
+      <div class="reasons" id="reasons"></div>
+    </fieldset>
+    <label for="details"><b>Anything we could have done better?</b> (optional)</label>
+    <textarea id="details" name="details" maxlength="2000" placeholder="What were you hoping it would do?"></textarea>
+    <div class="actions">
+      <button class="button" type="submit" id="send">Send</button>
+      <a class="button quiet" href="./">No thanks</a>
+    </div>
+    <p class="updated">We receive only your answer, the Page Remix version and your browser family (<span id="meta"></span>). See the <a href="privacy.html">privacy policy</a>.</p>
+  </form>
+  <div id="thanks" hidden>
+    <h2>Thank you</h2>
+    <p>Your answer was sent. If you change your mind, Page Remix will be in the Chrome Web Store and Edge Add-ons.</p>
+  </div>
+</main>
+<script>
+{
+  // The Google Form that stores answers. Fill in from the form's "Get pre-filled link":
+  // action is .../formResponse, and each field is that question's entry.NNN name.
+  const FORM = {
+    action: '',
+    reason: '',
+    details: '',
+    version: '',
+    browser: '',
+  };
+  const REASONS = [
+    "It didn't do what I expected",
+    'A mod stopped working or broke a site',
+    'It was too hard to set up',
+    'I was worried about privacy or permissions',
+    'It slowed down my browser',
+    'I only needed it once',
+    "I'm switching to another tool",
+    'Other',
+  ];
+  const q = new URLSearchParams(location.search);
+  const version = (q.get('v') || 'unknown').replace(/[^\w.-]/g, '').slice(0, 32);
+  const browser = (q.get('b') || 'unknown').replace(/[^\w]/g, '').slice(0, 16);
+  document.getElementById('meta').textContent = `version ${version}, ${browser}`;
+
+  const box = document.getElementById('reasons');
+  REASONS.forEach((r, i) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'reason';
+    input.value = r;
+    input.id = 'reason-' + i;
+    label.append(input, document.createTextNode(r));
+    box.append(label);
+  });
+
+  document.getElementById('survey').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const reason = document.querySelector('input[name=reason]:checked')?.value || '';
+    const details = document.getElementById('details').value.trim();
+    if (!reason && !details) return;
+    const send = document.getElementById('send');
+    send.disabled = true;
+    if (FORM.action) {
+      const body = new URLSearchParams();
+      body.set(FORM.reason, reason);
+      body.set(FORM.details, details);
+      body.set(FORM.version, version);
+      body.set(FORM.browser, browser);
+      // Google Forms doesn't allow reading the reply from another site; the answer is still saved.
+      await fetch(FORM.action, { method: 'POST', mode: 'no-cors', body }).catch(() => {});
+    } else {
+      const text = `Reason: ${reason || '-'}\n\n${details}\n\nVersion ${version}, ${browser}`;
+      window.open('https://github.com/FlorinBucpapaj/page-remix/issues/new?title=' + encodeURIComponent('Uninstall feedback') + '&body=' + encodeURIComponent(text), '_blank', 'noopener');
+    }
+    document.getElementById('survey').hidden = true;
+    document.getElementById('thanks').hidden = false;
+  });
+}
+</script>
+</body>
+</html>

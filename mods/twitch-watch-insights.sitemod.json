@@ -1,0 +1,431 @@
+{
+  "format": "sitemod/1",
+  "id": "twitch-watch-insights",
+  "icon": "chart",
+  "name": "Twitch: what you actually watch",
+  "description": "Counts, on this device only, how long you watch each channel and category and when you watch. Twitch doesn't show viewers this, so the report fills in as you watch.",
+  "author": "Site Mods starter pack",
+  "version": "0.1.0",
+  "tags": [
+    "watch-time",
+    "streams",
+    "channels",
+    "categories",
+    "history"
+  ],
+  "sites": [
+    "https://www.twitch.tv/*"
+  ],
+  "setup": [
+    {
+      "text": "Watch streams as usual. Time is counted every 30 seconds while a live stream plays in a twitch.tv tab, even if the tab is in the background."
+    },
+    {
+      "text": "Want history from before you installed this? Twitch's data export includes minute_watched.csv. Importing it is on the roadmap."
+    }
+  ],
+  "collectors": {
+    "watch": {
+      "label": "Watch time",
+      "description": "Every 30 seconds while a stream is playing on twitch.tv, saves the channel name, category and stream title on this device.",
+      "urlRegex": "^https://www\\.twitch\\.tv/[A-Za-z0-9_]+/?(?:[?#].*)?$",
+      "everySeconds": 30,
+      "when": {
+        "mediaPlaying": true
+      },
+      "fields": {
+        "channel": {
+          "from": "url",
+          "regex": "^https://www\\.twitch\\.tv/([A-Za-z0-9_]+)",
+          "exclude": [
+            "directory",
+            "videos",
+            "settings",
+            "search",
+            "downloads",
+            "subscriptions",
+            "inventory",
+            "wallet",
+            "drops",
+            "friends",
+            "turbo",
+            "jobs",
+            "store",
+            "prime",
+            "p",
+            "u",
+            "following",
+            "moderator",
+            "popout",
+            "embed",
+            "login",
+            "signup",
+            "messages",
+            "payments",
+            "bits",
+            "creatorcamp",
+            "broadcast",
+            "dashboard"
+          ]
+        },
+        "category": [
+          {
+            "from": "dom",
+            "selector": "a[data-a-target='stream-game-link']"
+          },
+          {
+            "from": "value",
+            "value": "Unknown category"
+          }
+        ],
+        "title": {
+          "from": "dom",
+          "selector": "[data-a-target='stream-title']"
+        }
+      },
+      "require": [
+        "channel"
+      ]
+    }
+  },
+  "sources": {
+    "watch": {
+      "kind": "collected",
+      "label": "Watch time samples",
+      "collector": "watch"
+    }
+  },
+  "datasets": {
+    "byChannel": {
+      "from": "watch",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "channel",
+          "agg": {
+            "seconds": {
+              "fn": "sum",
+              "field": "seconds"
+            },
+            "lastSeen": {
+              "fn": "max",
+              "field": "ts"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "seconds",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 15
+        }
+      ]
+    },
+    "byCategory": {
+      "from": "watch",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "category",
+          "agg": {
+            "seconds": {
+              "fn": "sum",
+              "field": "seconds"
+            },
+            "channels": {
+              "fn": "countDistinct",
+              "field": "channel"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "seconds",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 15
+        }
+      ]
+    },
+    "last30": {
+      "from": "watch",
+      "pipeline": [
+        {
+          "op": "derive",
+          "field": "age",
+          "fn": "ageDays",
+          "of": "ts"
+        },
+        {
+          "op": "filter",
+          "where": {
+            "field": "age",
+            "lt": 30
+          }
+        }
+      ]
+    },
+    "byDay": {
+      "from": "last30",
+      "pipeline": [
+        {
+          "op": "derive",
+          "field": "day",
+          "fn": "date",
+          "of": "ts"
+        },
+        {
+          "op": "groupBy",
+          "by": "day",
+          "agg": {
+            "seconds": {
+              "fn": "sum",
+              "field": "seconds"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "day",
+          "dir": "asc"
+        }
+      ]
+    },
+    "byWeekday": {
+      "from": "watch",
+      "pipeline": [
+        {
+          "op": "derive",
+          "field": "wd",
+          "fn": "weekdayNum",
+          "of": "ts"
+        },
+        {
+          "op": "derive",
+          "field": "weekday",
+          "fn": "weekday",
+          "of": "ts"
+        },
+        {
+          "op": "groupBy",
+          "by": [
+            "wd",
+            "weekday"
+          ],
+          "agg": {
+            "seconds": {
+              "fn": "sum",
+              "field": "seconds"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "wd",
+          "dir": "asc"
+        }
+      ]
+    },
+    "byHour": {
+      "from": "watch",
+      "pipeline": [
+        {
+          "op": "derive",
+          "field": "hour",
+          "fn": "hour",
+          "of": "ts"
+        },
+        {
+          "op": "groupBy",
+          "by": "hour",
+          "agg": {
+            "seconds": {
+              "fn": "sum",
+              "field": "seconds"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "hour",
+          "dir": "asc"
+        }
+      ]
+    },
+    "channelCategories": {
+      "from": "watch",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": [
+            "channel",
+            "category"
+          ],
+          "agg": {
+            "seconds": {
+              "fn": "sum",
+              "field": "seconds"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "seconds",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 25
+        }
+      ]
+    }
+  },
+  "view": {
+    "title": "What you watch on Twitch",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "items": [
+              {
+                "label": "Total watch time",
+                "dataset": "watch",
+                "value": {
+                  "fn": "sum",
+                  "field": "seconds"
+                },
+                "format": "duration"
+              },
+              {
+                "label": "Last 30 days",
+                "dataset": "last30",
+                "value": {
+                  "fn": "sum",
+                  "field": "seconds"
+                },
+                "format": "duration"
+              },
+              {
+                "label": "Channels",
+                "dataset": "watch",
+                "value": {
+                  "fn": "countDistinct",
+                  "field": "channel"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Categories",
+                "dataset": "watch",
+                "value": {
+                  "fn": "countDistinct",
+                  "field": "category"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Counting since",
+                "dataset": "watch",
+                "value": {
+                  "fn": "min",
+                  "field": "ts"
+                },
+                "format": "date"
+              }
+            ],
+            "id": "summary"
+          }
+        ]
+      },
+      {
+        "title": "Most watched",
+        "widgets": [
+          {
+            "type": "bar",
+            "title": "Channels",
+            "dataset": "byChannel",
+            "label": "channel",
+            "value": "seconds",
+            "format": "duration",
+            "link": "{{origin}}/{{row.channel}}",
+            "empty": "Nothing yet. Play a stream for a minute and come back.",
+            "id": "topChannels"
+          },
+          {
+            "type": "bar",
+            "title": "Categories",
+            "dataset": "byCategory",
+            "label": "category",
+            "value": "seconds",
+            "format": "duration",
+            "empty": "Nothing yet.",
+            "id": "topCategories"
+          }
+        ]
+      },
+      {
+        "title": "When you watch",
+        "widgets": [
+          {
+            "type": "columns",
+            "title": "Last 30 days",
+            "dataset": "byDay",
+            "label": "day",
+            "value": "seconds",
+            "format": "duration",
+            "labelFormat": "date"
+          },
+          {
+            "type": "columns",
+            "title": "By weekday",
+            "dataset": "byWeekday",
+            "label": "weekday",
+            "value": "seconds",
+            "format": "duration"
+          },
+          {
+            "type": "columns",
+            "title": "By hour of day",
+            "dataset": "byHour",
+            "label": "hour",
+            "value": "seconds",
+            "format": "duration"
+          }
+        ]
+      },
+      {
+        "title": "Channel × category",
+        "widgets": [
+          {
+            "type": "table",
+            "title": "What you watch each channel play",
+            "dataset": "channelCategories",
+            "columns": [
+              {
+                "field": "channel",
+                "label": "Channel",
+                "link": "{{origin}}/{{row.channel}}"
+              },
+              {
+                "field": "category",
+                "label": "Category"
+              },
+              {
+                "field": "seconds",
+                "label": "Time",
+                "format": "duration"
+              }
+            ],
+            "limit": 25
+          }
+        ]
+      }
+    ]
+  }
+}

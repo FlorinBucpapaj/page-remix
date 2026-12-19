@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site Mods · Creative icons 31–40</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,CanvasText);font:14px/1.45 var(--font-sans,system-ui,sans-serif)}
+:root{color-scheme:light dark}
+button,select,input,textarea{font:inherit;color:inherit;accent-color:var(--accentColor,var(--ring,#7760ce))}
+button{background:none;cursor:pointer;padding:0;border:0;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accentColor,var(--ring,#8881ec));outline-offset:-2px}
+button:active{opacity:.78}
+svg{display:block;flex:none}
+[hidden]{display:none!important}
+main{width:100%;max-width:1040px;margin:auto}
+#tools,.head,.row,.maker,.site,.cap,.options,.utility,.bar,.tip,.name,.available,.foot{display:flex;align-items:center;gap:8px}
+/* Panel themes. Layout never depends on a site name or a particular mod. */
+.panel{--accentColor:var(--tone);--txt:#f2f3f8;--sub:#a5a7b4;--bg:#15161e;--surface:#20212b;--line:#343540;--over:#11141f;--off:#4b4e5b;--soft:color-mix(in srgb,var(--accentColor) 13%,var(--bg));--r:14px;--pad:15px;
+height:740px;display:flex;flex-direction:column;min-width:0;isolation:isolate;overflow:hidden;background:var(--bg);color:var(--txt);border-radius:17px;border:1px solid var(--line);font:13px/1.42 "Segoe UI",system-ui,sans-serif;color-scheme:dark;container-type:inline-size}
+.panel.light{--txt:#1a202d;--sub:#596475;--bg:#f7f8fc;--surface:#fff;--line:#dce0e9;--over:white;--off:#9199a7;--accentColor:var(--deep);color-scheme:light}
+.panel.matched{--accentColor:var(--siteAccent);--bg:var(--siteBg);--surface:color-mix(in srgb,var(--txt) 5%,var(--bg));--line:color-mix(in srgb,var(--txt) 14%,var(--bg));--sub:color-mix(in srgb,var(--txt) 67%,var(--bg));font-family:var(--siteFont)}
+.panel button:hover:not(:disabled){background-color:color-mix(in srgb,var(--txt) 6%,transparent)}
+.panel .primary{background:var(--accentColor);color:var(--over);font-weight:650;padding:9px 13px;border-radius:9px;font-size:12px}
+.panel .primary:hover:not(:disabled){background:color-mix(in srgb,var(--accentColor) 88%,var(--txt))}
+.panel header{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 var(--pad);gap:8px;flex:none}
+.maker{font-weight:700;font-size:16px;letter-spacing:-.52px;margin-right:auto}
+.maker svg{color:var(--accentColor)}
+.gear{height:32px;width:32px;flex:none;color:var(--sub);border-radius:10px;margin-right:-5px}
+.gear[aria-pressed=true]{color:var(--accentColor);background:var(--soft)}
+nav{display:flex;align-items:stretch;flex:none;gap:3px}
+nav button{position:relative;color:var(--sub);font-size:11px;flex:1;flex-direction:column;white-space:nowrap;padding:7px 0;gap:4px;font-weight:550;border-radius:9px}
+nav [aria-pressed=true]{background:var(--soft);color:var(--accentColor)}
+.bottom{border-top:1px solid var(--line);padding:8px 6px 3px}
+.middle{flex:1;min-height:0;display:flex}
+.scroll{flex:1;padding:0 var(--pad) 12px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;min-width:0;overscroll-behavior:contain}
+.site{gap:12px;position:relative;isolation:isolate;min-height:82px}
+.site .domain{min-width:0}
+.site strong{text-wrap:balance;font-size:21px;letter-spacing:-.8px;line-height:1.2;font-weight:680;display:block;overflow-wrap:anywhere}
+.site small{color:var(--sub);display:block;font-size:12px;margin-top:4px}
+.fav{height:42px;width:42px;background:var(--brand);display:grid;place-items:center;border-radius:13px;color:white;flex:none}
+.cap{margin:0;min-height:45px;font-size:13px;font-weight:650;width:100%;justify-content:flex-start;text-align:left;letter-spacing:-.18px}
+.cap .n,.available .n{font-variant-numeric:tabular-nums;color:var(--sub);font-size:12px;font-weight:500}
+.cap svg:last-child{margin-left:auto;color:var(--sub)}
+.mods{display:flex;flex-direction:column;gap:8px}
+.mod{position:relative;min-width:0;display:flex;align-items:center;gap:5px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);padding:0 12px}
+.open{min-width:0;flex:1;gap:10px;justify-content:flex-start;padding:14px 0;text-align:left;overflow-wrap:anywhere}
+.panel .open:hover:not(:disabled){background:none;color:var(--accentColor)}
+.symbol{width:36px;height:36px;display:grid;place-items:center;flex:none;color:var(--symbol,var(--sub));background:color-mix(in srgb,currentColor 13%,transparent);border-radius:11px}
+.symbol.blank{background:none;border:1.5px dashed var(--line);color:var(--sub)}
+.label{display:block;min-width:0}
+.label b{font-size:13.5px;display:block;font-weight:620;line-height:1.35;letter-spacing:-.12px}
+.label small{font-size:11.5px;line-height:1.4;color:var(--sub);display:block;margin-top:3px}
+.switch{border-radius:10px;width:38px;height:36px;flex:none}
+.switch i{background:var(--off);width:33px;height:19px;padding:3px;border-radius:20px;display:block}
+.switch i:before{content:'';display:block;width:13px;height:13px;border-radius:50%;background:white;transition:transform .15s}
+.switch[aria-checked=true] i{background:var(--accentColor)}
+.switch[aria-checked=true] i:before{transform:translateX(14px);background:var(--over)}
+.mod.child{margin-left:30px;background:transparent}
+.child:before{content:'';position:absolute;top:-10px;right:100%;height:calc(50% + 10px);width:15px;border:solid color-mix(in srgb,var(--sub) 65%,var(--bg));border-width:0 0 1.5px 1.5px;border-radius:0 0 0 9px}
+.child .open{padding-block:8px}
+.child .symbol{width:26px;height:26px;border-radius:8px}
+.child .symbol svg{width:16px}
+.child .label b{font-size:12.5px}
+.more{margin-top:15px;border-top:1px solid var(--line)}
+.available{width:100%;justify-content:flex-start;padding:14px 0;font-weight:550;color:var(--txt);font-size:12.5px}
+.available svg{color:var(--sub)}
+.available .n{margin-left:auto}
+.more>div+div{border-top:1px solid var(--line)}
+.foot{gap:12px;padding:9px var(--pad) 11px;color:var(--sub);font:10.5px Consolas,monospace;flex:none;min-height:35px}
+.foot button{color:var(--accentColor);margin-left:auto;font:600 11.5px 'Segoe UI',sans-serif}
+.alt{padding-top:15px}
+.alt h2{margin:6px 0 16px;font-size:23px;letter-spacing:-.8px}
+.alt h3{font-size:14px;margin:0 0 10px}
+.alt p,.hint,.empty p{line-height:1.5;font-size:12.5px;color:var(--sub);margin:6px 0 14px}
+.alt section,.notice,.empty{padding:15px;border-radius:var(--r);border:1px solid var(--line);background:var(--surface);margin:10px 0}
+.notice{display:flex;align-items:center;gap:5px;padding:6px 7px 6px 11px;border-radius:10px}
+.notice b{margin-right:auto}
+.panel .notice button{font-size:12px;padding:5px 7px;border-radius:7px}
+.spaces .notice{font-size:12px;padding-inline:7px;gap:3px}
+.empty{text-align:center;padding:30px 12px}
+.empty .symbol{margin:0 auto 13px}
+.plain{color:var(--accentColor);padding-block:7px;font-weight:600}
+.empty .plain{display:flex;width:100%;margin-top:7px}
+.row.between{justify-content:space-between}
+.alt label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.alt input[type=checkbox]{width:16px;height:16px;margin:0}
+.options{border-radius:10px;background:color-mix(in srgb,var(--txt) 7%,transparent);padding:3px;gap:3px;flex-wrap:wrap}
+.options button{flex:1;font-size:12px;min-height:29px;white-space:nowrap;border-radius:7px;color:var(--sub);padding:3px}
+.options [aria-pressed=true]{color:var(--txt);background:var(--surface);box-shadow:0 1px 4px #0002;font-weight:600}
+.field{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--txt);padding:11px;resize:vertical;display:block;margin:9px 0}
+.field::placeholder{color:var(--sub)}
+.hit{width:100%;text-align:left;justify-content:flex-start;gap:10px;padding-block:12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.hit>svg{margin-left:auto}
+.hit .symbol{width:31px;height:31px}
+.alt .row .symbol{width:42px;height:42px}
+.alt .big{font-size:16px;letter-spacing:-.4px;overflow-wrap:anywhere;flex:1}
+.alt .options{margin-top:7px}
+.alt .back{color:var(--sub);margin-bottom:12px}
+.meta{display:flex;flex-wrap:wrap;gap:6px}
+.meta span{font-size:11px;padding:4px 8px;border-radius:6px;background:var(--bg);color:var(--sub)}
+
+.mods{gap:0}
+.mod{background:transparent;border:0;padding-inline:0;border-radius:0;gap:9px}
+.mod.child{margin-left:30px}
+.mod.child:before{right:calc(100% + 5px);width:11px;top:-8px;height:calc(50% + 8px);border-color:var(--sub)}
+.child+.child:after{content:'';position:absolute;right:calc(100% + 16px);bottom:50%;height:100%;border-left:1.5px solid var(--sub)}
+.mod .open{padding:10px 0;gap:10px}
+.mod .open .symbol{width:31px;height:31px;border-radius:9px}
+.mod.child .open{padding:4px 0 6px}
+.mod.child .symbol{width:24px;height:24px;border-radius:7px}
+.open .label b,.hit .label b,.parentHint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.open:focus-visible .label b,.hit:focus-visible .label b{white-space:normal}
+.hit .label,.open .label{min-width:0;display:block;flex:1}
+.parentHint{color:var(--sub);font-size:11px;padding:6px 0 8px}
+.divider{margin:6px 0;border-top:1px solid color-mix(in srgb,var(--sub) 45%,var(--bg))}
+.more{margin-top:9px}
+.more .available{padding:11px 0}
+.browse{width:100%;padding:10px;border-radius:9px;border:1px dashed color-mix(in srgb,var(--accentColor) 45%,var(--bg));color:var(--accentColor);font-weight:600;margin-top:12px;gap:8px;background:color-mix(in srgb,var(--accentColor) 5%,transparent)}
+.notice{flex:none;margin:10px var(--pad) 0}
+.shortcut{background:var(--soft);color:var(--accentColor);width:31px;height:31px;border-radius:10px}
+.foot{border-top:1px solid var(--line);height:35px}
+.panel{--tone:#66dec7;--deep:#007b6e;--r:12px;--pad:16px;height:754px}
+.panel:not(.matched):not(.light){--bg:#11171d;--surface:#1c252e;--sub:#a2b0bd;--line:#2a3642}
+.panel header{height:48px;border:none}
+.panel header .maker{font-weight:680;font-size:17px}
+.panel nav{padding:2px 8px 7px;gap:4px;border-bottom:1px solid var(--line);margin:0;flex:none}
+.panel nav button{padding:6px 0;gap:5px;border-radius:9px;font-size:11px;font-weight:550}
+.panel nav button[aria-pressed=true]{background:var(--soft);color:var(--accentColor)}
+.site{min-height:73px}
+.site .fav{height:38px;width:38px;border-radius:11px}
+.site .domain strong{font-size:20px}
+.cap{min-height:39px}
+.cap .n{font-size:11px}
+.options{padding:3px;margin-bottom:6px}
+.options button{font-weight:530}
+.panel .options [aria-pressed=true]{background:var(--soft);color:var(--accentColor);font-weight:650}
+.scope{min-width:0}
+.filter{display:flex;align-items:stretch;gap:5px;margin-bottom:8px}
+.filter button{font-size:12px;min-width:0;min-height:32px;flex:1;gap:6px;font-weight:540;color:var(--sub);white-space:nowrap}
+.filter button[aria-pressed=true]{color:var(--accentColor);font-weight:650}
+.filter .qty{font-size:11px;font-weight:550;font-variant-numeric:tabular-nums}
+.segment .scope{padding:0 10px 6px;background:var(--surface);border-radius:15px;border:1px solid var(--line)}
+.segment .filter{padding:3px;gap:2px;border-radius:10px;background:var(--bg);margin:1px 0 5px}
+.segment .filter button{min-height:28px;border-radius:8px}
+.segment .filter [aria-pressed=true]{background:var(--accentColor);color:var(--over)}
+.segment .site{padding:2px 4px}
+.segment .mod .open{padding-block:9px}
+.segment .mod.child .open{padding-block:4px}
+main{max-width:880px;margin-inline:auto;--rule:var(--border,#8885)}
+#directions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:4px 0 20px}
+#directions button{display:flex;flex-direction:column;position:relative;min-width:0;border:1px solid var(--rule);border-radius:13px;padding:15px 0 10px;gap:11px;background:var(--card,Canvas)}
+#directions button[aria-pressed=true]{border-color:var(--foreground,CanvasText);box-shadow:inset 0 0 0 1px var(--foreground,CanvasText)}
+#directions button[aria-pressed=true]:before{content:'';position:absolute;right:9px;top:9px;width:7px;height:7px;border-radius:50%;background:var(--tone)}
+#directions button:hover{background:color-mix(in srgb,var(--tone) 9%,var(--card,Canvas))}
+#directions button svg{width:min(65%,76px);height:auto;aspect-ratio:1}
+#directions button span{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:6px;font-weight:600;font-size:12px}
+#directions button small{font:11px var(--font-mono,monospace);opacity:.65}
+#workbench{display:grid;grid-template-columns:1fr 1.06fr;gap:clamp(16px,3vw,32px);align-items:start}
+#workbench>*{min-width:0}
+.topline,.controls,.size-row,.swatches,.miniature,.toolbar,.logoLabel{display:flex;align-items:center}
+.topline{justify-content:space-between;margin-bottom:11px;gap:6px;min-height:32px}
+.topline strong{font-size:14px;letter-spacing:-.2px}
+#arrows{display:flex;gap:5px}
+#arrows button{width:30px;height:30px;border:1px solid var(--rule);border-radius:9px}
+#arrows button:hover{background:var(--secondary,#8882)}
+#mode{padding:3px;background:var(--secondary,#8882);border-radius:9px;display:flex;gap:3px}
+#mode button{border-radius:6px;padding:5px 10px;font-size:12px;font-weight:550}
+#mode button[aria-pressed=true]{background:var(--foreground,CanvasText);color:var(--background,Canvas)}
+.art{background:var(--paper);position:relative;display:grid;place-items:center;aspect-ratio:1.18;border-radius:16px;overflow:hidden;isolation:isolate}
+.art svg{width:54%;height:auto;aspect-ratio:1}
+.art:before,.art:after{content:'';position:absolute;inset:-50% 40% 50% -50%;border:1px solid color-mix(in srgb,var(--accent) 23%,transparent);border-radius:50%;z-index:-1}
+.art:after{inset:50% -50% -50% 40%}
+#number{font-size:13px;font-weight:650}
+#meaning{margin:17px 0 21px;min-height:99px}
+#meaning h2{margin:0;font-weight:680;letter-spacing:-.035em;font-size:24px}
+#meaning p{margin:5px 0;font-size:14px;line-height:1.55;opacity:.83}
+.size-row{justify-content:space-between;padding:13px 14px;border-radius:12px;gap:10px}
+.size-row.day{background:#f6f7fa;color:#20232d;border:1px solid #dce0e7}
+.size-row.night{background:#181d28;color:#f4f5f8;border:1px solid #353c4b;margin-top:8px}
+.miniature{flex:1;justify-content:center;height:52px}
+.sizes{display:flex;font:11px var(--font-mono,monospace);padding:0 14px;gap:10px;margin-bottom:9px;opacity:.78}
+.sizes span{flex:1;text-align:center}
+#pair .panel{height:728px}
+.swatches{gap:7px;margin-top:15px}
+.swatches button{font-size:12px;gap:5px;padding:6px 10px;border:1px solid var(--rule);border-radius:20px}
+.swatches button[aria-pressed=true]{border-color:currentColor}
+.swatches i{width:12px;height:12px;border:1px solid #9195a580;border-radius:50%;background:var(--sw)}
+footer{text-align:center;font-size:12px;opacity:.65;padding:12px 0 3px}
+@media(max-width:665px){
+ #workbench{grid-template-columns:minmax(0,390px);justify-content:center}
+ #directions{gap:5px;margin:3px auto 14px;max-width:500px}
+ #directions button{padding:10px 0 5px;gap:6px;border-radius:8px}
+ #directions button svg{width:72%}
+ #directions button span{flex-direction:column;gap:1px;align-items:center;font-size:10px}
+ #directions button small{font-size:10px}
+ #directions button[aria-pressed=true]:before{width:4px;height:4px;top:5px;right:5px}
+ .art{aspect-ratio:1.75}
+ .art svg{width:38%}
+ #meaning{min-height:0;margin:12px 0}
+ #meaning h2{font-size:21px}
+ .size-row{padding:6px}
+ .miniature{height:48px}
+ .swatches{margin-top:10px}
+}
+@media(max-width:319px){#directions{grid-template-columns:repeat(3,1fr)}.topline{flex-wrap:wrap}}
+</style></head>
+<body>
+<main>
+<div id="directions" role="group" aria-label="Choose a Site Mods icon"></div>
+<div id="workbench">
+<section aria-label="Artwork">
+<div class="topline"><span id="number"></span><div id="arrows"></div></div>
+<div id="stage"></div>
+<div id="meaning" aria-live="polite"></div>
+<div id="sizes"></div>
+<div class="swatches" role="group" aria-label="Artwork background"></div>
+</section>
+<section aria-label="Extension preview">
+<div class="topline"><strong>20 · Segmented</strong><div id="mode" role="group" aria-label="Preview theme"></div></div>
+<article id="pair" data-design="0"></article>
+</section>
+</div>
+<footer>Interactive preview · Sample mods · No changes to the installed extension</footer>
+</main>
+<script>
+// Self-contained vector marks. Small versions omit fine highlights and simplify the silhouettes.
+const concepts=[
+ {name:'Lift',tone:'#f9ad32',paper:'#fff3d8',message:'Two hands meet to lift one spark. You can build on what someone else started.',art:small=>`
+ <path fill="#3846c7" d="M4 32Q8 28 13 35L25 56 43 67Q46 69 46 75V92L29 84Q7 73 6 56Z"/>
+ <path fill="#117f99" d="M92 32Q88 28 83 35L71 56 53 67Q50 69 50 75V92L67 84Q89 73 90 56Z"/>
+ <path fill="#6977ff" d="M46 80C34 73 19 63 18 53 18 47 23 43 29 48L42 58Q46 62 46 67Z"/>
+ <path fill="#17c8ac" d="M50 80C62 73 77 63 78 53 78 47 73 43 67 48L54 58Q50 62 50 67Z"/>
+ <path fill="#ffb21f" d="M48 2C53 21 58 26 75 30 58 35 53 40 48 57 43 40 38 35 21 30 38 26 43 21 48 2Z"/>
+ <path fill="#ff773c" d="M21 30Q46 30 48 57C43 40 38 35 21 30"/>
+ ${small?'':'<path stroke="#ff9741" stroke-width="5" stroke-linecap="round" d="m22 8 6 7m46-7-6 7"/>'}`},
+ {name:'Inkflow',tone:'#e45874',paper:'#ffe9e4',message:'Three strokes become a pen nib. The person reading the page gets to be its author.',art:small=>`
+ <g transform="rotate(35 48 48)">
+ <path fill="#ec3d75" d="M17 48C-1 33 22 4 48 1 30 14 54 24 32 44L27 49Z"/>
+ <path fill="#ff8642" d="M31 48C60 26 40 15 56 3 57 17 80 16 66 40L56 49Z"/>
+ <path fill="#f9bd39" d="M55 48Q72 36 73 18 95 43 76 48Z"/>
+ <path fill="#7145d5" d="M18 47H78L67 66 51 92V72A8 8 0 1 0 45 72V92L29 66Z"/>
+ <path fill="#3c38a9" d="M18 47H78L73 56H23Z"/>
+ </g>`},
+ {name:'Together',tone:'#3095bf',paper:'#e3f5ff',message:'Three people share a circle, with room in the middle for the thing they’re making together.',art:small=>`
+ ${['#1866e8','#08ab8f','#ff694b'].map((c,i)=>`<g transform="rotate(${120*i} 48 48)" fill="${c}"><circle cx="48" cy="12" r="10.5"/><path d="M14 13C30 33 66 33 82 13Q79 36 48 50 17 36 14 13Z"/></g>`).join('')}`},
+ {name:'Breakout',tone:'#6876f0',paper:'#eeedff',message:'A cursor breaks through the browser frame. The page is yours to change.',art:small=>`
+ <path fill="#4954d5" d="M7 31Q7 19 20 19H52L48 32H22Q19 32 19 36V71Q19 75 23 75H62Q66 75 66 71V55L79 51V73Q79 87 65 87H21Q7 87 7 73Z"/>
+ <path fill="#23c4b2" d="M7 52H19V71Q19 75 23 75H46L34 87H21Q7 87 7 73Z"/>
+ <path fill="#ff7c39" d="M90 6 74 61 62 47 43 66 30 53 50 34 35 24Z" stroke="#ff7c39" stroke-linejoin="round" stroke-width="3"/>
+ <path fill="#ffbc46" d="M90 6 50 34 34 24Z"/>
+ ${small?'':'<path stroke="#ff9a36" stroke-width="5" stroke-linecap="round" d="m60 4 2 6m23 29 7 3"/>'}`},
+ {name:'Loom',tone:'#bc57ce',paper:'#faeafb',message:'Four ribbons weave into one fabric. Personal tweaks and shared mods work side by side.',art:small=>`
+ <g transform="rotate(-12 48 48)">
+ ${[['#f45177','#ac2468'],['#ffb426','#d5632d'],['#13bba9','#006c82'],['#7751de','#4c319c']].map(([c,d],i)=>`<g transform="rotate(${i*90} 48 48)">
+ <path d="M8 48V32Q8 8 32 8H48L64 32H32Z" fill="${c}"/>
+ <path fill="${d}" d="M48 8 64 32H43L33 8Z"/>
+ </g>`).join('')}
+
+ </g>`},
+ {name:'Unfold',tone:'#11b7b8',paper:'#dff7f5',message:'A pencil forms the body of a butterfly. One small edit can change the feel of a whole site.',art:small=>`
+ <path fill="#0faba8" d="M37 41Q17 13 3 12 2 51 23 57L37 61Z"/>
+ <path fill="#51d7c0" d="M3 12 37 57V41Q17 13 3 12"/>
+ <path fill="#354bd1" d="M37 58Q9 48 10 83 31 87 37 69Z"/>
+ <path fill="#7471fb" d="M10 83 37 58Q11 49 10 83"/>
+ <path fill="#ff7e36" d="M59 41Q79 13 93 12 94 51 73 57L59 61Z"/>
+ <path fill="#ffbd3a" d="M93 12 59 57V41Q79 13 93 12"/>
+ <path fill="#b73c91" d="M59 58Q87 48 86 83 65 87 59 69Z"/>
+ <path fill="#f05b88" d="M86 83 59 58Q85 49 86 83"/>
+ <path d="M40 28 48 4 56 28V76Q56 85 48 88 40 85 40 76Z" fill="#7857de"/>
+ <path fill="#ffb451" d="M40 28 48 4 56 28Z"/>${small?'':'<path fill="#38227e" d="m48 4 4 12h-8Z"/><path stroke="#ffe8b7" stroke-width="4" d="M40 68h16"/>'}`},
+ {name:'Swell',tone:'#2389e5',paper:'#e1efff',message:'One wave curls into a brushstroke. A small change can spread as other people remix it.',art:small=>`
+ <circle cx="66" cy="24" r="18" fill="#ffa22e"/>
+ <path d="M4 58Q2 14 47 6C25 18 37 29 24 45 40 21 76 34 88 62 70 43 47 48 50 64 54 85 85 72 93 56 84 94 43 103 17 80Q6 71 4 58Z" fill="#3158cb"/>
+ <path d="M4 58Q2 14 47 6C25 18 37 29 24 45 40 21 76 34 88 62 48 26 37 79 6 64Z" fill="#1c9cde"/>
+ <path d="M6 59Q2 14 47 6C17 16 48 40 6 59Z" fill="#19cbb3"/>
+ <path d="M11 72Q32 81 51 75 73 84 93 56 67 107 11 72Z" fill="#624de6"/>`},
+ {name:'Mosaic',tone:'#ee577b',paper:'#ffe8ee',message:'Separate pieces form a heart. Pick the pieces that make a site feel like your own.',art:small=>`
+ <path d="M4 27 24 8 44 27 24 47Z" fill="#ff6c49"/>
+ <path d="M4 33 21 50 4 51Z" fill="#ff9754"/>
+ <path d="M6 55H43V92Z" fill="#ce357d"/>
+ <path d="M28 51 48 31 68 51Z" fill="#ff5d8b"/>
+ <path d="M49 55H90L49 92Z" fill="#8352df"/>
+ <path d="M90 55 68 76 49 55Z" fill="#ac73fb"/>
+ <path d="m54 26 21-22 19 19-21 23Z" fill="#ffbf3c"/>
+ <path d="M92 32v19H77Z" fill="#f27c39"/>`},
+ {name:'Imprint',tone:'#9963ec',paper:'#f3eaff',message:'A fingerprint drawn from a single idea. Your setup can be as individual as you are.',art:small=>`
+ <g fill="none" stroke-width="${small?10:8}" stroke-linecap="round">
+ <path d="M9 54C6 16 36 1 61 10" stroke="#ec4595"/>
+ <path d="M84 38Q90 66 73 88" stroke="#7947df"/>
+ <path d="M17 73C31 55 14 32 40 24 55 19 71 29 71 47Q72 70 55 88" stroke="#aa45dc"/>
+ <path d="M29 83Q43 67 41 48C41 34 56 34 56 49Q57 68 42 88" stroke="#6053e3"/>
+ </g>
+ <path fill="#ff9d2f" d="M79 3Q82 17 95 20 82 23 79 36 75 23 63 20 75 17 79 3Z"/>`},
+ {name:'High five',tone:'#ff7147',paper:'#fff0df',message:'A handprint in five colors. The bright space in the palm belongs to the maker.',art:small=>`
+ <g transform="rotate(-11 48 48)">
+ <path fill="#f65e4e" d="M22 45Q30 40 42 39L85 43 82 63Q79 91 53 92 33 93 20 72L4 48Q1 40 8 37 15 35 22 45Z"/>
+ <path fill="#ee4183" d="M25 64 17 20C15 9 30 6 32 17L39 51Z"/>
+ <path fill="#ff852b" d="M39 49 38 10C38-1 53-1 53 10L54 49Z"/>
+ <path fill="#fcb52e" d="M54 49 59 15C61 4 75 7 73 18L68 55Z"/>
+ <path fill="#0ab8a2" d="M67 51 78 30C83 21 95 27 91 36L81 68Z"/>
+ <path fill="#fc6945" d="M21 45 42 38 68 46 81 68Q74 91 53 92 30 92 21 65Z"/>
+ <path d="M50 40Q54 56 70 60 54 64 50 80 46 64 30 60 46 56 50 40Z" fill="#fff9e5"/></g>`}
+]
+function logo(i,size=24){
+ const {name,art}=concepts[i]
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 96 96" role="img" aria-label="${name}">${art(size<=24)}</svg>`
+}
+
+let mark=0
+const layouts=[['20 · Segmented','segment']]
+const paths={
+  gear:'<path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3.6-1.4 1.8v3.6l1.4 1.8-2 3.6-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3.6 1.4-1.8v-3.6L3 8.4l2-3.6L7 5Z"/><circle cx="12" cy="12" r="3.5"/>',
+  home:'<rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M3 9h18M6 6.5h.05M9 6.5h.05"/>',
+  grid:'<rect x="3" y="3" width="7.2" height="7.2" rx="1.7"/><rect x="13.8" y="3" width="7.2" height="7.2" rx="1.7"/><rect x="3" y="13.8" width="7.2" height="7.2" rx="1.7"/><rect x="13.8" y="13.8" width="7.2" height="7.2" rx="1.7"/>',
+  spark:'<path d="M10 4c1.4 6.7 2.4 7.6 9 9-6.6 1.4-7.6 2.4-9 9-1.4-6.6-2.4-7.6-9-9 6.6-1.4 7.6-2.3 9-9ZM19 1v6m-3-3h6"/>',
+  import:'<path d="M12 2v13m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+  learn:'<path d="M3 12h4l3-9 4 18 3-9h4"/>',
+  tv:'<rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8"/><path fill="currentColor" stroke="none" d="m10 7 6 4-6 4z"/>',
+  stats:'<path stroke-width="2.5" d="M5 20v-6m7 6V4m7 16V9"/>',
+  addon:'<path d="M4 5h5a3 3 0 1 1 6 0h4v5a3 3 0 1 1 0 6v4H4v-5a3 3 0 1 0 0-6z"/>',
+  timer:'<circle cx="12" cy="14" r="8"/><path d="M10 2h4M12 6V2m6 6 2-2m-8 8 3-4"/>',
+  twitch:'<path stroke="none" fill="currentColor" fill-rule="evenodd" d="M5 1h18v13l-6 6h-5l-4 4v-4H2V6Zm1 2v13h4v4l4-4h4l3-3V3Zm5 3h2v6h-2Zm5 0h2v6h-2Z"/>',
+  globe:'<circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M3 12h18"/>',
+  box:'<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 6 6 6-6 6"/>',back:'<path d="m10 5-7 7 7 7M3 12h18"/>',
+  update:'<path d="M21 10a9 9 0 0 0-16-4L3 9m0-6v6h6m-6 5a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/>',
+  arrow:'<path d="M12 20V4m-7 7 7-7 7 7"/>',
+  expand:'<path d="M14 3h7v7m0-7-7 7M10 21H3v-7m0 7 7-7"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V3H3v13h2"/>',
+  done:'<path d="m4 13 5 5L20 6"/>',
+  orbit:'<g fill="currentColor" stroke="none"><path d="M1 7 12 1l11 6-11 6z"/><path d="m1 12 3-1.7 8 4.4 8-4.4 3 1.7-11 6z" opacity=".8"/><path d="m1 17 3-1.7 8 4.4 8-4.4 3 1.7-11 6z" opacity=".55"/></g>',
+  index:'<path fill="currentColor" stroke="none" d="M1 5 12 1v6L1 11zm0 9 11-4v6L1 20zM14 5l9-3v16l-9 4Z"/>',
+  pulse:'<path fill="currentColor" stroke="none" d="M0 20 7 4h5L5 20zm7 0 7-16h5l-7 16zm7 0 6-13h4l-6 13z"/>'
+}
+function icon(key,n=18){return `<svg width="${n}" height="${n}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">${paths[key]}</svg>`}
+
+Object.assign(paths,{
+  pin:'<path d="m15 3 6 6-4 1-5 6-5-5 6-5zM4 20l6-6M5 9l10 10"/>',
+  book:'<path d="M4 3h16v18l-8-5-8 5Z"/>',
+  notes:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+  eye:'<path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3"/>',
+  person:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>',
+  shelf:'<path d="M4 3v18m6-18v18m5-17 6 16" stroke-width="3"/>',
+  tree:'<path d="M3 5h18M3 12h18M3 19h18" stroke-width="2.5"/>',
+  folder:'<path d="M2 5h8l3 3h9v12H2zM2 11h20"/>',
+  store:'<path d="M4 4h16l2 7a3 3 0 0 1-5 1 3 3 0 0 1-5 0 3 3 0 0 1-5 0 3 3 0 0 1-5-1zM4 14v6h16v-6"/>',
+  code:'<path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 3l-4 18"/>',
+  github:'<path fill="currentColor" stroke="none" d="M12 1a11 11 0 0 0-3.5 21.4c.5.1.7-.2.7-.5v-2c-3 .7-3.7-1.3-3.7-1.3-.5-1.3-1.2-1.6-1.2-1.6-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.7 2.6 1.2 3.2.9a2.4 2.4 0 0 1 .7-1.5c-2.5-.3-5-1.2-5-5.5 0-1.2.4-2.2 1.1-3-.1-.3-.5-1.4.1-3 0 0 1-.3 3.1 1.2a10.8 10.8 0 0 1 5.6 0C17 5.1 18 5.4 18 5.4c.6 1.6.2 2.7.1 3 .7.8 1.1 1.8 1.1 3 0 4.3-2.6 5.2-5 5.5.4.3.8 1 .8 2.1v2.9c0 .3.2.6.7.5A11 11 0 0 0 12 1Z"/>',
+  wiki:'<path d="m2 6 6 13 6-13m-5 0 7 13 6-13M1 6h4m4 0h6m4 0h4"/>',
+  left:'<path d="m15 6-6 6 6 6"/>'
+})
+const palettes=[['#c1a4ff','#7140c0'],['#73dac8','#007968'],['#ffc681','#924809'],['#86bfff','#2259b5'],['#ffa1ba','#ae2654']]
+const create=(id,name,description,source,mark,color,on=true,parent=null)=>({id,name,description,source,mark,color,on,parent})
+const mine='Yours',market='Marketplace'
+const common=()=>[
+ create('clean','Focus mode','Hide distracting parts of the page until you turn them back on.',mine,'eye',0),
+ create('save','Saved links','Keep links from this site in a private reading list.',market,'book',1),
+ create('note','Link notes','Add short reminders to the links you save.',market,null,0,true,'save'),
+ create('jump','Quick navigation','Jump between frequently visited sections.',mine,null,1,false),
+ create('size','Text size controls','Adjust text size without zooming the entire page.',market,'code',2)
+]
+const sites=[
+ {host:'twitch.tv',label:'Mixed collection',logo:'twitch',brand:'#8a42ed',accent:'#c293ff',bg:'#0e0e10',font:'Arial',items:common()},
+ {host:'github.com',label:'Long names',logo:'github',brand:'#25292e',accent:'#0969da',bg:'#ffffff',font:'Segoe UI',light:true,items:[
+   create('one','Highlight pull requests waiting for my review','Mark open pull requests that need my feedback.',market,'code',3),
+   create('two','Highlight pull requests waiting for my team’s review','Highlight reviews requested from the entire team.',mine,'code',3,false),
+   create('labels','Issue labels','Organize project issues by label.',market,null,0),
+   create('color','Custom label colors','Set your own colors for labels.',mine,'grid',2,true,'labels'),
+   create('list','Saved repository filters','Reuse your search queries on any repository.',mine,null,0)
+ ]},
+ {host:'projects.design.example.org',label:'Busy list',brand:'#176558',logo:'globe',accent:'#65dcc5',bg:'#0b2725',font:'Georgia',items:[
+   ...common(),create('tags','Tags','Organize saved links using labels.',mine,'pin',4,true,'save'),
+   ...['Page notes','Pin toolbar','Reading timer','Contrast checker','Weekly summary','Shortcut editor','Copy clean URLs','Recent documents','Bookmark folders','Focus reminders'].map((name,i)=>create('extra'+i,name,'An example mod for a larger collection.',i%2?market:mine,['notes','pin','timer',null,'stats'][i%5],i%5,i%3!==0))
+ ]},
+ {host:'en.wikipedia.org',label:'No mods',brand:'#454748',logo:'wiki',accent:'#3156ab',bg:'#f8f9fa',light:true,font:'Georgia',items:[]}
+]
+const extra=[create('read','Reading progress','Remember where you left off on long pages.',market,'stats',1),create('pin','Pin this page','Save a shortcut to the current page.',market,'pin',2)]
+const tabs=['This site','Ask AI','Gallery','Import','Learn','Settings']
+const glyphs=['home','spark','grid','import','learn','gear']
+const $=s=>document.querySelector(s)
+const os=window.matchMedia('(prefers-color-scheme: dark)')
+const btn=(act,body,cls='',attr='')=>`<button type="button" class="${cls}" data-act="${act}" ${attr}>${body}</button>`
+const label=(str)=>`aria-label="${str}" title="${str}"`
+const press=v=>`aria-pressed="${v}"`
+const choices=(key,names,selected,disabled=false)=>`<div class="options">${names.map((name,i)=>btn(key+':'+i,name,'',press(i===selected)+(disabled?' disabled':''))).join('')}</div>`
+const control=(m,on)=>btn('toggle:'+m.id,'<i></i>','switch',`role="switch" aria-checked="${on}" ${label(m.name)}`)
+const starts=()=>({page:0,detail:null,filter:0,closed:new Set(),expanded:new Set(),meter:true,notice:false,updated:false,record:false})
+let site=0,icons=true,theme=0,match=false,states=layouts.map(starts)
+const active=()=>sites[site]
+const getDark=()=>match?!active().light:theme===0?os.matches:theme===1
+const mains=()=>active().items.filter(m=>!m.parent).sort((a,b)=>Number(a.source===market)-Number(b.source===market))
+const children=m=>active().items.filter(c=>c.parent===m.id)
+const other=()=>sites.filter(s=>s!==active()&&s.items.length)
+function symbol(m){
+ const key=icons&&m.mark&&Object.hasOwn(paths,m.mark)?m.mark:null
+ return `<span class="symbol ${key?'':'blank'}" ${key?'style="--symbol:'+palettes[m.color][getDark()?0:1]+'"':'title="Default mod icon"'}>${icon(key||'box',19)}</span>`
+}
+function host(k){
+ const s=active(),count=s.items.filter(m=>m.on).length
+ return `<div class="site"><span class="fav">${icon(s.logo,24)}</span><div class="domain"><strong>${s.host.replaceAll('.','.<wbr>')}</strong><small>${s.items.length?count+' of '+s.items.length+' enabled':'No mods installed'}</small></div></div>`
+}
+function row(m){
+ const title=`<span class="label"><b title="${m.name}">${m.name}</b></span>`
+ return `<div class="mod${m.parent?' child':''}">${btn('details:'+m.id,symbol(m)+title,'open',label(m.name))}${control(m,m.on)}</div>`
+}
+const filterNames=['All','Enabled','Paused']
+function filters(k){return '<div class="filter" role="group" aria-label="Filter installed mods">'+filterNames.map((name,i)=>btn('filter:'+i,name,'',press(states[k].filter===i))).join('')+'</div>'}
+function group(k,items,sample=false){
+ const state=states[k],open=!state.closed.has('all')
+ const visible=m=>!state.filter||m.on===(state.filter===1)
+ const parents=items.filter(m=>visible(m)||children(m).some(visible))
+ const count=[0,2].includes(k)?'<span class="n">'+active().items.filter(visible).length+'</span>':''
+ const cap=btn('section:all','Installed mods'+count+icon(open?'down':'right',15),'cap','aria-expanded="'+open+'"')
+ const content=parents.map((m,i)=>{
+   const separator=i&&parents[i-1].source!==m.source?'<div class="divider"></div>':''
+   const parent=visible(m)?row(m):`<div class="parentHint" title="${m.name}">Add-ons for ${m.name}</div>`
+   return separator+parent+children(m).filter(visible).map(row).join('')
+ }).join('')
+ const list=open&&!sample?'<div class="mods">'+(content||'<p class="hint">No mods match this filter.</p>')+'</div>':''
+ return `<section class="scope" aria-label="Installed mods"><div class="scope-head">${cap}${open?filters(k):''}</div>${list}</section>`
+}
+function hit(m){return btn('inspect:'+m.id,symbol(m)+'<span class="label"><b title="'+m.name+'">'+m.name+'</b><small>'+m.source+'</small></span>'+icon('right',16),'hit')}
+function more(state){
+ const section=(id,ico,title,n,body)=>{
+   const open=state.expanded.has(id)
+   return '<div>'+btn('extra:'+id,icon(ico,17)+title+'<span class="n">'+n+'</span>'+icon(open?'down':'right',15),'available','aria-expanded="'+open+'"')+(open?body:'')+'</div>'
+ }
+ return `<div class="more">${section('available','store','Available for this site',extra.length,extra.map(hit).join(''))}${section('other','globe','Other sites',other().length,other().map(s=>btn('site:'+sites.indexOf(s),icon(s.logo,17)+s.host+icon('right',16),'hit')).join(''))}</div>`
+}
+function home(k){
+ const state=states[k],items=mains()
+ let content
+ if(!items.length)content=`<div class="empty"><div class="symbol">${icon('box',22)}</div><b>Make this site yours</b><p>Find a mod in the gallery or describe what you’d like to change.</p>${btn('tab:1','Create with AI','plain')}</div>`
+ else content=group(k,items)
+ return host(k)+content+more(state)+btn('tab:2',icon('grid',15)+'Browse gallery','browse')
+}
+function alt(k){
+ const state=states[k],page=state.page
+ if(state.detail){
+   const m=[...active().items,...extra].find(m=>m.id===state.detail)
+   return btn('back',icon('back',15)+tabs[page],'back')+`<section><div class="row">${symbol(m)}<b class="big">${m.name}</b>${active().items.includes(m)?control(m,m.on):''}</div><p>${m.description}</p><div class="meta"><span>${m.source}</span><span>${active().host}</span></div></section>`
+ }
+ const title='<h2>'+tabs[page]+'</h2>'
+ if(page===5)return title+`<section><h3>Appearance</h3><label><input type="checkbox" data-match ${match?'checked':''}> Match the site's style</label>
+  <p>Use the site's colors and font. Turn this off to choose your own theme.</p>
+  Panel theme ${choices('theme',['Computer','Dark','Light'],theme,match)}<p>This changes the sidebar preview.</p></section>
+  <section><div class="row between">Show resource meters ${control({id:'meter',name:'Resource meters'},state.meter)}</div></section>`
+ if(page===2)return title+'<p>Available for '+active().host+'</p>'+extra.map(hit).join('')+'<p>Installed</p>'+active().items.map(hit).join('')
+ if(page===1)return title+'<p>Create a mod for '+active().host+'. What would you like to change?</p><textarea class="field" rows="4" aria-label="New mod" placeholder="Describe a mod…"></textarea>'+btn('sample','Preview request','primary')+'<p role="status">Nothing is sent from this preview.</p>'
+ if(page===3)return title+'<p>Import a mod using a file or share code.</p><textarea class="field" rows="4" aria-label="Share code" placeholder="Sample share code"></textarea>'+btn('sample','Review','primary')+'<p role="status">Preview only. Use sample data.</p>'
+ return title+'<p>See how '+active().host+' loads data before building a mod.</p><section class="row between">Learn mode'+control({id:'record',name:'Learn mode'},state.record)+'</section><p>Demo only. No page data is recorded.</p>'
+}
+function panel(k){
+ const [name,kind]=layouts[k],state=states[k],s=active(),dark=getDark()
+ const nav=`<nav aria-label="${name}">${[0,1,2,4,3].map(i=>btn('tab:'+i,icon(glyphs[i],18)+tabs[i],'',press(state.page===i))).join('')}</nav>`
+ const here=!state.page&&!state.detail
+ const gear=btn('tab:5',icon('gear',19),'gear',label('Settings')+' '+press(state.page===5))
+ return `<div class="panel ${kind} ${dark?'':'light'} ${match?'matched':''}" role="region" aria-label="${name}" style="--brand:${s.brand};--siteAccent:${s.accent};--siteBg:${s.bg};--siteFont:${s.font},sans-serif">
+ <header><div class="maker">${logo(mark)}Site Mods</div>${state.notice==='icon'?shortcut():''}${gear}</header>
+ ${nav}
+ ${state.notice==='card'?notice():''}
+ <div class="middle"><div class="scroll">${here?home(k):'<div class="alt">'+alt(k)+'</div>'}</div></div>
+ <div class="foot">${state.meter?'<span>CPU 0.4%</span><span>RAM 26 MB</span>':''}${state.updated?'':btn('update',icon('update',13)+'Update')}</div></div>`
+}
+const shortcut=()=>btn('clear',icon('update',17),'shortcut',label('Refresh '+active().host))
+const notice=()=>`<div class="notice"><b>Apply changes</b>${btn('clear','Refresh','primary','title="Refresh '+active().host+'"')}${btn('clear','Dismiss')}</div>`
+function schedule(k){
+ const state=states[k]
+ clearTimeout(state.timer)
+ state.notice='card'
+ state.timer=setTimeout(()=>{
+   if(state!==states[k]||state.notice!=='card')return
+   state.notice='icon'
+   const panel=document.querySelector('[data-design="'+k+'"] .panel')
+   const bar=panel?.querySelector('.notice')
+   if(!bar)return
+   const before=bar.getBoundingClientRect(),focused=bar.contains(document.activeElement)
+   panel.querySelector('.gear').insertAdjacentHTML('beforebegin',shortcut())
+   const button=panel.querySelector('.shortcut')
+   const after=button.getBoundingClientRect()
+   if(focused)button.focus({preventScroll:true})
+   if(matchMedia('(prefers-reduced-motion: reduce)').matches){bar.remove();return}
+   const dx=after.x-before.x+(after.width-before.width)/2,dy=after.y-before.y+(after.height-before.height)/2
+   bar.style.pointerEvents='none'
+   bar.inert=true
+   bar.style.zIndex='3'
+   const move=bar.animate([{transform:'none'},{transform:'translate('+dx+'px,'+dy+'px) scale('+(after.width/before.width)+','+(after.height/before.height)+')',opacity:0}],{duration:420,easing:'cubic-bezier(.36,.01,.2,1)',fill:'forwards'})
+   move.onfinish=()=>bar.remove()
+   button.animate([{opacity:0,transform:'scale(.4) rotate(-80deg)'},{opacity:1,transform:'none'}],{duration:210,delay:220,fill:'backwards'})
+ },10000)
+}
+let backdrop=0
+const backgrounds=['Tint','White','Dark']
+const colors=()=>[concepts[mark].paper,'#ffffff','#11171d']
+function paint(){
+ const c=concepts[mark]
+ $('#stage').innerHTML=`<div class="art" style="--paper:${colors()[backdrop]};--accent:${c.tone}">${logo(mark,192)}</div>`
+ $('.swatches').innerHTML=backgrounds.map((b,i)=>btn('paper:'+i,`<i style="--sw:${colors()[i]}"></i>${b}`,'',press(i===backdrop))).join('')
+}
+function choose(i){
+ mark=(i+concepts.length)%concepts.length
+ const c=concepts[mark]
+ document.querySelectorAll('#directions button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===mark)))
+ $('#number').textContent='Concept '+(31+mark)
+ $('#meaning').innerHTML='<h2>'+c.name+'</h2><p>'+c.message+'</p>'
+ paint()
+ const sizes=[16,24,32,48]
+ const samples=sizes.map(n=>'<span class="miniature">'+logo(mark,n)+'</span>').join('')
+ $('#sizes').innerHTML='<div class="sizes">'+sizes.map(n=>'<span>'+n+' px</span>').join('')+'</div><div class="size-row day">'+samples+'</div><div class="size-row night">'+samples+'</div>'
+ const maker=$('.maker')
+ if(maker)maker.innerHTML=logo(mark)+'Site Mods'
+}
+$('#arrows').innerHTML=btn('prev',icon('left'),'',label('Previous icon'))+btn('next',icon('right'),'',label('Next icon'))
+$('#arrows').onclick=e=>{
+ const action=e.target.closest('button')?.dataset.act
+ if(action)choose(mark+(action==='next'?1:-1))
+}
+$('#directions').innerHTML=concepts.map((c,i)=>btn(i,logo(i,76)+'<span><small>'+(31+i)+'</small>'+c.name+'</span>','','style="--tone:'+c.tone+'"')).join('')
+$('#directions').onclick=e=>{
+ const button=e.target.closest('button')
+ if(button)choose(+button.dataset.act)
+}
+$('.swatches').onclick=e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ backdrop=+button.dataset.act.split(':')[1]
+ paint()
+ if(e.detail===0)$('.swatches [aria-pressed=true]').focus()
+}
+function draw(keep=false){
+ const offset=$('.scroll')?.scrollTop??0
+ $('#pair').innerHTML=panel(0)
+ $('#mode').innerHTML=['Dark','Light'].map((name,i)=>btn('theme:'+(i+1),name,'',press(getDark()===(i===0)))).join('')
+ if(keep)$('.scroll').scrollTop=offset
+}
+$('#mode').onclick=e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ match=false
+ theme=+button.dataset.act.split(':')[1]
+ draw(true)
+ if(e.detail===0)$('#mode [aria-pressed=true]').focus()
+}
+function changeSite(next){
+ clearTimeout(states[0].timer)
+ site=next;states=[starts()];draw()
+}
+$('#pair').onchange=e=>{if(e.target.matches('[data-match]')){match=e.target.checked;draw(true)}}
+$('#pair').onclick=e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ const [act,value]=button.dataset.act.split(':')
+ const article=$('#pair'),k=0,state=states[0]
+ const flip=set=>set.has(value)?set.delete(value):set.add(value)
+ switch(act){
+
+ case 'tab':state.page=state.page===5&&+value===5?0:+value;state.detail=null;break
+ case 'theme':theme=+value;break
+ case 'section':flip(state.closed);break
+ case 'extra':flip(state.expanded);break
+ case 'site':return changeSite(+value)
+ case 'filter':state.filter=+value;state.closed.clear();break
+ case 'toggle':{
+    if(value==='meter'||value==='record')state[value]=!state[value]
+    else{
+      const m=active().items.find(item=>item.id===value)
+      m.on=!m.on
+      schedule(k)
+    }
+    break
+ }
+ case 'details':state.detail=value;break
+ case 'inspect':state.detail=value;break
+ case 'back':state.detail=null;break
+ case 'update':state.updated=true;schedule(k);state.page=0;state.detail=null;break
+ case 'clear':clearTimeout(state.timer);state.notice=false;break
+ case 'sample':article.querySelector('[role=status]').textContent='This is a local example. No request was sent.';return
+ }
+ draw(!['tab','filter','inspect','update','toggle','back'].includes(act)&&act!=='details')
+ const col=document.querySelector('[data-design="'+k+'"]')
+ const newButton=col.querySelector('[data-act="'+button.dataset.act+'"]')
+ if(e.detail===0)newButton?.focus({preventScroll:true})
+ if(act==='extra'&&state.expanded.has(value))newButton.parentElement.scrollIntoView({block:'nearest'})
+}
+os.addEventListener('change',()=>{if(!match&&!theme)draw(true)})
+choose(0)
+draw()
+</script></body></html>

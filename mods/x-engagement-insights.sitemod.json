@@ -1,0 +1,426 @@
+{
+  "format": "sitemod/1",
+  "id": "x-engagement-insights",
+  "icon": "chart",
+  "name": "X: who you engage with",
+  "description": "Which accounts you like and bookmark most, and what your home timeline is made of. Built only from responses X already loads while you scroll, so it makes no extra requests to X.",
+  "author": "Site Mods starter pack",
+  "version": "0.1.0",
+  "tags": [
+    "likes",
+    "bookmarks",
+    "timeline",
+    "ads",
+    "authors",
+    "twitter"
+  ],
+  "sites": [
+    "https://x.com/*"
+  ],
+  "setup": [
+    {
+      "text": "Open your profile, go to Likes, and scroll. Each post X loads is counted once."
+    },
+    {
+      "text": "Scroll your Bookmarks.",
+      "url": "{{origin}}/i/bookmarks"
+    },
+    {
+      "text": "Browse your Home timeline as usual to see who fills it and how many posts are ads."
+    }
+  ],
+  "sources": {
+    "likes": {
+      "kind": "captured",
+      "label": "Liked posts",
+      "match": {
+        "urlRegex": "/i/api/graphql/[^/]+/Likes(\\?|$)"
+      },
+      "items": [
+        "**.entries[*].content.itemContent",
+        "**.entries[*].content.items[*].item.itemContent",
+        "**.moduleItems[*].item.itemContent"
+      ],
+      "where": {
+        "itemType": "TimelineTweet"
+      },
+      "fields": {
+        "id": [
+          "tweet_results.result.rest_id",
+          "tweet_results.result.tweet.rest_id"
+        ],
+        "author": [
+          "tweet_results.result.core.user_results.result.core.screen_name",
+          "tweet_results.result.core.user_results.result.legacy.screen_name",
+          "tweet_results.result.tweet.core.user_results.result.core.screen_name",
+          "tweet_results.result.tweet.core.user_results.result.legacy.screen_name"
+        ],
+        "authorName": [
+          "tweet_results.result.core.user_results.result.core.name",
+          "tweet_results.result.core.user_results.result.legacy.name",
+          "tweet_results.result.tweet.core.user_results.result.core.name",
+          "tweet_results.result.tweet.core.user_results.result.legacy.name"
+        ],
+        "created": [
+          "tweet_results.result.legacy.created_at",
+          "tweet_results.result.tweet.legacy.created_at"
+        ]
+      },
+      "key": "id"
+    },
+    "bookmarks": {
+      "kind": "captured",
+      "label": "Bookmarks",
+      "match": {
+        "urlRegex": "/i/api/graphql/[^/]+/Bookmarks(\\?|$)"
+      },
+      "items": [
+        "**.entries[*].content.itemContent",
+        "**.entries[*].content.items[*].item.itemContent",
+        "**.moduleItems[*].item.itemContent"
+      ],
+      "where": {
+        "itemType": "TimelineTweet"
+      },
+      "fields": {
+        "id": [
+          "tweet_results.result.rest_id",
+          "tweet_results.result.tweet.rest_id"
+        ],
+        "author": [
+          "tweet_results.result.core.user_results.result.core.screen_name",
+          "tweet_results.result.core.user_results.result.legacy.screen_name",
+          "tweet_results.result.tweet.core.user_results.result.core.screen_name",
+          "tweet_results.result.tweet.core.user_results.result.legacy.screen_name"
+        ],
+        "authorName": [
+          "tweet_results.result.core.user_results.result.core.name",
+          "tweet_results.result.core.user_results.result.legacy.name",
+          "tweet_results.result.tweet.core.user_results.result.core.name",
+          "tweet_results.result.tweet.core.user_results.result.legacy.name"
+        ],
+        "created": [
+          "tweet_results.result.legacy.created_at",
+          "tweet_results.result.tweet.legacy.created_at"
+        ]
+      },
+      "key": "id"
+    },
+    "timeline": {
+      "kind": "captured",
+      "label": "Home timeline",
+      "match": {
+        "urlRegex": "/i/api/graphql/[^/]+/(HomeTimeline|HomeLatestTimeline)(\\?|$)"
+      },
+      "items": [
+        "**.entries[*].content.itemContent",
+        "**.entries[*].content.items[*].item.itemContent",
+        "**.moduleItems[*].item.itemContent"
+      ],
+      "where": {
+        "itemType": "TimelineTweet"
+      },
+      "fields": {
+        "id": [
+          "tweet_results.result.rest_id",
+          "tweet_results.result.tweet.rest_id"
+        ],
+        "author": [
+          "tweet_results.result.core.user_results.result.core.screen_name",
+          "tweet_results.result.core.user_results.result.legacy.screen_name",
+          "tweet_results.result.tweet.core.user_results.result.core.screen_name",
+          "tweet_results.result.tweet.core.user_results.result.legacy.screen_name"
+        ],
+        "authorName": [
+          "tweet_results.result.core.user_results.result.core.name",
+          "tweet_results.result.core.user_results.result.legacy.name",
+          "tweet_results.result.tweet.core.user_results.result.core.name",
+          "tweet_results.result.tweet.core.user_results.result.legacy.name"
+        ],
+        "promoted": "promotedMetadata"
+      },
+      "key": "id"
+    }
+  },
+  "datasets": {
+    "likesByAuthor": {
+      "from": "likes",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "author",
+          "agg": {
+            "likes": {
+              "fn": "count"
+            },
+            "name": {
+              "fn": "first",
+              "field": "authorName"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "likes",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 15
+        }
+      ]
+    },
+    "bookmarksByAuthor": {
+      "from": "bookmarks",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "author",
+          "agg": {
+            "bookmarks": {
+              "fn": "count"
+            },
+            "name": {
+              "fn": "first",
+              "field": "authorName"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "bookmarks",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 10
+        }
+      ]
+    },
+    "organic": {
+      "from": "timeline",
+      "pipeline": [
+        {
+          "op": "filter",
+          "where": {
+            "field": "promoted",
+            "exists": false
+          }
+        }
+      ]
+    },
+    "promoted": {
+      "from": "timeline",
+      "pipeline": [
+        {
+          "op": "filter",
+          "where": {
+            "field": "promoted",
+            "exists": true
+          }
+        }
+      ]
+    },
+    "timelineByAuthor": {
+      "from": "organic",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "author",
+          "agg": {
+            "posts": {
+              "fn": "count"
+            },
+            "name": {
+              "fn": "first",
+              "field": "authorName"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "posts",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 15
+        }
+      ]
+    },
+    "advertisers": {
+      "from": "promoted",
+      "pipeline": [
+        {
+          "op": "groupBy",
+          "by": "author",
+          "agg": {
+            "ads": {
+              "fn": "count"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "ads",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 10
+        }
+      ]
+    },
+    "likedPostAge": {
+      "from": "likes",
+      "pipeline": [
+        {
+          "op": "derive",
+          "field": "month",
+          "fn": "month",
+          "of": "created"
+        },
+        {
+          "op": "groupBy",
+          "by": "month",
+          "agg": {
+            "posts": {
+              "fn": "count"
+            }
+          }
+        },
+        {
+          "op": "sort",
+          "by": "month",
+          "dir": "desc"
+        },
+        {
+          "op": "limit",
+          "n": 18
+        },
+        {
+          "op": "sort",
+          "by": "month",
+          "dir": "asc"
+        }
+      ]
+    }
+  },
+  "view": {
+    "title": "Who you engage with on X",
+    "sections": [
+      {
+        "widgets": [
+          {
+            "type": "kpis",
+            "items": [
+              {
+                "label": "Liked posts seen",
+                "dataset": "likes",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Accounts you liked",
+                "dataset": "likes",
+                "value": {
+                  "fn": "countDistinct",
+                  "field": "author"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Bookmarks seen",
+                "dataset": "bookmarks",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Timeline posts seen",
+                "dataset": "timeline",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              },
+              {
+                "label": "Ads in timeline",
+                "dataset": "promoted",
+                "value": {
+                  "fn": "count"
+                },
+                "format": "number"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Accounts",
+        "widgets": [
+          {
+            "type": "bar",
+            "title": "Accounts you like most",
+            "dataset": "likesByAuthor",
+            "label": "author",
+            "value": "likes",
+            "format": "number",
+            "link": "{{origin}}/{{row.author}}",
+            "empty": "Scroll your Likes page to fill this in."
+          },
+          {
+            "type": "bar",
+            "title": "Accounts you bookmark most",
+            "dataset": "bookmarksByAuthor",
+            "label": "author",
+            "value": "bookmarks",
+            "format": "number",
+            "link": "{{origin}}/{{row.author}}",
+            "empty": "Scroll your Bookmarks to fill this in."
+          }
+        ]
+      },
+      {
+        "title": "Your home timeline",
+        "widgets": [
+          {
+            "type": "bar",
+            "title": "Who fills your timeline (excluding ads)",
+            "dataset": "timelineByAuthor",
+            "label": "author",
+            "value": "posts",
+            "format": "number",
+            "link": "{{origin}}/{{row.author}}",
+            "empty": "Browse your Home timeline to fill this in."
+          },
+          {
+            "type": "bar",
+            "title": "Advertisers you see most",
+            "dataset": "advertisers",
+            "label": "author",
+            "value": "ads",
+            "format": "number",
+            "empty": "No ads seen yet."
+          },
+          {
+            "type": "columns",
+            "title": "When the posts you liked were written",
+            "dataset": "likedPostAge",
+            "label": "month",
+            "value": "posts",
+            "format": "number",
+            "labelFormat": "month"
+          },
+          {
+            "type": "text",
+            "text": "Counts only what you've scrolled past since installing this mod. Nothing leaves your browser, and no extra requests are made to X."
+          }
+        ]
+      }
+    ]
+  }
+}

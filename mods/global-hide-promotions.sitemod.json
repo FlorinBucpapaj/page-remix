@@ -1,0 +1,22 @@
+{
+  "format": "sitemod/1",
+  "id": "global-hide-promotions",
+  "name": "Hide ads and newsletter pop-ups",
+  "icon": "eye",
+  "version": "0.1.0",
+  "description": "Hides common banner ad slots and newsletter pop-ups on the page. Some sites use different labels or may keep scrolling locked. Ad requests and new windows are unaffected.",
+  "tags": ["global", "adblock", "popup", "ads", "newsletter"],
+  "sites": ["*://*/*"],
+  "patches": {
+    "ads": {
+      "type": "hide",
+      "label": "Hide common display ad slots",
+      "target": ["ins.adsbygoogle", "[id^='div-gpt-ad-']", "iframe[id^='google_ads_iframe_']", ".ad-banner", ".advertisement"]
+    },
+    "newsletters": {
+      "type": "hide",
+      "label": "Hide newsletter sign-up pop-ups",
+      "target": ["#newsletter-popup", ".newsletter-popup", ".newsletter-modal", "[role='dialog'][aria-label*='newsletter' i]"]
+    }
+  }
+}

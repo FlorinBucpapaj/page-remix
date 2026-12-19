@@ -1,0 +1,78 @@
+# Builds PageRemixCompanion.exe from source on a GitHub-hosted runner, signs it
+# through SignPath Foundation (once the repo variables below exist), and attaches
+# it to the GitHub release for a v* tag.
+#
+# Setup after SignPath approves the project:
+#   Settings → Secrets and variables → Actions
+#     secret   SIGNPATH_API_TOKEN       (a SignPath CI user's API token)
+#     variable SIGNPATH_ORGANIZATION_ID
+#     variable SIGNPATH_PROJECT_SLUG    (e.g. page-remix)
+#     variable SIGNPATH_POLICY_SLUG     (release-signing)
+# Every signing request then waits for manual approval in SignPath.
+name: Companion
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: Build PageRemixCompanion.exe
+        run: npm run companion:package
+
+      - name: Upload unsigned build
+        id: upload-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: PageRemixCompanion-unsigned
+          path: dist/companion/PageRemixCompanion.exe
+          if-no-files-found: error
+
+      - name: Sign with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signed
+
+      - name: Pick the file to release
+        id: pick
+        shell: bash
+        run: |
+          if [ -f signed/PageRemixCompanion.exe ]; then
+            echo "file=signed/PageRemixCompanion.exe" >> "$GITHUB_OUTPUT"
+          else
+            echo "file=dist/companion/PageRemixCompanion.exe" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "See the code signing policy: https://florinbucpapaj.github.io/page-remix/code-signing.html"
+          gh release upload "$GITHUB_REF_NAME" "${{ steps.pick.outputs.file }}" --clobber
