@@ -32,7 +32,7 @@ READY-MADE MODS FOR TWITCH
 • Sidebar thumbnails, uptime in the tab title, and more.
 
 MORE SITES
-Google Search (hide AI Overviews and ads), Amazon (hide sponsored results, a price log for products you view), LinkedIn (hide promoted posts, a log of jobs you looked at), Wikipedia (what you read), YouTube (videos vs Shorts, who gets your time, hide Shorts and end-screen cards), Reddit (where your attention goes), X (who you engage with), Kick, and mods that work on every site, such as total watch time across video sites.
+Google Search (hide AI Overviews and ads), Amazon (hide sponsored results, a price log for products you view), LinkedIn (hide promoted posts, a log of jobs you looked at), Wikipedia (what you read), YouTube (videos vs Shorts, who gets your time, hide Shorts and end-screen cards, a focus mode without recommendations), Reddit (where your attention goes), X (who you engage with), Kick, and mods that work on every site, such as total watch time across video sites.
 
 BUILD YOUR OWN WITH AI (OPTIONAL)
 Describe what you want in the side panel. Ask AI uses the AI you already pay for, Claude Code or Codex with your ChatGPT plan, through a small optional Windows companion app. The AI studies the site and builds a mod that then runs without AI.
