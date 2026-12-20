@@ -42,8 +42,8 @@ admin rights) to `%LOCALAPPDATA%\PageRemix\Companion` (and removes an older
 `%LOCALAPPDATA%\SiteMods` install), registers itself with
 Chrome, Edge and Brave, and checks for a logged-in Codex or Claude Code. They
 can remove it from Settings → Apps. For Ask AI they need one of those CLIs, logged
-in with their own account. Until signing through SignPath Foundation is set up
-(see [Code signing](#code-signing-policy)), the exe is unsigned, so Windows SmartScreen
+in with their own account. The exe isn't code-signed yet (see
+[Code signing](#code-signing-and-verifying-downloads)), so Windows SmartScreen
 asks once (More info → Run anyway). Email services block `.exe` attachments, so
 share it through a file link.
 
@@ -373,22 +373,28 @@ uninstall survey (version and browser family only). Full text:
 [privacy policy](https://florinbucpapaj.github.io/page-remix/privacy.html)
 (source: `site/privacy.html`).
 
-## Code signing policy
+## Code signing and verifying downloads
 
-Free code signing provided by [SignPath.io](https://about.signpath.io),
-certificate by [SignPath Foundation](https://signpath.org).
+`PageRemixCompanion.exe` is **not code-signed yet**. The project will apply for a
+free open-source signing certificate again once it is better known. Until then,
+every release can be checked:
 
-- Signed: only `PageRemixCompanion.exe`, built by GitHub Actions
-  (`.github/workflows/companion.yml`) from this repository.
-- Committers and reviewers: [Florin Bucpapaj](https://github.com/FlorinBucpapaj).
-  Approvers: [Florin Bucpapaj](https://github.com/FlorinBucpapaj). Each signing
-  request is approved by hand.
+- Built only by GitHub Actions (`.github/workflows/companion.yml`) from this
+  repository, never on a personal computer. Releases are made only by the
+  maintainer, [Florin Bucpapaj](https://github.com/FlorinBucpapaj), by pushing a
+  version tag.
+- **SHA-256 hash:** each release includes `PageRemixCompanion.exe.sha256`.
+  Compare it with `Get-FileHash .\PageRemixCompanion.exe -Algorithm SHA256` in
+  PowerShell.
+- **Build attestation:** GitHub records which repository, workflow and commit
+  built the file. Check it with
+  `gh attestation verify PageRemixCompanion.exe --repo FlorinBucpapaj/page-remix`.
 - Privacy: this program will not transfer any information to other networked
   systems unless specifically requested by the user or the person installing or
   operating it. See the [privacy policy](https://florinbucpapaj.github.io/page-remix/privacy.html).
 
-Details: [code signing policy](https://florinbucpapaj.github.io/page-remix/code-signing.html).
-Until SignPath approves the project, releases are unsigned.
+Details, including what the SmartScreen warning means:
+[code signing and verifying downloads](https://florinbucpapaj.github.io/page-remix/code-signing.html).
 
 The website (`site/`) is published to GitHub Pages by `.github/workflows/pages.yml`.
 

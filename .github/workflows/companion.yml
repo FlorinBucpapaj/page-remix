@@ -1,14 +1,16 @@
-# Builds PageRemixCompanion.exe from source on a GitHub-hosted runner, signs it
-# through SignPath Foundation (once the repo variables below exist), and attaches
-# it to the GitHub release for a v* tag.
+# Builds PageRemixCompanion.exe from source on a GitHub-hosted runner and
+# attaches it to the GitHub release for a v* tag, together with a SHA-256 hash
+# file and a GitHub build-provenance attestation, so users can verify that the
+# download came from this workflow (see site/code-signing.html#verify).
 #
-# Setup after SignPath approves the project:
-#   Settings → Secrets and variables → Actions
+# Code signing: SignPath Foundation declined the project on 2026-12-20 (too
+# little public visibility yet; reapply later). The signing step below stays in
+# place but only runs once these exist under Settings → Secrets and variables →
+# Actions:
 #     secret   SIGNPATH_API_TOKEN       (a SignPath CI user's API token)
 #     variable SIGNPATH_ORGANIZATION_ID
 #     variable SIGNPATH_PROJECT_SLUG    (e.g. page-remix)
 #     variable SIGNPATH_POLICY_SLUG     (release-signing)
-# Every signing request then waits for manual approval in SignPath.
 name: Companion
 
 on:
@@ -18,6 +20,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write      # build-provenance attestation
+  attestations: write
 
 jobs:
   build:
@@ -58,15 +62,23 @@ jobs:
           wait-for-completion-timeout-in-seconds: 3600
           output-artifact-directory: signed
 
-      - name: Pick the file to release
-        id: pick
+      - name: Pick the file to release and hash it
         shell: bash
         run: |
+          mkdir -p release
           if [ -f signed/PageRemixCompanion.exe ]; then
-            echo "file=signed/PageRemixCompanion.exe" >> "$GITHUB_OUTPUT"
+            cp signed/PageRemixCompanion.exe release/
           else
-            echo "file=dist/companion/PageRemixCompanion.exe" >> "$GITHUB_OUTPUT"
+            cp dist/companion/PageRemixCompanion.exe release/
           fi
+          cd release
+          sha256sum PageRemixCompanion.exe > PageRemixCompanion.exe.sha256
+          cat PageRemixCompanion.exe.sha256
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: release/PageRemixCompanion.exe
 
       - name: Attach to the release
         if: startsWith(github.ref, 'refs/tags/v')
@@ -74,5 +86,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "See the code signing policy: https://florinbucpapaj.github.io/page-remix/code-signing.html"
-          gh release upload "$GITHUB_REF_NAME" "${{ steps.pick.outputs.file }}" --clobber
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "PageRemixCompanion.exe is not code-signed yet, so Windows SmartScreen may warn once (More info → Run anyway). Verify your download with the .sha256 file or \`gh attestation verify PageRemixCompanion.exe --repo $GITHUB_REPOSITORY\`: https://florinbucpapaj.github.io/page-remix/code-signing.html#verify"
+          gh release upload "$GITHUB_REF_NAME" release/PageRemixCompanion.exe release/PageRemixCompanion.exe.sha256 --clobber

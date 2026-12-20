@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Code signing policy · Page Remix</title>
+<title>Code signing and verifying downloads · Page Remix</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -13,14 +13,29 @@
   <nav><a href="./">Home</a><a href="privacy.html">Privacy</a><a href="code-signing.html" aria-current="page">Code signing policy</a><a href="https://github.com/FlorinBucpapaj/page-remix">Source code</a></nav>
 </header>
 <main>
-  <h1>Code signing policy</h1>
+  <h1>Code signing and verifying downloads</h1>
   <div class="box">
-    <p>Free code signing provided by <a href="https://about.signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>.</p>
+    <p><b>Current status:</b> <code>PageRemixCompanion.exe</code> is not code-signed yet. Every release is built by GitHub Actions from this public repository, and you can check that the file you downloaded is exactly that build (see <a href="#verify">Verify your download</a>).</p>
   </div>
-  <p class="updated">Status: the project has applied to SignPath Foundation. Releases published before approval are unsigned, so Windows SmartScreen may warn about them.</p>
+  <p class="updated">Updated 20 December 2026. The project will apply for a free open-source signing certificate again once it is better known.</p>
 
-  <h2>What is signed</h2>
-  <p>Only <code>PageRemixCompanion.exe</code>, the optional Windows app that connects the Page Remix extension to the AI program you are logged in to. It is built by <a href="https://github.com/FlorinBucpapaj/page-remix/actions">GitHub Actions</a> from the source code in <a href="https://github.com/FlorinBucpapaj/page-remix">this repository</a>, using the workflow in <code>.github/workflows/companion.yml</code>. Nothing built on a personal computer is signed. Each signed file carries the product name "Page Remix Companion" and the release version.</p>
+  <h2>What gets built and released</h2>
+  <p>Only <code>PageRemixCompanion.exe</code>, the optional Windows app that connects the Page Remix extension to the AI program you are logged in to. It is built by <a href="https://github.com/FlorinBucpapaj/page-remix/actions">GitHub Actions</a> from the source code in <a href="https://github.com/FlorinBucpapaj/page-remix">this repository</a>, using the workflow in <code>.github/workflows/companion.yml</code>. Nothing built on a personal computer is released. Each file carries the product name "Page Remix Companion" and the release version.</p>
+
+  <h2 id="smartscreen">Why Windows warns you</h2>
+  <p>Windows SmartScreen shows "Windows protected your PC" for programs that are unsigned or that few people have downloaded yet. It is not saying the file is harmful, only that Windows doesn't know it. If you downloaded the file from the <a href="https://github.com/FlorinBucpapaj/page-remix/releases">releases page</a> and checked it as shown below, click <b>More info</b>, then <b>Run anyway</b>. Windows asks only once.</p>
+  <p>Your browser may also say the file "isn't commonly downloaded". Choose <b>Keep</b> to finish the download.</p>
+
+  <h2 id="verify">Verify your download</h2>
+  <p>Each release has two ways to check the file. You only need one.</p>
+  <h3>1. Compare the SHA-256 hash</h3>
+  <p>Every release includes <code>PageRemixCompanion.exe.sha256</code>, written by the same build. In PowerShell, in the folder where you saved the exe, run:</p>
+  <div class="scroll"><pre><code>Get-FileHash .\PageRemixCompanion.exe -Algorithm SHA256</code></pre></div>
+  <p>The <code>Hash</code> it prints must match the value in the <code>.sha256</code> file (upper or lower case doesn't matter). If they differ, don't run the file.</p>
+  <h3>2. Check the build attestation (stronger)</h3>
+  <p>GitHub records a signed attestation saying which repository, workflow and commit produced each file. With the <a href="https://cli.github.com">GitHub CLI</a> installed, run:</p>
+  <div class="scroll"><pre><code>gh attestation verify PageRemixCompanion.exe --repo FlorinBucpapaj/page-remix</code></pre></div>
+  <p>"Verification succeeded" means the file was built by this repository's GitHub Actions workflow and hasn't been changed since. You can also see every attestation on the repository's <a href="https://github.com/FlorinBucpapaj/page-remix/attestations">Attestations page</a>.</p>
 
   <h2>Team roles</h2>
   <div class="scroll"><table>
@@ -30,7 +45,7 @@
       <tr><td>Approvers</td><td><a href="https://github.com/FlorinBucpapaj">Florin Bucpapaj</a> (maintainer)</td></tr>
     </tbody>
   </table></div>
-  <p>Changes from anyone else are merged only after the maintainer reviews them in a pull request. Every signing request is approved by hand in SignPath. Team members use multi-factor authentication for GitHub and SignPath.</p>
+  <p>Changes from anyone else are merged only after the maintainer reviews them in a pull request. Releases are made only by the maintainer, by pushing a version tag. Team members use multi-factor authentication for GitHub.</p>
 
   <h2>Privacy</h2>
   <p>This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. When you use Ask AI, your messages go to the AI program you chose (Claude Code or Codex), under that provider's privacy policy. See the full <a href="privacy.html">privacy policy</a>.</p>
