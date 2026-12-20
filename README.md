@@ -261,6 +261,20 @@ The e2e build pre-grants the test sites, because automation can't click
 Chrome's permission dialog, and stops learning after 15 responses so the
 automatic stop can be tested. Screenshots go to `test-results/e2e/`.
 
+## Store promo video
+
+With Microsoft Edge and FFmpeg (including libx264) installed, run `npm ci`,
+`npm run build:e2e`, then `npm run store:video`. Set `FFMPEG` to the executable
+path if it isn't on PATH. For the original typography use Windows with Segoe UI.
+The script opens a temporary, signed-out Edge profile, spends about two minutes
+on Wikipedia to populate a real report, then renders a silent 1080p30 MP4 and
+PNG poster to `store/video/`. The MP4 is ignored because of its size.
+
+Review the live search results, thumbnails, discussion and captions before
+publishing. Site changes may require adjusting selectors or framing in
+`scripts/store-video.ts`. For editing, set `PROMO_CACHE` to a scratch directory
+to save the captures, then also set `PROMO_REUSE=1` to render from those takes.
+
 ## Roadmap
 
 - Companion: a packaged installer; Codex app-server (streaming, Sign in with
