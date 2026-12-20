@@ -6,6 +6,8 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { chromium, type BrowserContext, type Locator, type Page } from 'playwright';
+import { duration, score } from './store-music';
+import { launchFilm } from './store-launch';
 
 declare const chrome: any;
 const out = path.resolve('store/video');
@@ -13,9 +15,10 @@ const ext = path.resolve('.output/chrome-mv3-e2e');
 const ffmpeg = process.env.FFMPEG || 'ffmpeg';
 const cache = process.env.PROMO_CACHE;
 const fps = 30;
+const v2 = process.argv.includes('--v2');
 const seconds = 54;
 type Point = { x: number; y: number };
-type Takes = { images: Record<string, string>; targets: Record<string, Point> };
+export type Takes = { images: Record<string, string>; targets: Record<string, Point> };
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 async function record(ctx: BrowserContext): Promise<Takes> {
@@ -136,6 +139,19 @@ async function record(ctx: BrowserContext): Promise<Takes> {
   await panel!.getByText('Red panda', { exact: true }).first().waitFor();
   await snap('report', panel!);
   await panel!.close();
+  if (v2) {
+    for (const [name, url, mod] of [
+      ['code', 'https://github.com/nodejs/node', 'repos you spend time in'],
+      ['shop', 'https://www.amazon.com/s?k=red+panda+plush', 'hide sponsored results'],
+    ]) {
+      await open(url);
+      await install(mod);
+      await sleep(3600);
+      await snap(name, site);
+      await snap(name + 'Panel', panel!);
+      await panel!.close();
+    }
+  }
   if (cache) fs.writeFileSync(path.join(cache, 'takes.json'), JSON.stringify({ images, targets }));
   return { images, targets };
 }
@@ -153,7 +169,15 @@ async function main() {
     const takes: Takes = cache && process.env.PROMO_REUSE
       ? JSON.parse(fs.readFileSync(path.join(cache, 'takes.json'), 'utf8'))
       : await record(ctx);
-    await render(await ctx.newPage(), takes);
+    if (v2) {
+      const mix = path.join(cache || out, 'page-remix-mix.m4a');
+      try {
+        score(ffmpeg, path.join(out, 'page-remix-music.m4a'), mix);
+        await encode(await launchFilm(await ctx.newPage(), takes), duration, mix);
+      } finally {
+        fs.rmSync(mix, { force: true });
+      }
+    } else await render(await ctx.newPage(), takes);
   } finally {
     await ctx.close();
   }
@@ -413,17 +437,23 @@ async function render(page: Page, takes: Takes) {
     const url = await frame.evaluate((paint, args) => paint(args.time, args.poster), { time, poster });
     return Buffer.from(url.split(',')[1], 'base64');
   };
-  fs.writeFileSync(path.join(out, 'page-remix-poster.png'), await draw(16.25, true));
+  await encode(draw, seconds);
+}
+
+async function encode(draw: (t: number, poster?: boolean) => Promise<Buffer>, length: number, mix?: string) {
+  const suffix = mix ? '-v2' : '';
+  fs.writeFileSync(path.join(out, 'page-remix-poster' + suffix + '.png'), await draw(mix ? 3.36 : 16.25, true));
   const encoder = spawn(ffmpeg, [
     '-nostdin', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps),
-    '-c:v', 'mjpeg', '-i', 'pipe:0', '-an', '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
+    '-c:v', 'mjpeg', '-i', 'pipe:0', ...(mix ? ['-i', mix, '-c:a', 'copy'] : ['-an']),
+    '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
     '-c:v', 'libx264', '-threads', '6', '-preset', 'fast', '-crf', '17',
     '-colorspace', 'bt709', '-color_trc', 'bt709', '-color_primaries', 'bt709',
-    '-movflags', '+faststart', path.join(out, 'page-remix-promo.mp4'),
+    '-movflags', '+faststart', path.join(out, 'page-remix-promo' + suffix + '.mp4'),
   ], { stdio: ['pipe', 'ignore', 'inherit'] });
   const done = once(encoder, 'close');
   try {
-    for (let i = 0; i < fps * seconds; i++) {
+    for (let i = 0; i < fps * length; i++) {
       const data = await draw(i / fps);
       if (!encoder.stdin.write(data)) await once(encoder.stdin, 'drain');
       if (i % (fps * 5) === 0) console.log('Encoded through', i / fps, 's');

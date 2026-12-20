@@ -275,6 +275,18 @@ publishing. Site changes may require adjusting selectors or framing in
 `scripts/store-video.ts`. For editing, set `PROMO_CACHE` to a scratch directory
 to save the captures, then also set `PROMO_REUSE=1` to render from those takes.
 
+For the 48-second launch cut, run `npm run store:video -- --v2` with the same
+prerequisites. Start with fresh captures for v2, which adds Amazon and GitHub.
+This keeps the silent version intact and writes `page-remix-promo-v2.mp4`,
+`page-remix-poster-v2.png` and `page-remix-music.m4a` in `store/video/`.
+`scripts/store-launch.ts` animates the captured UI at 30 fps. The 120 BPM
+score “Switchback” is synthesized from scratch in `scripts/store-music.ts`
+using oscillators, seeded noise, envelopes and stereo delays. The video mix
+adds generated clicks and sweeps. The standalone music omits them. Both use
+two-pass FFmpeg loudness normalization and 192 kbps AAC. The original score
+and effects share this repository’s Apache-2.0 license. No samples, external
+music or sound libraries are used.
+
 ## Roadmap
 
 - Companion: a packaged installer; Codex app-server (streaming, Sign in with
