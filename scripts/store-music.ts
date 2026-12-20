@@ -4,9 +4,28 @@ import { spawnSync } from 'node:child_process';
 
 export const duration = 48;
 export const clicks = [5, 6, 7.5, 9, 11, 17, 18.5, 28.5];
-const rate = 48000;
+export const rate = 48000;
 const tau = Math.PI * 2;
 const frames = rate * duration;
+
+// Constant-power pan and a short de-click at each end of a voice.
+export function voice(bus: Float32Array, at: number, length: number, level: number, pan: number, wave: (t: number) => number) {
+  const first = Math.round(at * rate);
+  const left = Math.sqrt(1 - pan), right = Math.sqrt(1 + pan);
+  for (let i = 0; i < length * rate && i + first < frames; i++) {
+    const t = i / rate;
+    const v = wave(t) * level * Math.min(1, t * 950, (length - t) * 80);
+    bus[2 * (i + first)] += v * left;
+    bus[2 * (i + first) + 1] += v * right;
+  }
+}
+
+/** Isolate the original click and sweep stem before AAC encoding. Running the
+ * original score preserves the exact seeded noise sequence for every effect. */
+export function transitionEffects() {
+  const { music, soundtrack } = compose();
+  return soundtrack.map((v, i) => v - music[i]);
+}
 
 function compose() {
   const keys = new Float32Array(frames * 2);
@@ -14,17 +33,6 @@ function compose() {
   const effects = new Float32Array(frames * 2);
   let seed = 8981;
   const noise = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 2147483648 - 1);
-  // Constant-power pan and a short de-click at each end of a voice.
-  function voice(bus: Float32Array, at: number, length: number, level: number, pan: number, wave: (t: number) => number) {
-    const first = Math.round(at * rate);
-    const left = Math.sqrt(1 - pan), right = Math.sqrt(1 + pan);
-    for (let i = 0; i < length * rate && i + first < frames; i++) {
-      const t = i / rate;
-      const v = wave(t) * level * Math.min(1, t * 950, (length - t) * 80);
-      bus[2 * (i + first)] += v * left;
-      bus[2 * (i + first) + 1] += v * right;
-    }
-  }
   const hz = (m: number) => tau * 440 * 2 ** ((m - 69) / 12);
   const { sin, exp } = Math;
   function key(at: number, note: number, level: number, pan: number, decay: number, bell = false) {

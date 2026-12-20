@@ -287,6 +287,21 @@ two-pass FFmpeg loudness normalization and 192 kbps AAC. The original score
 and effects share this repository’s Apache-2.0 license. No samples, external
 music or sound libraries are used.
 
+### Alternate v2 soundtracks
+
+With the approved 48-second `store/video/page-remix-promo-v2.mp4` in place,
+run `npm run store:music` to generate all five cuts. This command uses FFmpeg
+and copies the picture stream unchanged. It never starts Edge. Each cut pairs
+an original score with the v2 clicks and sweeps, mastered for −14 LUFS and
+at most −1 dBTP in stereo AAC at 192 kbps. The standalone M4A files contain
+just the music. The same Apache-2.0 license covers all five synthesized scores.
+
+`page-remix-music-previews.m4a` plays seconds 12–16 of each score at matched
+loudness. The order is Window Seat (`lofi`), Prism Run (`pop`), Glass Dial
+(`minimal`), First Light (`cinematic`) and Pocket Parade (`indie`). Each name
+in parentheses is the suffix in `page-remix-promo-v2-<name>.mp4` and
+`page-remix-music-<name>.m4a` under `store/video/`.
+
 ## Roadmap
 
 - Companion: a packaged installer; Codex app-server (streaming, Sign in with
