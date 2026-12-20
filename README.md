@@ -335,6 +335,19 @@ in parentheses is the suffix in `page-remix-promo-v2-<name>.mp4` and
 - Importing Twitch's data export (`minute_watched.csv`) to backfill history.
 - Firefox and Edge store builds.
 
+## Support the project
+
+Page Remix is free and open source, with no ads and no tracking. If it saves you
+time, you can support its development through
+[GitHub Sponsors](https://github.com/sponsors/FlorinBucpapaj), monthly or
+one-time. GitHub takes no fee on sponsorships from personal accounts, and every
+feature stays free for everyone.
+
+Not able to give money? Starring the repository, rating the extension in the
+store, reporting broken mods and
+[submitting mods to the library](https://github.com/FlorinBucpapaj/page-remix-mods)
+help just as much.
+
 ## Privacy
 
 Page Remix has no accounts, no analytics and no server of its own. Mods and
