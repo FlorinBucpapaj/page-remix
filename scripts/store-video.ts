@@ -2,8 +2,9 @@
  * Run npm run build:e2e first. Review changing third-party content before publishing.
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { chromium, type BrowserContext, type Locator, type Page } from 'playwright';
 import { duration, score } from './store-music';
@@ -159,6 +160,7 @@ async function record(ctx: BrowserContext): Promise<Takes> {
 async function main() {
   fs.mkdirSync(out, { recursive: true });
   if (cache) fs.mkdirSync(cache, { recursive: true });
+  if (process.argv.includes('--final')) return finishPrismRun();
   const ctx = await chromium.launchPersistentContext('', {
     channel: 'msedge', headless: true, locale: 'en-US', reducedMotion: 'reduce',
     viewport: { width: 1000, height: 740 }, deviceScaleFactor: 1.5,
@@ -440,20 +442,26 @@ async function render(page: Page, takes: Takes) {
   await encode(draw, seconds);
 }
 
-async function encode(draw: (t: number, poster?: boolean) => Promise<Buffer>, length: number, mix?: string) {
+type Draw = (t: number, poster?: boolean) => Promise<Buffer>;
+
+async function encode(draw: Draw, length: number, mix?: string) {
   const suffix = mix ? '-v2' : '';
   fs.writeFileSync(path.join(out, 'page-remix-poster' + suffix + '.png'), await draw(mix ? 3.36 : 16.25, true));
+  await encodeFrames(draw, path.join(out, 'page-remix-promo' + suffix + '.mp4'), 0, fps * length, mix);
+}
+
+async function encodeFrames(draw: Draw, file: string, start: number, end: number, mix?: string) {
   const encoder = spawn(ffmpeg, [
     '-nostdin', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps),
     '-c:v', 'mjpeg', '-i', 'pipe:0', ...(mix ? ['-i', mix, '-c:a', 'copy'] : ['-an']),
     '-vf', 'scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p',
     '-c:v', 'libx264', '-threads', '6', '-preset', 'fast', '-crf', '17',
     '-colorspace', 'bt709', '-color_trc', 'bt709', '-color_primaries', 'bt709',
-    '-movflags', '+faststart', path.join(out, 'page-remix-promo' + suffix + '.mp4'),
+    '-movflags', '+faststart', file,
   ], { stdio: ['pipe', 'ignore', 'inherit'] });
   const done = once(encoder, 'close');
   try {
-    for (let i = 0; i < fps * length; i++) {
+    for (let i = start; i < end; i++) {
       const data = await draw(i / fps);
       if (!encoder.stdin.write(data)) await once(encoder.stdin, 'drain');
       if (i % (fps * 5) === 0) console.log('Encoded through', i / fps, 's');
@@ -462,4 +470,46 @@ async function encode(draw: (t: number, poster?: boolean) => Promise<Buffer>, le
     encoder.stdin.end();
   }
   if ((await done)[0] !== 0) throw Error('FFmpeg failed');
+}
+
+/** Replace only the last closed GOP of the approved Prism Run cut. No site
+ * captures or music synthesis are needed. Preserve the original AAC packets. */
+async function finishPrismRun() {
+  const source = path.join(out, 'page-remix-promo-v2-pop.mp4');
+  const final = path.join(out, 'page-remix-promo-final.mp4');
+  const probe = process.env.FFPROBE || path.join(path.dirname(ffmpeg), 'ffprobe');
+  const options = { timeout: 60_000, windowsHide: true };
+  const packets: { pts_time: string; flags: string }[] = JSON.parse(execFileSync(probe, [
+    '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'packet=pts_time,flags', '-of', 'json', source,
+  ], options).toString()).packets;
+  // Keyframe placement depends on the encoder. The old URL starts at 42.93s.
+  const split = packets.findLastIndex(p => p.flags.includes('K') && +p.pts_time <= 42.93);
+  if (packets.length !== fps * duration || split < 41.75 * fps ||
+      Math.round(+packets[split].pts_time * fps) !== split) {
+    throw Error('Expected the 48-second Prism Run cut with a keyframe at the start of the end card.');
+  }
+  const github = 'data:image/svg+xml;base64,' +
+    fs.readFileSync(path.join(out, 'GitHub_Invertocat_White_Clearspace.svg')).toString('base64');
+  const dir = fs.mkdtempSync(path.join(cache || os.tmpdir(), 'page-remix-end-'));
+  const run = (...args: string[]) => execFileSync(ffmpeg,
+    ['-nostdin', '-v', 'error', '-y', ...args], { ...options, cwd: dir });
+  try {
+    const browser = await chromium.launch({ channel: 'msedge', headless: true });
+    try {
+      const draw = await launchFilm(await browser.newPage(), { images: { github }, targets: {} });
+      await encodeFrames(draw, path.join(dir, 'end.mp4'), split, packets.length);
+    } finally {
+      await browser.close();
+    }
+    run('-i', source, '-map', '0:v:0', '-frames:v', String(split), '-c:v', 'copy', 'intro.mp4');
+    fs.writeFileSync(path.join(dir, 'join.txt'), 'file intro.mp4\nfile end.mp4\n');
+    // Both parts use the same encoder settings. Disable H.264 bitstream
+    // conversion to keep every packet before the splice byte-for-byte intact.
+    run('-f', 'concat', '-auto_convert', '0', '-i', 'join.txt', '-i', source,
+      '-map', '0:v:0', '-map', '1:a:0', '-c', 'copy', '-movflags', '+faststart', final);
+    run('-ss', '46', '-i', final, '-frames:v', '1', path.join(out, 'page-remix-poster-final.png'));
+    console.log('Preserved', split, 'frames and rendered', packets.length - split, 'end-card frames.');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }

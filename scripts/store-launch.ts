@@ -357,7 +357,21 @@ export async function launchFilm(page: Page, takes: Takes) {
       const y = 546 + 33 * (1 - pop(42.93));
       box(446, y, 548, 85, 43, white);
       line('Free on the Chrome Web Store', 720, y + 40, 34, purple, true);
-      line('https://florinbucpapaj.github.io/page-remix/', 720, 694, 32, white, true, 600);
+      if (photos.github) {
+        // Preserve the white Invertocat and its padding. Move the complete row
+        // as one unit, separately from the Page Remix logo and store CTA.
+        const label = 'Open source on GitHub';
+        font(35);
+        const x = (W - g.measureText(label).width - 70) / 2;
+        const cy = 689 + 26 * (1 - pop(43.5));
+        g.globalAlpha = ease(43.5, .3);
+        g.drawImage(photos.github, x, cy - 30, 60, 60);
+        line(label, x + 70, cy - 2, 35);
+        g.globalAlpha = ease(44, .29);
+        line('github.com/FlorinBucpapaj/page-remix', 720, 739 + 19 * (1 - pop(44)), 29, white, true, 600);
+      } else {
+        line('https://florinbucpapaj.github.io/page-remix/', 720, 694, 32, white, true, 600);
+      }
       g.restore();
     }
     // Stagger the foreground against the moving background. Sample a short

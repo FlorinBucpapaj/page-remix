@@ -302,6 +302,20 @@ loudness. The order is Window Seat (`lofi`), Prism Run (`pop`), Glass Dial
 in parentheses is the suffix in `page-remix-promo-v2-<name>.mp4` and
 `page-remix-music-<name>.m4a` under `store/video/`.
 
+### Final Prism Run promo
+
+With `store/video/page-remix-promo-v2-pop.mp4` in place, run
+`npm run store:video -- --v2 --final`. This uses Edge to render only the
+end card, then copies the earlier video and the complete Prism Run audio.
+FFprobe is expected alongside FFmpeg or on PATH. Set `FFPROBE` to override it.
+The outputs are `page-remix-promo-final.mp4` and `page-remix-poster-final.png`
+in `store/video/`. The poster is the frame at 46 seconds.
+
+The white Invertocat is the unmodified `GitHub_Invertocat_White_Clearspace.svg`
+from [GitHub’s logo files](https://brand.github.com/GitHub_Logos.zip).
+It identifies the project repository and is subject to
+[GitHub’s logo guidelines](https://brand.github.com/foundations/logo).
+
 ## Roadmap
 
 - Companion: a packaged installer; Codex app-server (streaming, Sign in with
