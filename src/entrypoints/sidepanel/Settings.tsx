@@ -17,6 +17,8 @@ import {
 import { formatBytes, formatPercent, resetTraffic } from '@/lib/usage';
 import { memoryMeter } from './processUsage';
 import { IconChevronDown } from './icons';
+import { openMicSetup } from '@/lib/voice/client';
+import { connectCompanion } from '@/lib/companion';
 import { browserName, openExtensionDetails, useScriptsStatus } from './Scripts';
 import { hostOf } from './util';
 import {
@@ -502,6 +504,127 @@ function CodeSection({ prefs, setPrefs, installed }: { prefs: Prefs; setPrefs: (
 
 // ---------------------------------------------------------------- site access
 
+type VoiceStatus = { state: 'checking' } | { state: 'missing' } | { state: 'old' } | { state: 'ready'; available: boolean; reason?: string; model?: string; cleanup?: boolean };
+
+/** Asks the companion whether it can run the speech model, and the browser whether the microphone is allowed. */
+export function useVoiceStatus() {
+  const [status, setStatus] = useState<VoiceStatus>({ state: 'checking' });
+  const [mic, setMic] = useState<PermissionState | 'unknown'>('unknown');
+  const [micName, setMicName] = useState('');
+  useEffect(() => {
+    if (mic !== 'granted') return;
+    // voice input records from the computer's default microphone (names are readable once it's allowed)
+    void navigator.mediaDevices
+      ?.enumerateDevices()
+      .then((list) => {
+        const d = list.find((x) => x.kind === 'audioinput' && x.deviceId === 'default') ?? list.find((x) => x.kind === 'audioinput');
+        setMicName(d?.label.replace(/^Default - /, '') ?? '');
+      })
+      .catch(() => {});
+  }, [mic]);
+  useEffect(() => {
+    let port: ReturnType<typeof connectCompanion> | null = null;
+    try {
+      port = connectCompanion();
+      port.onMessage.addListener((m: any) => {
+        if (m?.type !== 'hello') return;
+        setStatus(m.speech ? { state: 'ready', ...m.speech } : { state: 'old' });
+        port?.disconnect();
+      });
+      port.onDisconnect.addListener(() => {
+        void browser.runtime.lastError;
+        setStatus((s) => (s.state === 'checking' ? { state: 'missing' } : s));
+      });
+      port.postMessage({ type: 'hello', speechOnly: true });
+    } catch {
+      setStatus({ state: 'missing' });
+    }
+    let disposed = false;
+    let perm: PermissionStatus | null = null;
+    const update = () => perm && setMic(perm.state);
+    navigator.permissions
+      .query({ name: 'microphone' as PermissionName })
+      .then((p) => {
+        if (disposed) return;
+        perm = p;
+        update();
+        p.addEventListener('change', update);
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      port?.disconnect();
+      perm?.removeEventListener('change', update);
+    };
+  }, []);
+  return { status, mic, micName };
+}
+
+function VoiceSection({ prefs, setPrefs }: { prefs: Prefs; setPrefs: (p: PrefsPatch) => void }) {
+  const { status, mic, micName } = useVoiceStatus();
+  const [note, setNote] = useState('');
+  const toggle = async (on: boolean) => {
+    setNote('');
+    if (on) {
+      // must be the first await: the browser only asks during a click
+      const ok = await browser.permissions.request({ origins: ['*://*/*'] }).catch(() => false);
+      if (!ok) return setNote('Page Remix needs access to all sites to add the mic to their text boxes.');
+      await savePrefs({ voiceEverywhere: true });
+      await browser.runtime.sendMessage({ type: 'sync' }).catch(() => {});
+      await browser.runtime.sendMessage({ type: 'voice:inject' }).catch(() => {});
+    } else setPrefs({ voiceEverywhere: false });
+  };
+  const engine =
+    status.state === 'checking'
+      ? 'Checking the companion app…'
+      : status.state === 'missing'
+        ? 'Needs the Page Remix companion app (set it up from Ask AI).'
+        : status.state === 'old'
+          ? 'Update the companion app to use voice input.'
+          : status.available
+            ? `${status.model}, running on this computer.`
+            : status.reason === 'model'
+              ? `Speech model not found. Download ${status.model} in T3 Code's voice settings.`
+              : 'This companion has no speech engine. Install the latest companion again.';
+  const ready = status.state === 'ready' && status.available;
+  return (
+    <Section title="Voice input">
+      <label className="toggle">
+        <input type="checkbox" checked={prefs.voiceEverywhere} onChange={(e) => void toggle(e.target.checked)} />
+        <span>Mic button in text boxes on every site</span>
+      </label>
+      <p className="small muted set-hint">
+        Click the mic in any search box or text field, or press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> (hold to talk, or tap to start and
+        stop). <kbd>Esc</kbd> discards. Ask AI has the mic too. Your voice is turned into text on this computer and never saved.
+      </p>
+      {note && <p className="small set-hint">{note}</p>}
+      <p className="small set-hint">
+        <span className={`set-live${ready ? ' on' : ''}`}>{ready ? 'Ready.' : 'Not ready:'}</span> {engine}
+      </p>
+      {ready && (
+        <p className="small muted set-hint">
+          {status.state === 'ready' && status.cleanup
+            ? 'Filler words, false starts and self-corrections are removed by a small local model.'
+            : 'Filler words like "um" and "uh" are removed from a word list (the cleanup model from T3 Code\'s voice settings does more).'}
+        </p>
+      )}
+      {mic === 'granted' && micName && (
+        <p className="small muted set-hint">
+          Microphone: {micName} (your computer's default; change it in its sound settings).
+        </p>
+      )}
+      {mic !== 'granted' && (
+        <p className="small set-hint">
+          {mic === 'denied' ? 'The microphone is blocked for Page Remix.' : 'The browser will ask for the microphone once.'}{' '}
+          <button className="mini-btn" onClick={openMicSetup}>
+            Allow microphone
+          </button>
+        </p>
+      )}
+    </Section>
+  );
+}
+
 function SiteAccess({ installed }: { installed: Record<string, InstalledMod> }) {
   const [origins, setOrigins] = useState<string[] | null>(null);
   const load = useCallback(() => void browser.permissions.getAll().then((p) => setOrigins((p.origins ?? []).sort())), []);
@@ -627,6 +750,8 @@ export function SettingsPanel({
         </label>
         <p className="small muted set-hint">Chats are saved on this device only. Lowering this deletes the oldest ones.</p>
       </Section>
+
+      <VoiceSection prefs={prefs} setPrefs={setPrefs} />
 
       <CodeSection prefs={prefs} setPrefs={setPrefs} installed={installed} />
 

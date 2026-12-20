@@ -64,6 +64,8 @@ export interface Prefs {
   keepChats: number;
   /** run `script` patches of mods (off by default; the browser's "Allow User Scripts" switch must be on too) */
   allowScripts: boolean;
+  /** a mic button in text boxes on every site (needs access to all sites and the companion) */
+  voiceEverywhere: boolean;
 }
 
 export const KEEP_CHATS_OPTIONS = [10, 20, 50, 100];
@@ -75,6 +77,7 @@ export const DEFAULT_PREFS: Prefs = {
   learn: LEARN_LIMITS,
   keepChats: 20,
   allowScripts: false,
+  voiceEverywhere: false,
 };
 
 function clamp(n: unknown, [lo, hi]: [number, number], fallback: number) {
@@ -94,6 +97,7 @@ export function normalizePrefs(raw: Partial<Prefs> | undefined): Prefs {
     learn,
     keepChats: KEEP_CHATS_OPTIONS.includes(Number(r.keepChats)) ? Number(r.keepChats) : DEFAULT_PREFS.keepChats,
     allowScripts: r.allowScripts === true,
+    voiceEverywhere: r.voiceEverywhere === true,
   };
 }
 

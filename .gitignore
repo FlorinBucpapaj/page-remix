@@ -10,6 +10,7 @@ test-results/
 companion/host.cmd
 companion/MemoryMonitor.exe
 companion/host.sh
+companion/dev.pageremix.companion.json
 companion/dev.sitemods.companion.json
 .playwright-mcp/
 docs/growth-plan.html

@@ -67,7 +67,7 @@ async function checkWindows(context, page, monitor) {
   // A second connection acknowledges the probes without changing memory.
   // The host must reject all candidates even if there is only one close match.
   const rejected = await page.evaluate(() => new Promise(resolve => {
-    const port = chrome.runtime.connectNative('dev.sitemods.companion');
+    const port = chrome.runtime.connectNative('dev.pageremix.companion');
     const timeout = setTimeout(() => finish(false), 10000);
     let probes = 0;
     function finish(ok) {

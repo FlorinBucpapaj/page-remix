@@ -9,7 +9,7 @@ import { matchesOrigin } from '@/core/scope';
 import { browserFamily, uninstallUrl } from '@/core/site';
 import { addCapture, addSample, captureStats, notifyDataChanged, pruneCaptures, upsertItems } from '@/lib/db';
 import { rememberLoadedFingerprint } from '@/lib/build';
-import { runnableMods, syncRegistrations } from '@/lib/registrations';
+import { runnableMods, syncRegistrations, voiceEnabled } from '@/lib/registrations';
 import { saveSiteIcon } from '@/lib/siteIcons';
 import {
   getInstalled,
@@ -25,6 +25,7 @@ import {
   type LearnStop,
 } from '@/lib/storage';
 import { jsHeapBytes, meter } from '@/lib/usage';
+import { setupVoice } from '@/lib/voice/background';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PRUNE_ALARM = 'prune-captures';
@@ -33,6 +34,7 @@ const MAX_BODY = 2_000_000;
 type Sender = Browser.runtime.MessageSender;
 
 export default defineBackground(() => {
+  setupVoice();
   const init = async () => {
     await browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
     // Release builds only: after removal, the browser opens a short optional "why did you leave?" page.
@@ -233,11 +235,23 @@ export default defineBackground(() => {
         return patchesFor(sender);
       case 'patch:conflicts':
         return onPageConflicts(msg, sender);
+      case 'voice:enabled':
+        return voiceEnabled();
+      case 'voice:inject':
+        return injectVoice();
       case 'usage:bg':
         return { now: performance.now(), timeOrigin: performance.timeOrigin, busyMs: m.usage.busyMs, heap: jsHeapBytes() };
       default:
         return { error: 'unknown message' };
     }
+  }
+
+  /** Voice input was just turned on: add the mic to pages that are already open. */
+  async function injectVoice() {
+    if (!(await voiceEnabled())) return { ok: false };
+    const tabs = await browser.tabs.query({ url: ['http://*/*', 'https://*/*'] });
+    await Promise.all(tabs.map((t) => t.id === undefined ? null : browser.scripting.executeScript({ target: { tabId: t.id, allFrames: true }, files: ['/voice.js'] }).catch(() => null)));
+    return { ok: true };
   }
 
   async function onCapture(entry: any, sender: Sender) {

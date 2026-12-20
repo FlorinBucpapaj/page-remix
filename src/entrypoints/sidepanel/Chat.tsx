@@ -91,11 +91,12 @@ import { Annotator, Lightbox, type AnnotatorResult } from './ImageTools';
 import { InstallPreview } from './InstallPreview';
 import { Markdown } from './Markdown';
 import { useSlashMenu, type SlashCommand } from './SlashMenu';
+import { useDictation } from './Dictation';
+import { connectCompanion } from '@/lib/companion';
 import { DEFAULT_PREFS, ModelPicker, ModeMenu, resolvePick, type Agent, type AiPrefs, type Pick } from './ModelPicker';
 import { useEndpointChoice } from './panels';
 import { formatDuration, historyStep, hostOf, timeAgo, type HistoryNav } from './util';
 
-const HOST = 'dev.sitemods.companion';
 const MAX_ATTACHMENTS = 6;
 /** opens an image in the full-panel viewer (sent images, screenshots in steps) */
 const ViewImage = createContext<(src: string, alt?: string) => void>(() => {});
@@ -158,7 +159,7 @@ function useCompanion() {
     setState({ status: 'connecting', agents: [], version: 0 });
     let p: Browser.runtime.Port;
     try {
-      p = browser.runtime.connectNative(HOST);
+      p = connectCompanion();
     } catch (e) {
       setState({ status: 'missing', error: String(e), agents: [], version: 0 });
       return;
@@ -1139,6 +1140,7 @@ export function ChatPanel({
       </ViewImage.Provider>
 
       <Composer
+        chatId={chat?.id ?? null}
         input={input}
         setInput={setInput}
         attachments={attachments}
@@ -1348,6 +1350,7 @@ function RecentRow({ chat, open, onOpen, onDelete }: { chat: SavedChat; open: bo
 // ---------------------------------------------------------------- composer
 
 function Composer({
+  chatId,
   input,
   setInput,
   attachments,
@@ -1372,6 +1375,7 @@ function Composer({
   picker,
   onScrollEnd,
 }: {
+  chatId: string | null;
   input: string;
   setInput: (s: string) => void;
   attachments: Attachment[];
@@ -1409,6 +1413,7 @@ function Composer({
   const [drag, setDrag] = useState(false);
   const nav = useRef<HistoryNav>(null);
   const slash = useSlashMenu({ input, setInput, commands });
+  const dictation = useDictation({ input, setInput, area, chatId, onSend: () => submit() });
 
   useEffect(() => {
     const t = area.current;
@@ -1440,7 +1445,7 @@ function Composer({
   };
 
   const submit = (now = false) => {
-    if (!canSend) return;
+    if (!canSend || dictation.active) return;
     if (busy) (now && onSteer && !answering ? onSteer : onQueue)();
     else onSend();
   };
@@ -1473,6 +1478,8 @@ function Composer({
       )}
       {slash.menu}
       {banner}
+      {dictation.status}
+      {dictation.bar}
       {queue}
       {attachments.length > 0 && (
         <div className="attachments">
@@ -1517,6 +1524,7 @@ function Composer({
           }
         }}
         onKeyDown={(e) => {
+          if (dictation.onKeyDown(e)) return;
           if (slash.onKeyDown(e)) return;
           if (e.nativeEvent.isComposing) return;
           if (e.key === 'Enter' && !e.shiftKey) {
@@ -1538,9 +1546,10 @@ function Composer({
         {context}
         <span className="grow" />
         {picker}
+        {dictation.control}
         {busy ? (
           <>
-            {canSend && (
+            {canSend && !dictation.active && (
               <button
                 type="submit"
                 className="send-btn queue"
@@ -1559,7 +1568,7 @@ function Composer({
             </button>
           </>
         ) : (
-          <button type="submit" className="send-btn" aria-label="Send" title="Send (Enter)" disabled={!canSend}>
+          <button type="submit" className="send-btn" aria-label="Send" title="Send (Enter)" disabled={!canSend || dictation.active}>
             <IconArrowUp size={16} />
           </button>
         )}

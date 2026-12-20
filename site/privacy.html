@@ -67,20 +67,24 @@
   <p>Page Remix's use of data complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/policies">Chrome Web Store User Data Policy</a>, including its Limited Use requirements.</p>
 
   <h2>The Companion app</h2>
-  <p>The Companion is an optional Windows program that connects the extension to your AI program. It runs only on your computer and opens no network ports. Only the Page Remix extension can start it. It runs the AI program in an empty working folder (<code>%USERPROFILE%\.sitemods\agent</code>), where it briefly stores images you attach to a chat. On Windows it also measures the memory used by Page Remix's browser process, and that reading stays on your computer. It sends nothing anywhere by itself. You can remove it from Windows Settings → Apps → Page Remix Companion, which also deletes that folder.</p>
+  <p>The Companion is an optional Windows program that connects the extension to your AI program. It runs only on your computer and opens no network ports. Only the Page Remix extension can start it. It runs the AI program in an empty working folder (<code>%USERPROFILE%\.page-remix\agent</code>, or <code>%USERPROFILE%\.sitemods\agent</code> for older installs), where it briefly stores images you attach to a chat. On Windows it also measures the memory used by Page Remix's browser process, and that reading stays on your computer. It sends nothing anywhere by itself. You can remove it from Windows Settings → Apps → Page Remix Companion, which also deletes that folder.</p>
+
+  <h2>Voice input</h2>
+  <p>Voice input is optional and needs the Companion app. While you record (after you click the mic or press its shortcut), Page Remix sends the microphone audio to the Companion, which turns it into text with speech models on your computer. Page Remix does not save or upload the audio. Websites can read and process dictated text as it appears in their fields, just like typed text. Esc removes the preview when possible but cannot recall text a site has already received. In Ask AI, dictated text follows the same rules as typed chat messages when you send them. The microphone is used only while you record, and your browser shows its recording indicator then.</p>
 
   <h2>Why the extension asks for each permission</h2>
   <div class="scroll"><table>
     <thead><tr><th>Permission</th><th>What it is used for</th></tr></thead>
     <tbody>
-      <tr><td>Site access (asked per site)</td><td>Lets a mod you installed run on that site. Access to all sites is asked for only for mods meant for every site, or to take screenshots for Ask AI.</td></tr>
+      <tr><td>Site access (asked per site)</td><td>Lets a mod you installed run on that site. Access to all sites is asked for only for mods meant for every site, to take screenshots for Ask AI, or to add the voice input mic to text boxes on every site.</td></tr>
       <tr><td>storage, unlimitedStorage</td><td>Saves your mods, settings and collected data on your device.</td></tr>
       <tr><td>scripting, userScripts</td><td>Applies mods to pages. Mods that run code stay off until you turn them on in Settings and in your browser's "Allow user scripts" switch, and you approve each one's code.</td></tr>
       <tr><td>sidePanel, tabs, activeTab</td><td>Shows the side panel and knows which site it is next to.</td></tr>
       <tr><td>alarms, notifications</td><td>Stops recordings at their limits, deletes old recordings, and tells you when a recording stopped.</td></tr>
       <tr><td>nativeMessaging</td><td>Talks to the optional Companion app.</td></tr>
+      <tr><td>offscreen, microphone</td><td>Records your voice for voice input, only while you record. The browser asks for the microphone once.</td></tr>
       <tr><td>favicon</td><td>Shows site icons next to your saved chats, from the browser's own cache.</td></tr>
-      <tr><td>processes (optional)</td><td>Shows Page Remix's own CPU and memory use in Settings, where the browser supports it.</td></tr>
+      <tr><td>processes (optional, builds for Chrome Dev only)</td><td>Shows Page Remix's own CPU and memory use in Settings, where the browser supports it. Regular builds don't ask for it.</td></tr>
     </tbody>
   </table></div>
 
