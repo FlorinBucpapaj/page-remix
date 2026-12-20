@@ -193,10 +193,12 @@ mods use different selectors. Two added buttons can also be kept side by side.
 ### Finding mods
 
 The gallery has keyword search (BM25 over names, descriptions, tags, sites and
-report titles; offline) with a "this site only" filter. Ask AI is told which
-mods already exist, so it points you to them instead of rebuilding them. The
-registry validator flags mods that look alike, so reviewers can catch
-duplicates. Embeddings could be added later for queries that use different
+report titles; offline) with a "this site only" filter. Below the built-in mods,
+its **Community library** section lists mods from the public
+[mod library](https://github.com/FlorinBucpapaj/page-remix-mods) with the same
+search. Ask AI is told which mods already exist, so it points you to them
+instead of rebuilding them. The library's CI flags mods that look alike, so
+reviewers can catch duplicates. Embeddings could be added later for queries that use different
 words; at a few thousand mods, keyword search plus tags covers most of it.
 
 ### Privacy and safety model
@@ -215,12 +217,21 @@ words; at a few thousand mods, keyword search plus tags covers most of it.
   again. Only the exact code you approved is registered (by hash), through
   `chrome.userScripts` on the mod's own sites, in a separate world per mod;
   the extension never evals anything. Such mods carry a "Runs code" badge, and
-  the registry never merges them without a person reading the code.
+  the library never merges them without a person reading the code. The
+  Gallery never downloads them: it links to their code on GitHub, and you
+  import the file yourself if you trust it.
 - **Page changes are limited** to hover previews, added buttons (which press an
   existing control or open a page of the site) and hiding elements. Embedded
   content may only come from origins the mod lists in `embeds`, shown before
   install.
 - **Data stays on the device** (IndexedDB). Sharing a mod never includes data.
+- **The community library is read-only.** The Gallery downloads the library's
+  `index.json` (cached for a day, **Refresh** to reload) and, when you pick a
+  mod, its file: plain GET requests to `florinbucpapaj.github.io` without
+  cookies or a referrer, allowed by GitHub Pages' CORS headers, so no extra
+  permission is needed. Nothing is sent. A file is installed only if it matches
+  the fingerprint in the index, passes the validator and contains no code, and
+  you still see the usual install preview.
 - **Learn is opt-in per site**, shows a `REC` badge, never stores cookies or
   secret header values, and deletes recordings after 7 days. It **stops by
   itself** after 30 minutes, 2,000 responses or 50 MB, with a notification and
@@ -245,8 +256,19 @@ Without the companion: click **Export for AI**, run
 
 **Share** in a report gives you a share code (`sitemod1.…`) or a file. Others
 paste or open it in **Import**, and see what it can access and its fingerprint
-before installing. To publish for everyone, see
-[registry/README.md](registry/README.md).
+before installing.
+
+To publish for everyone, press **Submit to the library**. It opens GitHub's
+"new file" page in the public
+[mod library](https://github.com/FlorinBucpapaj/page-remix-mods) with the mod
+filled in (very long mods are downloaded and GitHub's upload page opens
+instead; mods the library already has open their file for editing, with your
+version on the clipboard). You then propose the change as a pull request. The
+file holds only the mod's definition, the same as **Download file**. The
+library's [README](https://github.com/FlorinBucpapaj/page-remix-mods#readme)
+explains review, CI and the official starter pack, which is kept in sync with
+`mods/` here (the Gallery prefers the library's copy of a built-in mod only
+when its version is newer).
 
 ## Tests
 
@@ -270,14 +292,15 @@ automatic stop can be tested. Screenshots go to `test-results/e2e/`.
   embedded in the browser).
 - Replay sources for sites whose APIs need per-request tokens.
 - Importing Twitch's data export (`minute_watched.csv`) to backfill history.
-- Public registry and gallery. Firefox and Edge store builds.
+- Firefox and Edge store builds.
 
 ## Privacy
 
 Page Remix has no accounts, no analytics and no server of its own. Mods and
 their data stay in your browser. Data leaves it only when a mod reads a site you
 allowed, when you use Ask AI (your messages go to Claude Code or Codex under
-your own account), or when you share a mod. Release builds open an optional
+your own account), or when you share a mod. The Gallery downloads the public
+mod list from GitHub Pages, which sees your IP address like any website. Release builds open an optional
 uninstall survey (version and browser family only). Full text:
 [privacy policy](https://florinbucpapaj.github.io/page-remix/privacy.html)
 (source: `site/privacy.html`).

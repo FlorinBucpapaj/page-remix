@@ -5,11 +5,13 @@ import type { Mod } from '@/core/schema';
 import { GLOBAL_ORIGIN, GLOBAL_PATTERN, isGlobal, matchesOrigin } from '@/core/scope';
 import { codeSignature, runsCode } from '@/core/scripts';
 import { modSearchDoc, searchMods } from '@/core/search';
+import { communityListing, LIBRARY_REPO_URL, libraryPageUrl, librarySearchDoc, verifyLibraryMod, type LibraryEntry } from '@/core/library';
 import { decodeShareCode, encodeShareCode, SHARE_PREFIX } from '@/core/share';
 import { accessOrigins, parseMod, siteOrigins } from '@/core/validate';
 import { captureStats, capturesFor, clearCaptures } from '@/lib/db';
 import { readIcon } from '@/lib/siteIcons';
-import { starterMods, starterUpdateFor } from '@/lib/starters';
+import { compareVersions, starterMods, starterUpdateFor } from '@/lib/starters';
+import { fetchLibraryMod, loadLibrary, type LibraryState } from '@/lib/library';
 import {
   dismissLearnStop,
   saveInstalled,
@@ -30,7 +32,7 @@ import {
 import { InstallPreview } from './InstallPreview';
 import { RequestRefresh } from './RefreshCard';
 import { RunsCodeBadge } from './Scripts';
-import { downloadJson, hostOf } from './util';
+import { downloadJson, hostOf, timeAgo } from './util';
 
 const modsForOrigin = (mods: Mod[], origin: string | null) =>
   origin ? mods.filter((m) => matchesOrigin(m, origin)) : [];
@@ -223,7 +225,7 @@ export function SitePanel({
   // add-ons are listed under the mod they extend
   const addonsOf = (id: string) => all.filter((a) => a.mod.extends === id);
   // Only AI creations and bundled gallery installs have known provenance.
-  const rank = { ai: 0, import: 1, file: 1, starter: 2 };
+  const rank: Record<InstalledMod['from'], number> = { ai: 0, import: 1, file: 1, community: 1, starter: 2 };
   const top = all.filter(im => !im.mod.extends || !installed[im.mod.extends])
     .sort((a, b) => rank[a.from] - rank[b.from]);
   const globalMods = top.filter(im => isGlobal(im.mod));
@@ -321,6 +323,40 @@ export function SitePanel({
 
 // ---------------------------------------------------------------- Gallery
 
+/** The public mod library (a GitHub repository): cached index, manual refresh. */
+function useLibrary() {
+  const [state, setState] = useState<LibraryState | null>(null);
+  const [loading, setLoading] = useState(false);
+  async function load(force: boolean) {
+    setLoading(true);
+    try {
+      setState(await loadLibrary({ force }));
+    } finally {
+      setLoading(false);
+    }
+  }
+  useEffect(() => { void load(false); }, []);
+  return { state, loading, refresh: () => void load(true) };
+}
+
+function LibraryCard({ entry, badge, busy, onOpen }: { entry: LibraryEntry; badge?: string; busy?: boolean; onOpen: () => void }) {
+  return (
+    <button className="mod-card" onClick={onOpen} disabled={busy} aria-busy={busy || undefined}>
+      <span className="mod-name">
+        <ModIcon />
+        <span className="mod-title" title={entry.name}>{entry.name}</span>
+      </span>
+      <span className="mod-desc">{entry.description}</span>
+      <span className="mod-meta">
+        {entry.sites.map(hostOf).join(', ')}
+        {entry.author ? ` · by ${entry.author}` : ''}
+        {badge ? ` · ${badge}` : ''}
+        {busy ? ' · checking…' : ''}
+      </span>
+    </button>
+  );
+}
+
 export function GalleryPanel({
   active,
   installed,
@@ -330,26 +366,55 @@ export function GalleryPanel({
   installed: Record<string, InstalledMod>;
   onOpen: (id: string) => void;
 }) {
-  const [preview, setPreview] = useState<Mod | null>(null);
+  const [preview, setPreview] = useState<{ mod: Mod; from: InstalledMod['from']; warnings?: string[] } | null>(null);
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<'All' | 'This site' | 'Global'>('All');
+  const library = useLibrary();
+  const [opening, setOpening] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<{ id: string; message: string } | null>(null);
   useEffect(() => { if (!active?.origin && scope === 'This site') setScope('All'); }, [active?.origin, scope]);
-  const docs = useMemo(() => starterMods.map(m => ({ ...modSearchDoc(m), mod: m }))
-    .sort((a, b) => Number(!!a.mod.extends) - Number(!!b.mod.extends)), []);
-  const hits = searchMods(scope === 'Global' ? docs.filter(d => isGlobal(d.mod)) : docs, query, {
-    origin: scope === 'This site' ? active?.origin : null,
-  });
+  const community = useMemo(
+    () => communityListing(library.state?.entries ?? [], starterMods, compareVersions),
+    [library.state],
+  );
+  const docs = useMemo(() => starterMods.filter(m => !community.replaces.has(m.id)).map(m => ({ ...modSearchDoc(m), mod: m }))
+    .sort((a, b) => Number(!!a.mod.extends) - Number(!!b.mod.extends)), [community]);
+  const libraryDocs = useMemo(() => community.installable.map(librarySearchDoc)
+    .sort((a, b) => Number(!!a.entry.extends) - Number(!!b.entry.extends)), [community]);
+  const inScope = <T extends { sites: string[] }>(list: T[]) => scope === 'Global' ? list.filter(d => d.sites.includes(GLOBAL_ORIGIN)) : list;
+  const searchOpts = { origin: scope === 'This site' ? active?.origin : null };
+  const hits = searchMods(inScope(docs), query, searchOpts);
+  const libraryHits = searchMods(inScope(libraryDocs), query, searchOpts);
+  const codeHits = searchMods(inScope(community.runsCode.map(librarySearchDoc)), query, searchOpts);
+  const nameOf = (id: string) => starterMods.find((b) => b.id === id)?.name ?? library.state?.entries.find((e) => e.id === id)?.name ?? id;
+
+  async function openLibraryMod(entry: LibraryEntry) {
+    setOpenError(null);
+    setOpening(entry.id);
+    try {
+      const r = await verifyLibraryMod(entry, await fetchLibraryMod(entry));
+      if (!r.ok) return setOpenError({ id: entry.id, message: r.error });
+      setPreview({ mod: r.mod, from: 'community', warnings: r.warnings });
+    } catch (e) {
+      setOpenError({ id: entry.id, message: `Couldn't download it from GitHub: ${(e as Error).message}` });
+    } finally {
+      setOpening(null);
+    }
+  }
+
   if (preview) {
     return (
       <InstallPreview
-        mod={preview}
-        from="starter"
-        existing={installed[preview.id]}
+        mod={preview.mod}
+        from={preview.from}
+        warnings={preview.warnings}
+        existing={installed[preview.mod.id]}
         onCancel={() => setPreview(null)}
         onDone={(id) => (setPreview(null), onOpen(id))}
       />
     );
   }
+  const st = library.state;
   return (
     <div className="stack">
       <input
@@ -366,7 +431,7 @@ export function GalleryPanel({
             onClick={() => setScope(value)}>{value}</button>
         ))}
       </div>
-      {hits.length === 0 && (
+      {hits.length === 0 && libraryHits.length === 0 && (
         <p className="muted small">
           Nothing matches yet. You can build it: describe it in <strong>Ask AI</strong>.
         </p>
@@ -374,7 +439,7 @@ export function GalleryPanel({
       {hits.map(({ doc: { mod: m } }) => {
         const im = installed[m.id];
         const badge = [
-          m.extends && `add-on for ${starterMods.find((b) => b.id === m.extends)?.name ?? m.extends}`,
+          m.extends && `add-on for ${nameOf(m.extends)}`,
           !im ? undefined : starterUpdateFor(im.mod) ? 'update available' : 'installed',
         ]
           .filter(Boolean)
@@ -384,18 +449,79 @@ export function GalleryPanel({
             key={m.id}
             mod={m}
             badge={badge || undefined}
-            onOpen={() => (im && !badge.includes('update') ? onOpen(m.id) : setPreview(m))}
+            onOpen={() => (im && !badge.includes('update') ? onOpen(m.id) : setPreview({ mod: m, from: 'starter' }))}
           />
         );
       })}
-      <div className="card small">
-        <strong>Community mods</strong>
-        <p>
-          Shared mods live in an open registry (a Git repository). Anyone can submit one with a pull request, and every mod is
-          checked by the same validator the extension uses. Until the registry is public, share mods with share codes or files
-          from the Import tab.
-        </p>
-      </div>
+      <details className="mod-group community" open>
+        <summary><IconStore />Community library <span>{community.installable.length}</span><IconChevronDown /></summary>
+        <div className="stack">
+          <p className="muted small library-status">
+            {library.loading ? 'Loading the library from GitHub…'
+              : st?.fetchedAt ? `Updated ${timeAgo(st.fetchedAt)}.` : 'Not loaded yet.'}{' '}
+            <button className="link" onClick={library.refresh} disabled={library.loading}>Refresh</button>
+          </p>
+          {st?.error && (
+            <p className="error small">Couldn't load the library: {st.error}.{st.fetchedAt ? ' Showing the copy from before.' : ''}</p>
+          )}
+          {libraryHits.map(({ doc: { entry: e } }) => {
+            const im = installed[e.id];
+            const badge = [
+              e.extends && `add-on for ${nameOf(e.extends)}`,
+              community.replaces.has(e.id) && 'newer than the built-in version',
+              !im ? undefined : compareVersions(e.version, im.mod.version) > 0 ? 'update available' : 'installed',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <div key={e.id}>
+                <LibraryCard
+                  entry={e}
+                  badge={badge || undefined}
+                  busy={opening === e.id}
+                  onOpen={() => (im && compareVersions(e.version, im.mod.version) <= 0 ? onOpen(e.id) : void openLibraryMod(e))}
+                />
+                {openError?.id === e.id && <p className="error small">{openError.message}</p>}
+              </div>
+            );
+          })}
+          {st && !library.loading && libraryDocs.length === 0 && !st.error && (
+            <p className="muted small">
+              {community.bundled ? `All ${community.bundled} mods in the library are already built in above. ` : ''}
+              No community mods yet: be the first with <strong>Share → Submit to the library</strong> in a report.
+            </p>
+          )}
+          {codeHits.length > 0 && (
+            <div className="card small">
+              <strong>Mods that run code</strong>
+              <p>
+                These aren't installed from the gallery, because extensions may not download code to run. Read the code on GitHub;
+                if you trust it, download the file and open it in <strong>Import</strong>.
+              </p>
+              <ul className="plain">
+                {codeHits.map(({ doc: { entry: e } }) => (
+                  <li key={e.id}>
+                    <a href={libraryPageUrl(e)} target="_blank" rel="noreferrer">{e.name}</a>{' '}
+                    <span className="muted">({e.sites.map(hostOf).join(', ')})</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="card small">
+            <strong>About the library</strong>
+            <p>
+              Community mods live in a public GitHub repository. Anyone can suggest changes or submit a mod with a pull request; each
+              one is checked by the same validator the extension uses and reviewed by a person. Before installing, the extension
+              checks the file against the library's fingerprint and shows you what the mod can access.
+            </p>
+            <p className="muted">
+              Loading the library downloads its list from GitHub (github.io), which sees your IP address like any website. Nothing
+              about you is sent. <a href={LIBRARY_REPO_URL} target="_blank" rel="noreferrer">Open the library on GitHub</a>
+            </p>
+          </div>
+        </div>
+      </details>
     </div>
   );
 }
