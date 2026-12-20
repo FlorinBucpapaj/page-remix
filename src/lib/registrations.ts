@@ -6,6 +6,8 @@
  *  - patcher on sites with an enabled mod that changes the page
  *  - user scripts (chrome.userScripts) for approved `script` patches, only
  *    while the user allows mods that run code
+ *  - voice input (mic button in text boxes) on all sites, only while it's on
+ *    in Settings and all-sites access is granted
  * Nothing is injected anywhere else, and nothing without site access granted.
  */
 import { browser, type Browser } from 'wxt/browser';
@@ -24,6 +26,10 @@ export function syncRegistrations(): Promise<void> {
 
 async function hasAccess(origin: string) {
   return browser.permissions.contains({ origins: [`${origin}/*`] });
+}
+
+export async function voiceEnabled() {
+  return (await getPrefs()).voiceEverywhere && (await hasAccess(GLOBAL_ORIGIN));
 }
 
 // Recheck the broad grant when serving existing tabs too. A site-specific
@@ -92,6 +98,14 @@ async function doSync() {
       persistAcrossSessions: true,
     });
   }
+  if (await voiceEnabled()) want.push({
+    id: PREFIX + 'voice',
+    js: ['voice.js'],
+    matches: [GLOBAL_PATTERN],
+    allFrames: true,
+    runAt: 'document_idle',
+    persistAcrossSessions: true,
+  });
   if (frames.length) want.push({
     id: PREFIX + 'patcher-frame',
     js: ['patcher.js'],

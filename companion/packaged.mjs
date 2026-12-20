@@ -8,6 +8,7 @@
  *   PageRemixCompanion.exe --extension-id <id>   also allow another Page Remix build
  *   PageRemixCompanion.exe chrome-extension://…/   started by the browser: the host
  *   PageRemixCompanion.exe --mcp              started by the agent CLI: browser tools
+ *   PageRemixCompanion.exe --speech-worker    started by the host: runs the local speech model
  *
  * Installs for the current user only: no admin rights, nothing outside the
  * user's own folders and HKCU.
@@ -20,6 +21,7 @@ import readline from 'node:readline';
 import { getAsset } from 'node:sea';
 import { detect, startHost } from './host.mjs';
 import { startMcp } from './mcp.mjs';
+import { startSpeechWorker } from './speech-worker.mjs';
 import { EXTENSION_IDS, checkId, register, unregister } from './register.mjs';
 
 /* global __COMPANION_VERSION__ */
@@ -34,7 +36,9 @@ const INSTALL_DIR = isWin
     : path.join(os.homedir(), '.local', 'share', 'page-remix', 'companion');
 const INSTALLED_EXE = path.join(INSTALL_DIR, isWin ? 'PageRemixCompanion.exe' : 'PageRemixCompanion');
 const UNINSTALL_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PageRemixCompanion';
-const AGENT_DIR = path.join(os.homedir(), '.sitemods', 'agent');
+const AGENT_DIRS = [path.join(os.homedir(), '.page-remix', 'agent'), path.join(os.homedir(), '.sitemods', 'agent')];
+/** Voice input's engines (transcribe-cpp, onnxruntime), unpacked from the exe on install. */
+const SPEECH_DIR = path.join(INSTALL_DIR, 'speech');
 /** Where builds before the Page Remix name installed themselves (removed on install). */
 const OLD_DIR = isWin ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'SiteMods') : null;
 const OLD_UNINSTALL_KEY = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\SiteModsCompanion';
@@ -61,8 +65,9 @@ async function install() {
   console.log(`Page Remix Companion ${VERSION}
 
 It connects the Page Remix side panel to the AI you're logged in to on this
-computer (Claude Code or Codex). It sends nothing anywhere by itself: your
-messages go to that AI only when you use Ask AI.
+computer (Claude Code or Codex), and turns your voice into text for voice
+input, on this computer. It sends nothing anywhere by itself: your messages go
+to that AI only when you use Ask AI, and your voice never leaves the computer.
 Privacy policy: ${PRIVACY_URL}
 `);
 
@@ -71,6 +76,7 @@ Privacy policy: ${PRIVACY_URL}
     try {
       fs.copyFileSync(process.execPath, INSTALLED_EXE);
       if (isWin) fs.writeFileSync(path.join(INSTALL_DIR, 'MemoryMonitor.exe'), Buffer.from(getAsset('MemoryMonitor.exe')));
+      unpackSpeech();
     } catch (e) {
       if (e.code === 'EBUSY' || e.code === 'EPERM' || e.code === 'ETXTBSY') {
         console.log('The companion is in use. Close the Page Remix side panel (or the browser) and run this again.');
@@ -124,10 +130,26 @@ Ask AI needs one of these, logged in with your own account:
   console.log('\nThen open the Page Remix side panel → Ask AI and press Check again.');
 }
 
+/** Writes the speech engines carried in the exe to SPEECH_DIR (replacing an older copy). */
+function unpackSpeech() {
+  let files;
+  try {
+    files = JSON.parse(getAsset('speech-files.json', 'utf8'));
+  } catch {
+    return; // a build without voice input
+  }
+  fs.rmSync(SPEECH_DIR, { recursive: true, force: true });
+  for (const rel of files) {
+    const to = path.join(SPEECH_DIR, rel);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, Buffer.from(getAsset(`speech/${rel}`)));
+  }
+}
+
 async function uninstall() {
   unregister({ manifestDir: INSTALL_DIR });
   if (isWin) try { reg('delete', UNINSTALL_KEY, '/f'); } catch {}
-  fs.rmSync(AGENT_DIR, { recursive: true, force: true });
+  for (const d of AGENT_DIRS) fs.rmSync(d, { recursive: true, force: true });
   const runningInstalled = samePath(process.execPath, INSTALLED_EXE);
   const removeParentIfEmpty = () => {
     try { fs.rmdirSync(path.dirname(INSTALL_DIR)); } catch {}
@@ -159,6 +181,8 @@ if (args.some((a) => a.startsWith('chrome-extension://'))) {
   startHost({ command: process.execPath, args: ['--mcp'] });
 } else if (args.includes('--mcp')) {
   startMcp();
+} else if (args.includes('--speech-worker')) {
+  startSpeechWorker();
 } else {
   (args.includes('--uninstall') ? uninstall() : install().then(pause)).catch(async (e) => {
     console.error(`\nSomething went wrong: ${e?.message ?? e}`);

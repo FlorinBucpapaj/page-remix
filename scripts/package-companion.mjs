@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { inject } from 'postject';
 import { buildMemory } from './build-memory.mjs';
+import { speechRuntimeFiles } from './speech-runtime.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.join(root, 'dist', 'companion');
@@ -32,7 +33,7 @@ await build({
   target: 'node22',
   outfile: bundle,
   // host.mjs / mcp.mjs start themselves only when run directly
-  banner: { js: 'globalThis.__sitemodsPackaged = true;' },
+  banner: { js: 'globalThis.__pageRemixPackaged = true;' },
   define: { __COMPANION_VERSION__: JSON.stringify(version) },
   // import.meta.url is only read on the run-directly path, which the banner turns off
   logOverride: { 'empty-import-meta': 'silent' },
@@ -40,7 +41,13 @@ await build({
 
 // 2. The blob Node embeds.
 const seaConfig = path.join(out, 'sea-config.json');
-const assets = isWin ? { 'MemoryMonitor.exe': buildMemory(out) } : undefined;
+const assets = isWin ? { 'MemoryMonitor.exe': buildMemory(out) } : {};
+// Voice input's engines for this platform, unpacked next to the installed exe (see packaged.mjs).
+const speech = speechRuntimeFiles();
+const speechList = path.join(out, 'speech-files.json');
+fs.writeFileSync(speechList, JSON.stringify(speech.map((f) => f.to)));
+assets['speech-files.json'] = speechList;
+for (const f of speech) assets[`speech/${f.to}`] = f.from;
 fs.writeFileSync(seaConfig, JSON.stringify({ main: bundle, output: blob, assets, disableExperimentalSEAWarning: true }));
 const { execFileSync } = await import('node:child_process');
 execFileSync(process.execPath, ['--experimental-sea-config', seaConfig], { stdio: 'inherit' });
@@ -75,7 +82,8 @@ await inject(exe, 'NODE_SEA_BLOB', fs.readFileSync(blob), {
 });
 if (!isWin) fs.chmodSync(exe, 0o755);
 for (const f of [bundle, blob, seaConfig]) fs.rmSync(f);
-if (assets) fs.rmSync(assets['MemoryMonitor.exe']);
+if (assets['MemoryMonitor.exe']) fs.rmSync(assets['MemoryMonitor.exe']);
+fs.rmSync(speechList);
 
 /** signtool.exe from PATH or the newest Windows SDK, or null. */
 function findSigntool() {

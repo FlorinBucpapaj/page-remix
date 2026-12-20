@@ -39,9 +39,13 @@ export default defineConfig({
       // mods that run code (off until the user allows it in Settings and in the
       // browser's "Allow user scripts" switch); registered, never eval'd
       'userScripts',
+      // voice input: records the microphone in an offscreen page while you dictate
+      'offscreen',
     ],
-    // Optional Task Manager readings on Chrome channels that expose the API.
-    optional_permissions: ['processes'],
+    // Optional Task Manager readings. Only Chrome Dev/Canary offer the processes API, and
+    // stable Chrome and Edge log a warning for it on every load, so only builds made with
+    // PAGE_REMIX_PROCESSES=1 ask for it. Without it, Settings uses its estimates.
+    ...(process.env.PAGE_REMIX_PROCESSES ? { optional_permissions: ['processes'] } : {}),
     // No site access at install time. Global mods request HTTP and HTTPS on review.
     // <all_urls> only because Chrome requires it (or activeTab) for screenshots; asked for when you first attach one.
     optional_host_permissions: ['*://*/*', '<all_urls>'],

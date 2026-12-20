@@ -3,6 +3,7 @@
  * for what can and can't be measured, and how.
  */
 import { GLOBAL_PATTERN, GLOBAL_ORIGIN } from '@/core/scope';
+import { connectCompanion } from '@/lib/companion';
 import { useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { observePanel } from './panelTiming';
@@ -106,7 +107,7 @@ export function useLiveUsage(expanded: boolean, meters: Prefs['meters']): LiveUs
     if (!needsWindows || !navigator.userAgent.includes('Windows NT')) return;
     // Give an available Chrome feed time to deliver its first event.
     return watchWindowsMemory(() => {
-      const port = browser.runtime.connectNative('dev.sitemods.companion');
+      const port = connectCompanion();
       port.onDisconnect.addListener(() => { void browser.runtime.lastError; });
       return port;
     }, setWindowsBytes, processAPI()?.onUpdatedWithMemory ? 3500 : 0);

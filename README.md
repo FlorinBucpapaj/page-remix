@@ -17,7 +17,7 @@ app.
 ```bash
 npm install
 npm run build
-npm run companion:install   # optional, for Ask AI and Windows memory readings
+npm run companion:install   # optional, for Ask AI, voice input and Windows memory readings
 ```
 
 Then in Chrome or Edge: open `chrome://extensions`, turn on **Developer mode**,
@@ -37,7 +37,8 @@ npm run companion:package   # dist/companion/PageRemixCompanion.exe
 ```
 
 They unzip the extension and load it as above. For the optional companion they double-click
-`PageRemixCompanion.exe`. It has Node built in, installs for their user only (no
+`PageRemixCompanion.exe`. It has Node built in (and the voice input engines, which
+make it about 170 MB), installs for their user only (no
 admin rights) to `%LOCALAPPDATA%\PageRemix\Companion` (and removes an older
 `%LOCALAPPDATA%\SiteMods` install), registers itself with
 Chrome, Edge and Brave, and checks for a logged-in Codex or Claude Code. They
@@ -142,7 +143,27 @@ only* mode and never ask for approval):
   counts the elements each page change would touch. Nothing is installed or
   saved. The agent is told to test every mod before proposing it.
 
-It uses the agent CLI you're already logged in to on this computer: `codex`
+### Voice input
+
+A mic button in Ask AI, and (Settings → Voice input) in text boxes on every
+site. Click it or press Ctrl+Shift+D (hold to talk, or tap to start and stop);
+Esc discards. It works like T3 Code's voice input and uses the same local
+models, from `~/.t3/userdata/speech` (or `~/.page-remix/speech`): Parakeet
+0.6B (English) with Silero VAD for speech, streamed so words appear as you
+talk, and T3's small cleanup tagger, which removes filler words, false starts
+and self-corrections (`companion/cleanup.mjs`). Without the cleanup model, a
+word list removes "um" and "uh". An offscreen page records the microphone, so
+the browser asks for it once for the extension, not per site. The companion
+runs the models in a separate process (`companion/speech-worker.mjs`) with
+`transcribe-cpp` and `onnxruntime-node`; the packaged exe carries them and
+unpacks them next to itself on install. Audio is never saved.
+
+Sites can read live text as you dictate, just as they can read typed text.
+Esc cannot recall text a site has already received.
+
+### Ask AI and the companion
+
+Ask AI uses the agent CLI you're already logged in to on this computer: `codex`
 (your ChatGPT plan) or `claude` (Claude Code). The companion
 (`companion/host.mjs`) is a native messaging host: no server and no ports, and
 only this extension can start it. It runs the agent in an empty folder: Claude

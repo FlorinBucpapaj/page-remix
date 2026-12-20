@@ -2438,3 +2438,96 @@ select {
 .library-status { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
 ul.plain { list-style: none; padding: 0; margin: 6px 0 0; }
 ul.plain li + li { margin-top: 4px; }
+
+/* voice input (Dictation.tsx): the mic becomes a pill with a live waveform */
+/* the recording row above the text box: [stop] [waveform] [send] */
+.dictation-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 3px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--track);
+  color: var(--fg);
+  animation: dictation-in 0.26s ease-out;
+}
+@keyframes dictation-in {
+  from { opacity: 0; transform: scale(0.94); }
+}
+.dictation-wave {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  color: var(--fg);
+}
+.dictation-send {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.dictation-send:disabled {
+  opacity: 0.55;
+}
+.dictation-stop {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fg);
+  color: var(--bg);
+}
+.dictation-spin {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+}
+.dictation-spin::after {
+  content: '';
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--fg) 25%, transparent);
+  border-top-color: var(--fg);
+  animation: dictation-spin 0.7s linear infinite;
+}
+@keyframes dictation-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dictation-bar, .dictation-spin::after { animation: none; }
+}
+.dictation-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.dictation-status > span {
+  flex: 1;
+  min-width: 0;
+}
+.dictation-status.error > span {
+  color: var(--danger);
+}
+.dictation-bar .dictation-stop,
+.dictation-bar .dictation-spin {
+  flex: none;
+}

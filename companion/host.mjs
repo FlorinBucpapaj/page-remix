@@ -22,6 +22,7 @@
  *   -> {type:'memoryStart'} (dedicated port, Windows only)
  *        <- {type:'memoryProbe', bytes} or {type:'memory', bytes}
  *   -> {type:'memoryNext'} after each resize or when the next reading is due
+ *   -> {type:'speechStart' | 'speechAudio' | 'speechStop' | 'speechCancel', id, ...}: voice input, see speech.mjs
  */
 import { spawn, execFile } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -31,9 +32,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startMemory } from './memory.mjs';
+import { handleSpeech, speechInfo, stopWorker } from './speech.mjs';
 
-const VERSION = 2;
-const WORKDIR = path.join(os.homedir(), '.sitemods', 'agent');
+const VERSION = 3;
+// The agent's (empty) working folder. Builds from before the Page Remix name used
+// ~/.sitemods/agent; keep using it where it exists, because Claude Code finds
+// earlier chats by their folder, so Ask AI can still continue them.
+const OLD_WORKDIR = path.join(os.homedir(), '.sitemods', 'agent');
+const WORKDIR = fs.existsSync(OLD_WORKDIR) ? OLD_WORKDIR : path.join(os.homedir(), '.page-remix', 'agent');
 const TIMEOUT_MS = 20 * 60_000;
 /** How the agent CLI starts the browser-tools MCP server: node + mcp.mjs, or the packaged exe with --mcp. */
 let MCP = { command: process.execPath, args: [] };
@@ -72,6 +78,7 @@ export function startHost(mcp) {
   // 'close' or an error depending on how the browser closed it.
   const quit = () => {
     memory?.stop();
+    stopWorker();
     for (const c of running.values()) kill(c);
     process.exit(0);
   };
@@ -172,7 +179,7 @@ let callSeq = 0;
  */
 async function openBridge(chatId, tools) {
   const token = crypto.randomBytes(24).toString('hex');
-  const name = `sitemods-${crypto.randomBytes(8).toString('hex')}`;
+  const name = `page-remix-${crypto.randomBytes(8).toString('hex')}`;
   const pipe = isWin ? `\\\\.\\pipe\\${name}` : path.join(os.tmpdir(), `${name}.sock`);
   const sockets = new Set();
   const server = net.createServer((sock) => {
@@ -252,7 +259,7 @@ function argsFor(agent, { sessionId, model, effort, fast }, extra) {
         ? [
             '-c', `mcp_servers.browser.command=${tomlStr(MCP.command)}`,
             '-c', `mcp_servers.browser.args=[${MCP.args.map(tomlStr).join(',')}]`,
-            '-c', `mcp_servers.browser.env_vars=['SITEMODS_PIPE','SITEMODS_TOKEN']`,
+            '-c', `mcp_servers.browser.env_vars=['PAGE_REMIX_PIPE','PAGE_REMIX_TOKEN']`,
             '-c', 'mcp_servers.browser.startup_timeout_sec=30',
             '-c', 'mcp_servers.browser.tool_timeout_sec=900',
             '-c', `mcp_servers.browser.default_tools_approval_mode='approve'`,
@@ -350,7 +357,7 @@ async function chat(msg) {
   }
   if (agent === 'claude' && bridge) {
     extra.mcpConfig = path.join(WORKDIR, `mcp-${id.slice(0, 8)}.json`);
-    const config = { mcpServers: { browser: { type: 'stdio', command: MCP.command, args: MCP.args, env: { SITEMODS_PIPE: bridge.pipe, SITEMODS_TOKEN: bridge.token } } } };
+    const config = { mcpServers: { browser: { type: 'stdio', command: MCP.command, args: MCP.args, env: { PAGE_REMIX_PIPE: bridge.pipe, PAGE_REMIX_TOKEN: bridge.token } } } };
     fs.writeFileSync(extra.mcpConfig, JSON.stringify(config));
     temp.push(extra.mcpConfig);
   }
@@ -366,7 +373,7 @@ async function chat(msg) {
     cleanup();
     throw e;
   }
-  const env = { ...process.env, ...(bridge ? { SITEMODS_PIPE: bridge.pipe, SITEMODS_TOKEN: bridge.token, MCP_TOOL_TIMEOUT: '900000' } : {}) };
+  const env = { ...process.env, ...(bridge ? { PAGE_REMIX_PIPE: bridge.pipe, PAGE_REMIX_TOKEN: bridge.token, MCP_TOOL_TIMEOUT: '900000' } : {}) };
   // shell on Windows so npm's .cmd shims are found; arguments are fixed, validated or quoted above
   const child = spawn(a.cmd, args, { cwd: WORKDIR, shell: isWin, windowsHide: true, env, stdio: ['pipe', 'pipe', 'pipe'] });
   running.set(id, child);
@@ -418,7 +425,12 @@ async function handle(msg) {
     case 'memoryNext':
       return memory?.next();
     case 'hello':
-      return send({ type: 'hello', version: VERSION, agents: await detect() });
+      return send({ type: 'hello', version: VERSION, agents: msg.speechOnly ? [] : await detect(), speech: speechInfo() });
+    case 'speechStart':
+    case 'speechAudio':
+    case 'speechStop':
+    case 'speechCancel':
+      return handleSpeech(msg, send);
     case 'chat':
       chats.set(msg.id, msg);
       return chat(msg);
@@ -435,6 +447,6 @@ async function handle(msg) {
 }
 
 // Run directly (node host.mjs, the dev install). The packaged exe calls startHost itself.
-if (!globalThis.__sitemodsPackaged) {
+if (!globalThis.__pageRemixPackaged) {
   startHost({ command: process.execPath, args: [path.join(path.dirname(fileURLToPath(import.meta.url)), 'mcp.mjs')] });
 }

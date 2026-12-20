@@ -8,7 +8,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export const NAME = 'dev.sitemods.companion';
+export const NAME = 'dev.pageremix.companion';
+/** Names used by builds from before the Page Remix name; removed when installing. */
+const OLD_NAMES = ['dev.sitemods.companion'];
 
 /**
  * Every Page Remix build the companion will talk to. Chrome only lets an
@@ -21,12 +23,8 @@ export const EXTENSION_IDS = [
 
 const isWin = process.platform === 'win32';
 
-const winKeys = [
-  'Software\\Google\\Chrome',
-  'Software\\Microsoft\\Edge',
-  'Software\\BraveSoftware\\Brave-Browser',
-  'Software\\Chromium',
-].map((k) => `HKCU\\${k}\\NativeMessagingHosts\\${NAME}`);
+const BROWSERS = ['Software\\Google\\Chrome', 'Software\\Microsoft\\Edge', 'Software\\BraveSoftware\\Brave-Browser', 'Software\\Chromium'];
+const winKeys = (name) => BROWSERS.map((k) => `HKCU\\${k}\\NativeMessagingHosts\\${name}`);
 
 function unixDirs() {
   const home = os.homedir();
@@ -53,7 +51,7 @@ export function checkId(id) {
 export function register({ hostPath, manifestDir, ids }) {
   const manifest = {
     name: NAME,
-    description: 'Page Remix companion for local AI chat and Windows memory readings',
+    description: 'Page Remix companion for local AI chat, voice input and Windows memory readings',
     path: hostPath,
     type: 'stdio',
     allowed_origins: [...new Set(ids.map(checkId))].map((id) => `chrome-extension://${id}/`),
@@ -63,19 +61,24 @@ export function register({ hostPath, manifestDir, ids }) {
   fs.mkdirSync(manifestDir, { recursive: true });
   fs.writeFileSync(manifestPath, json);
   if (isWin) {
-    for (const k of winKeys) execFileSync('reg', ['add', k, '/ve', '/t', 'REG_SZ', '/d', manifestPath, '/f'], { stdio: 'ignore' });
+    for (const k of winKeys(NAME)) execFileSync('reg', ['add', k, '/ve', '/t', 'REG_SZ', '/d', manifestPath, '/f'], { stdio: 'ignore' });
   } else {
     for (const d of unixDirs()) {
       fs.mkdirSync(d, { recursive: true });
       fs.writeFileSync(path.join(d, `${NAME}.json`), json);
     }
   }
+  for (const old of OLD_NAMES) remove(old, manifestDir);
   return manifestPath;
+}
+
+function remove(name, manifestDir) {
+  if (isWin) for (const k of winKeys(name)) try { execFileSync('reg', ['delete', k, '/f'], { stdio: 'ignore' }); } catch {}
+  else for (const d of unixDirs()) fs.rmSync(path.join(d, `${name}.json`), { force: true });
+  fs.rmSync(path.join(manifestDir, `${name}.json`), { force: true });
 }
 
 /** Removes the browser registrations and the manifest in manifestDir. */
 export function unregister({ manifestDir }) {
-  if (isWin) for (const k of winKeys) try { execFileSync('reg', ['delete', k, '/f'], { stdio: 'ignore' }); } catch {}
-  else for (const d of unixDirs()) fs.rmSync(path.join(d, `${NAME}.json`), { force: true });
-  fs.rmSync(path.join(manifestDir, `${NAME}.json`), { force: true });
+  for (const name of [NAME, ...OLD_NAMES]) remove(name, manifestDir);
 }

@@ -6,7 +6,7 @@ import path from 'node:path';
 
 export function startMemory(send) {
   if (process.platform !== 'win32') throw Error('Windows is required.');
-  const dir = globalThis.__sitemodsPackaged ? path.dirname(process.execPath) : import.meta.dirname;
+  const dir = globalThis.__pageRemixPackaged ? path.dirname(process.execPath) : import.meta.dirname;
   const child = spawn(path.join(dir, 'MemoryMonitor.exe'), [String(process.ppid)], {
     windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'],
   });

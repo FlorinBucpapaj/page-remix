@@ -10,7 +10,7 @@
  * The tool list comes from the panel too, so the panel decides what the agent
  * may do (e.g. read-only mode lists no actions).
  *
- * Env: SITEMODS_PIPE (pipe / socket path), SITEMODS_TOKEN (shared secret).
+ * Env: PAGE_REMIX_PIPE (pipe / socket path), PAGE_REMIX_TOKEN (shared secret).
  */
 import net from 'node:net';
 
@@ -57,10 +57,10 @@ function callTool(name, args) {
   });
 }
 
-/** Serves the browser tools on stdin/stdout, relaying calls over SITEMODS_PIPE. */
+/** Serves the browser tools on stdin/stdout, relaying calls over PAGE_REMIX_PIPE. */
 export function startMcp() {
-  const PIPE = process.env.SITEMODS_PIPE;
-  const TOKEN = process.env.SITEMODS_TOKEN;
+  const PIPE = process.env.PAGE_REMIX_PIPE;
+  const TOKEN = process.env.PAGE_REMIX_TOKEN;
   if (PIPE && TOKEN) {
     sock = net.connect(PIPE, () => sock.write(`${JSON.stringify({ type: 'hello', token: TOKEN })}\n`));
     lines(sock, (m) => {
@@ -95,7 +95,7 @@ export function startMcp() {
           return reply({
             protocolVersion: params?.protocolVersion ?? '2025-06-18',
             capabilities: { tools: {} },
-            serverInfo: { name: 'sitemods-browser', version: '1.0.0' },
+            serverInfo: { name: 'page-remix-browser', version: '1.0.0' },
             instructions: "Tools that see and act in the user's browser tab, next to the Page Remix side panel.",
           });
         case 'ping':
@@ -120,4 +120,4 @@ export function startMcp() {
 }
 
 // Run directly (node mcp.mjs, the dev install). The packaged exe calls startMcp itself.
-if (!globalThis.__sitemodsPackaged) startMcp();
+if (!globalThis.__pageRemixPackaged) startMcp();
