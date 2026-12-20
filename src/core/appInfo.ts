@@ -11,7 +11,7 @@ import { siteOrigins } from './validate';
 export interface InstalledEntry {
   mod: Mod;
   enabled: boolean;
-  from: 'starter' | 'import' | 'file' | 'ai';
+  from: 'starter' | 'community' | 'import' | 'file' | 'ai';
   installedAt: number;
   /** names of the `input` variables the user filled in (values are not shown) */
   inputs: string[];
@@ -25,7 +25,7 @@ export interface InstalledEntry {
   data?: { rows: number; samples: number };
 }
 
-const FROM: Record<InstalledEntry['from'], string> = { starter: 'the Gallery', import: 'a share code', file: 'a file', ai: 'Ask AI' };
+const FROM: Record<InstalledEntry['from'], string> = { starter: 'the Gallery', community: 'the community library', import: 'a share code', file: 'a file', ai: 'Ask AI' };
 
 export const hostOfPattern = (p: string) => p.replace(/^[a-z*]+:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '');
 const hosts = (m: Pick<Mod, 'sites'>) => isGlobal(m) ? 'All websites (HTTP and HTTPS)' : [...new Set(m.sites.map(hostOfPattern))].join(', ');

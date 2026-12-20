@@ -2433,3 +2433,8 @@ select {
 .set-code-mods {
   margin-top: 8px;
 }
+
+/* Gallery: community library */
+.library-status { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
+ul.plain { list-style: none; padding: 0; margin: 6px 0 0; }
+ul.plain li + li { margin-top: 4px; }

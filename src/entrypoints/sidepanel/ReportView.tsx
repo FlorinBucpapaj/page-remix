@@ -5,6 +5,9 @@ import type { Resolutions } from '@/core/conflicts';
 import { resolveVariables, runHttpSource, type InputRequest } from '@/core/runner';
 import type { Row } from '@/core/schema';
 import { encodeShareCode, fingerprint } from '@/core/share';
+import { LIBRARY_REPO_URL, submissionFor, submissionJson } from '@/core/library';
+import { cachedLibrary } from '@/lib/library';
+import { starterMods } from '@/lib/starters';
 import { renderUrl } from '@/core/template';
 import { evaluateDatasets } from '@/core/transform';
 import { isAllowedLink, siteOrigins, summarizePermissions } from '@/core/validate';
@@ -372,10 +375,28 @@ function SharePanel({ im }: { im: InstalledMod }) {
   const [code, setCode] = useState('');
   const [fp, setFp] = useState('');
   const [copied, setCopied] = useState(false);
+  const [submitNote, setSubmitNote] = useState('');
   useEffect(() => {
     void encodeShareCode(im.mod).then(setCode);
     void fingerprint(im.mod).then(setFp);
   }, [im.mod]);
+
+  // Same content as "Download file": the mod definition only, never im.inputs or collected data.
+  async function submit() {
+    const exists = starterMods.some((m) => m.id === im.mod.id) || (await cachedLibrary()).some((e) => e.id === im.mod.id);
+    const s = submissionFor(im.mod, { exists });
+    if (s.kind === 'upload') downloadJson(`${im.mod.id}.sitemod.json`, im.mod);
+    if (s.kind === 'edit') await navigator.clipboard.writeText(submissionJson(im.mod)).catch(() => {});
+    await browser.tabs.create({ url: s.url });
+    setSubmitNote(
+      s.kind === 'prefill'
+        ? 'GitHub opened with your mod filled in. Press "Propose changes", then "Create pull request".'
+        : s.kind === 'upload'
+          ? `Your mod is too long to fill in, so the file ${im.mod.id}.sitemod.json was downloaded. Drag it onto GitHub's upload page, then press "Propose changes".`
+          : 'The library already has a mod with this id, so GitHub opened its file for editing. Your version is on the clipboard: select all, paste, raise the "version", then press "Propose changes".',
+    );
+  }
+
   return (
     <div className="card">
       <p>
@@ -395,10 +416,17 @@ function SharePanel({ im }: { im: InstalledMod }) {
           {copied ? 'Copied' : 'Copy share code'}
         </button>
         <button onClick={() => downloadJson(`${im.mod.id}.sitemod.json`, im.mod)}>Download file</button>
+        <button onClick={() => void submit()}>Submit to the library</button>
       </div>
-      <p className="muted small">
-        To publish it for everyone, open a pull request adding the file to the community registry (see registry/README.md).
-      </p>
+      {submitNote ? (
+        <p className="small">{submitNote}</p>
+      ) : (
+        <p className="muted small">
+          <strong>Submit to the library</strong> opens a pull request on GitHub (free account needed) to add this mod to the public{' '}
+          <a href={LIBRARY_REPO_URL} target="_blank" rel="noreferrer">community library</a>. A person reviews it before it appears in
+          everyone's gallery.{runsCode(im.mod) ? " Because it runs code, it will be listed on GitHub but not installed from the gallery." : ''}
+        </p>
+      )}
     </div>
   );
 }

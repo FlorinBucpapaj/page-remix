@@ -45,7 +45,7 @@ export interface InstalledMod {
   enabled: boolean;
   /** Values the user typed for `input` variables (e.g. a username). */
   inputs: Record<string, string>;
-  from: 'starter' | 'import' | 'file' | 'ai';
+  from: 'starter' | 'community' | 'import' | 'file' | 'ai';
   /**
    * For mods that run code: hash of the code the user approved (core/scripts.ts
    * codeHash). Scripts whose code doesn't match it are never registered.

@@ -1,9 +1,9 @@
 /**
- * Validate mod files with the same rules the extension uses. For the
- * community registry's CI, and for checking AI-generated mods.
+ * Validate mod files with the same rules the extension uses. For the public
+ * mod library's CI (FlorinBucpapaj/page-remix-mods), and for checking AI-generated mods.
  *
  *   npm run validate -- mods/ learn-out/x.sitemod.json
- *   npm run validate -- registry/mods --index registry/index.json
+ *   npm run validate -- ../page-remix-mods/mods --index ../page-remix-mods/index.json
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -45,7 +45,7 @@ PRIVATE BY DESIGN
 • Site access is asked for per site, only when a mod needs it.
 • Open source (Apache-2.0): https://github.com/FlorinBucpapaj/page-remix
 
-Share mods with friends using a share code. A share code contains only the mod, never your data.
+Share mods with friends using a share code, or submit them to the public community library on GitHub. A shared mod contains only the mod, never your data. The Gallery lists community mods, each reviewed in a pull request: https://github.com/FlorinBucpapaj/page-remix-mods
 
 Page Remix is not affiliated with Google, Amazon, LinkedIn, Wikipedia, GitHub, Y Combinator, Twitch, YouTube, Reddit, X, Kick, OpenAI or Anthropic.
 
@@ -79,6 +79,13 @@ Page Remix lets people customize the websites they choose with "mods": page chan
 ### Remote code
 
 No. All extension code is in the package. User-approved mod scripts run only through the chrome.userScripts API, which allows this.
+
+The Gallery downloads a list of community mods (index.json) and, when the user picks one, that mod's JSON definition from GitHub Pages (https://florinbucpapaj.github.io/page-remix-mods/). These are data, not code: each file is checked against the fingerprint in the list and the same validator as any import, and the user sees what it can access before installing. Mods that contain scripts are never downloaded or offered by the Gallery; it links to them on GitHub, and the user can review the code and import the file by hand.
+
+### Network requests (for reviewers)
+
+- GET https://florinbucpapaj.github.io/page-remix-mods/index.json (at most daily, or when the user presses Refresh) and GET .../mods/<id>.sitemod.json when the user picks a mod. No cookies, no referrer, nothing sent. Works through CORS, without host permissions.
+- "Submit to the library" opens a github.com tab with the mod's definition in the address; nothing is sent until the user proposes the change on GitHub.
 
 ### Data usage
 
