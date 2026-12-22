@@ -23,6 +23,7 @@ const BUTTON_MS = 2500;
 
 const svg = (body: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const EAR = svg('<path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/>');
+const PIN = svg('<path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l3 3.2v3H6v-3z"/>');
 const X = svg('<path d="M18 6 6 18M6 6l12 12"/>');
 
 const CSS = `
@@ -52,7 +53,14 @@ svg { width: 14px; height: 14px; display: block; flex: none; }
 .verdict { flex: 1; font-size: 13px; font-weight: 700; }
 .v-true, .v-mostly { color: #6ee7b7; } .v-false { color: #fca5a5; } .v-misleading, .v-unclear { color: #fcd34d; }
 .x { padding: 3px; margin: -3px; border-radius: 6px; color: #a1a1aa; } .x:hover { color: #fff; background: rgba(255,255,255,.12); }
-.left { font-size: 12px; color: #a1a1aa; font-variant-numeric: tabular-nums; } .left:empty { display: none; }
+.pin { display: flex; align-items: center; gap: 4px; padding: 2px 6px; margin: -2px -4px; border-radius: 6px; font-size: 12px; color: #a1a1aa; font-variant-numeric: tabular-nums; }
+.pin svg { width: 13px; height: 13px; }
+.pin:hover, .pin:focus-visible { color: #fff; background: rgba(255,255,255,.12); }
+/* the seconds left; pointing at them offers the pin instead */
+.pin .offer { display: none; align-items: center; gap: 4px; }
+.pin:hover .offer, .pin:focus-visible .offer, .pin.on .offer, .left:empty + .offer { display: flex; }
+.pin:hover .left, .pin:focus-visible .left, .pin.on .left { display: none; }
+.pin.on { color: #fcd34d; } .pin.on svg { fill: currentColor; }
 .text { margin-top: 3px; overflow-wrap: anywhere; }
 .text.old { color: #a1a1aa; font-size: 12px; }
 .answer { margin-top: 6px; overflow-wrap: anywhere; }
@@ -70,6 +78,9 @@ interface Card {
   timer?: ReturnType<typeof setInterval>;
   /** shows the seconds left */
   left: HTMLElement;
+  pin: HTMLElement;
+  /** stays until the user unpins or dismisses it */
+  pinned: boolean;
   hovered: boolean;
 }
 
@@ -185,7 +196,7 @@ export default defineUnlistedScript(() => {
       this.page = pageId();
       this.state = 'starting';
       this.problem = '';
-      for (const c of [...this.cards]) if (c.item.state === 'new') this.drop(c); // the side panel keeps them
+      for (const c of [...this.cards]) if (c.item.state === 'new' && !c.pinned) this.drop(c); // the side panel keeps them
       this.post({ type: 'stop' });
       this.post({ type: 'start' });
       this.render();
@@ -305,8 +316,15 @@ export default defineUnlistedScript(() => {
       }
       if (settings?.show === 'panel') return;
       // an answer to a card that already faded comes back; a new item is always shown
-      const card: Card = { item, el: el('div', 'card'), left: el('span', 'left'), hovered: false };
+      const card: Card = { item, el: el('div', 'card'), left: el('span', 'left'), pin: el('button', 'pin'), pinned: false, hovered: false };
       card.left.setAttribute('aria-hidden', 'true'); // or a screen reader would read out every second
+      click(card.pin, () => {
+        card.pinned = !card.pinned;
+        this.showPin(card);
+        this.fade(card);
+        this.fit();
+      });
+      this.showPin(card);
       card.el.setAttribute('role', 'status');
       card.el.addEventListener('pointerenter', () => {
         card.hovered = true;
@@ -323,14 +341,20 @@ export default defineUnlistedScript(() => {
 
     /**
      * Cards make room when there are too many, or none is left above the player's controls:
-     * the ones nobody asked about first, then answers, oldest first. The side panel keeps them all.
+     * the ones nobody asked about first, then answers, oldest first. Pinned cards always stay, so
+     * when they fill the video a new card has to wait in the side panel, which keeps them all.
      */
     private fit() {
       const room = Math.max(160, Math.min(innerHeight, this.video.getBoundingClientRect().bottom) - Math.max(0, this.video.getBoundingClientRect().top) - 76);
-      while (this.cards.length > MAX_CARDS || (this.cards.length > 1 && this.ui.offsetHeight > room)) {
-        const others = this.cards.slice(0, -1);
-        const unasked = (c: Card) => c.item.state === 'new' || c.item.state === 'failed';
-        this.drop(others.find(unasked) ?? others.find((c) => c.item.state === 'done') ?? others[0]);
+      const unasked = (c: Card) => c.item.state === 'new' || c.item.state === 'failed';
+      for (;;) {
+        const loose = this.cards.filter((c) => !c.pinned);
+        if (loose.length <= MAX_CARDS && (this.cards.length < 2 || this.ui.offsetHeight <= room)) return;
+        const newest = this.cards[this.cards.length - 1];
+        const others = loose.filter((c) => c !== newest);
+        const goes = others.find(unasked) ?? others.find((c) => c.item.state === 'done') ?? others[0] ?? loose.find(unasked);
+        if (!goes) return;
+        this.drop(goes);
       }
     }
 
@@ -340,11 +364,22 @@ export default defineUnlistedScript(() => {
       this.cards = this.cards.filter((c) => c !== card);
     }
 
+    private showPin(card: Card) {
+      const offer = el('span', 'offer');
+      offer.innerHTML = PIN;
+      offer.append(card.pinned ? 'Pinned' : 'Pin');
+      card.pin.replaceChildren(card.left, offer);
+      card.pin.classList.toggle('on', card.pinned);
+      card.pin.title = card.pinned ? 'Unpin: let this card go again' : 'Keep this card on screen';
+      card.pin.setAttribute('aria-label', 'Pin this card');
+      card.pin.setAttribute('aria-pressed', String(card.pinned));
+    }
+
     /** Starts the card's countdown from the top. It waits while the card is being checked or the pointer is on it. */
     private fade(card: Card) {
       clearInterval(card.timer);
-      const s = settings?.cardSeconds ?? 20;
-      const counts = s > 0 && card.item.state !== 'checking';
+      const s = settings?.cardSeconds ?? 10;
+      const counts = s > 0 && !card.pinned && card.item.state !== 'checking';
       card.left.textContent = counts ? `${s}s` : '';
       if (!counts || card.hovered) return;
       const end = Date.now() + s * 1000;
@@ -369,7 +404,7 @@ export default defineUnlistedScript(() => {
         this.post({ type: 'dismiss', id: item.id });
         this.drop(card);
       });
-      head.append(card.left, x);
+      head.append(card.pin, x);
       const parts = [head, el('div', done ? 'text old' : 'text', item.text)];
       if (done) parts.push(el('div', 'answer', item.answer));
       if (item.state === 'failed') parts.push(el('div', 'err', item.error || 'That did not work.'));

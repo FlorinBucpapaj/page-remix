@@ -93,7 +93,7 @@ export const DEFAULT_LISTEN: ListenPrefs = {
   autoSites: [],
   show: 'over',
   corner: 'top-right',
-  cardSeconds: 20,
+  cardSeconds: 10,
   claims: true,
   questions: true,
   autoAnswer: true,

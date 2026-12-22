@@ -156,27 +156,47 @@ try {
     const { prefs } = await chrome.storage.local.get('prefs');
     await chrome.storage.local.set({ prefs: { ...prefs, listen: { ...prefs.listen, cardSeconds: 6 } } });
   });
+  // pointing at the countdown offers a pin; the pinned card outlives everything below
+  const pin = card(/Australia/i).locator('.pin');
+  await pin.hover();
+  await pin.getByText('Pin', { exact: true }).waitFor({ timeout: 3000 });
+  if (shots) await first.screenshot({ path: path.join(shots, 'pin.png') });
+  await pin.click();
   await first.mouse.move(100, 600); // off the cards
+  await pin.getByText('Pinned').waitFor({ timeout: 3000 });
   await first.evaluate(() => history.pushState(null, '', '/another'));
   await swap('ocean');
   const ocean = await until('a claim after the video was swapped', () => has('space', 'claim', /Pacific/i));
   assert.doesNotMatch(ocean.context, /Milky|Australia/i, 'streams stay apart');
-  assert.equal(await card(/Australia/i).count(), 0, 'cards of the old stream are gone');
+  assert.equal(await card(/eight|8 minutes|Milky/i).count(), 0, 'cards of the old stream are gone');
   // the card counts down, waits under the pointer, then goes
   const left = card(/Pacific/i).locator('.left');
   await until('the countdown', async () => /^[1-4]s$/.test(await left.textContent()), 6000);
   if (shots) await first.screenshot({ path: path.join(shots, 'countdown.png') });
-  await card(/Pacific/i).hover();
+  assert.ok(await left.isVisible());
+  await card(/Pacific/i).locator('.pin').hover();
+  await card(/Pacific/i).getByText('Pin', { exact: true }).waitFor({ timeout: 3000 });
+  assert.ok(!(await left.isVisible()), 'the pin takes the place of the seconds');
+  if (shots) await first.screenshot({ path: path.join(shots, 'pin-hover.png') });
   await first.waitForTimeout(1500);
   assert.equal(await left.textContent(), '6s', 'the countdown waits under the pointer');
   await first.mouse.move(100, 600);
   await card(/Pacific/i).waitFor({ state: 'detached', timeout: 8000 });
-  step('cards count down and go');
+  assert.equal(await card(/Australia/i).count(), 1, 'the pinned card stays');
+  if (shots) await first.screenshot({ path: path.join(shots, 'pinned.png') });
+  step('cards count down and go, a pinned one stays');
   // the player loads something else and nothing announces it: the missing sound does
   await first.evaluate(() => { for (const t of ['emptied', 'loadeddata', 'playing']) window.addEventListener(t, (e) => e.stopImmediatePropagation(), true); });
+  await first.addStyleTag({ content: 'video{height:200px!important}' });
   await swap('tower');
   await until('a claim after a silent swap', () => has('space', 'claim', /Eiffel|metres/i));
   step('keeps listening when the player swaps its video');
+  // the video is now too small for two cards: the pinned one keeps its place
+  assert.equal(await card(/Eiffel|metres/i).count(), 0, 'the new card waits in the side panel');
+  await pin.click();
+  await first.mouse.move(100, 600);
+  await card(/Australia/i).waitFor({ state: 'detached', timeout: 8000 });
+  step('a pinned card keeps its place, and goes once it is unpinned');
 
   // stopping and turning the mod off
   await box(first).getByRole('button', { name: 'Listening' }).click();

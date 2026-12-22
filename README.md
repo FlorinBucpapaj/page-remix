@@ -105,7 +105,8 @@ your Claude or ChatGPT login (with web search), and the verdict, a short answer 
 a source come back. Each video has its own session, so two streams never mix. The
 side panel lists everything heard in the tab and has the settings: start by itself
 (everywhere or per site), which model finds and which one answers, automatic
-answers with an hourly limit, and where cards show.
+answers with an hourly limit, and where and how long cards show (10 seconds unless
+changed; hover over the countdown on a card to pin it).
 
 How it works: `src/entrypoints/listen.ts` reads the video's sound (also when it's
 muted), the companion cuts it at pauses and transcribes it with the voice input
