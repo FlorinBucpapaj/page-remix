@@ -152,11 +152,26 @@ try {
 
   // another stream opens in the same player, as on Twitch: a fresh start, without the old stream's words and cards
   const swap = (name) => first.evaluate((n) => { const v = document.querySelector('video'); v.src = `/${n}.wav`; return v.play(); }, name);
+  await sw.evaluate(async () => {
+    const { prefs } = await chrome.storage.local.get('prefs');
+    await chrome.storage.local.set({ prefs: { ...prefs, listen: { ...prefs.listen, cardSeconds: 6 } } });
+  });
+  await first.mouse.move(100, 600); // off the cards
   await first.evaluate(() => history.pushState(null, '', '/another'));
   await swap('ocean');
   const ocean = await until('a claim after the video was swapped', () => has('space', 'claim', /Pacific/i));
   assert.doesNotMatch(ocean.context, /Milky|Australia/i, 'streams stay apart');
   assert.equal(await card(/Australia/i).count(), 0, 'cards of the old stream are gone');
+  // the card counts down, waits under the pointer, then goes
+  const left = card(/Pacific/i).locator('.left');
+  await until('the countdown', async () => /^[1-4]s$/.test(await left.textContent()), 6000);
+  if (shots) await first.screenshot({ path: path.join(shots, 'countdown.png') });
+  await card(/Pacific/i).hover();
+  await first.waitForTimeout(1500);
+  assert.equal(await left.textContent(), '6s', 'the countdown waits under the pointer');
+  await first.mouse.move(100, 600);
+  await card(/Pacific/i).waitFor({ state: 'detached', timeout: 8000 });
+  step('cards count down and go');
   // the player loads something else and nothing announces it: the missing sound does
   await first.evaluate(() => { for (const t of ['emptied', 'loadeddata', 'playing']) window.addEventListener(t, (e) => e.stopImmediatePropagation(), true); });
   await swap('tower');

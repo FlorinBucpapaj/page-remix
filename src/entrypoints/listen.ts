@@ -52,6 +52,7 @@ svg { width: 14px; height: 14px; display: block; flex: none; }
 .verdict { flex: 1; font-size: 13px; font-weight: 700; }
 .v-true, .v-mostly { color: #6ee7b7; } .v-false { color: #fca5a5; } .v-misleading, .v-unclear { color: #fcd34d; }
 .x { padding: 3px; margin: -3px; border-radius: 6px; color: #a1a1aa; } .x:hover { color: #fff; background: rgba(255,255,255,.12); }
+.left { font-size: 12px; color: #a1a1aa; font-variant-numeric: tabular-nums; } .left:empty { display: none; }
 .text { margin-top: 3px; overflow-wrap: anywhere; }
 .text.old { color: #a1a1aa; font-size: 12px; }
 .answer { margin-top: 6px; overflow-wrap: anywhere; }
@@ -65,7 +66,11 @@ a { color: #93c5fd; pointer-events: auto; overflow: hidden; text-overflow: ellip
 interface Card {
   item: ListenItem;
   el: HTMLElement;
-  timer?: ReturnType<typeof setTimeout>;
+  /** ticks once a second until the card goes */
+  timer?: ReturnType<typeof setInterval>;
+  /** shows the seconds left */
+  left: HTMLElement;
+  hovered: boolean;
 }
 
 /** Sites like Twitch and YouTube change the address without loading a new page. */
@@ -300,10 +305,17 @@ export default defineUnlistedScript(() => {
       }
       if (settings?.show === 'panel') return;
       // an answer to a card that already faded comes back; a new item is always shown
-      const card: Card = { item, el: el('div', 'card') };
+      const card: Card = { item, el: el('div', 'card'), left: el('span', 'left'), hovered: false };
+      card.left.setAttribute('aria-hidden', 'true'); // or a screen reader would read out every second
       card.el.setAttribute('role', 'status');
-      card.el.addEventListener('pointerenter', () => clearTimeout(card.timer));
-      card.el.addEventListener('pointerleave', () => this.fade(card));
+      card.el.addEventListener('pointerenter', () => {
+        card.hovered = true;
+        this.fade(card);
+      });
+      card.el.addEventListener('pointerleave', () => {
+        card.hovered = false;
+        this.fade(card);
+      });
       this.cards.push(card);
       this.ui.append(card.el);
       this.fill(card);
@@ -323,15 +335,24 @@ export default defineUnlistedScript(() => {
     }
 
     private drop(card: Card) {
-      clearTimeout(card.timer);
+      clearInterval(card.timer);
       card.el.remove();
       this.cards = this.cards.filter((c) => c !== card);
     }
 
+    /** Starts the card's countdown from the top. It waits while the card is being checked or the pointer is on it. */
     private fade(card: Card) {
-      clearTimeout(card.timer);
+      clearInterval(card.timer);
       const s = settings?.cardSeconds ?? 20;
-      if (s && card.item.state !== 'checking') card.timer = setTimeout(() => this.drop(card), s * 1000);
+      const counts = s > 0 && card.item.state !== 'checking';
+      card.left.textContent = counts ? `${s}s` : '';
+      if (!counts || card.hovered) return;
+      const end = Date.now() + s * 1000;
+      card.timer = setInterval(() => {
+        const left = Math.round((end - Date.now()) / 1000);
+        if (left <= 0) this.drop(card);
+        else card.left.textContent = `${left}s`;
+      }, 1000);
     }
 
     private fill(card: Card) {
@@ -348,7 +369,7 @@ export default defineUnlistedScript(() => {
         this.post({ type: 'dismiss', id: item.id });
         this.drop(card);
       });
-      head.append(x);
+      head.append(card.left, x);
       const parts = [head, el('div', done ? 'text old' : 'text', item.text)];
       if (done) parts.push(el('div', 'answer', item.answer));
       if (item.state === 'failed') parts.push(el('div', 'err', item.error || 'That did not work.'));
@@ -441,7 +462,7 @@ export default defineUnlistedScript(() => {
       this.port?.disconnect();
       this.port = null;
       clearTimeout(this.noteTimer);
-      for (const c of this.cards) clearTimeout(c.timer);
+      for (const c of this.cards) clearInterval(c.timer);
       this.ui.remove();
       for (const t of ['playing', 'loadeddata'] as const) this.video.removeEventListener(t, this.onPlay);
       for (const t of ['pause', 'seeking'] as const) this.video.removeEventListener(t, this.onBreak);
