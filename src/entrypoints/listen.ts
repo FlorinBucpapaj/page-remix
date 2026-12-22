@@ -68,6 +68,9 @@ interface Card {
   timer?: ReturnType<typeof setTimeout>;
 }
 
+/** Sites like Twitch and YouTube change the address without loading a new page. */
+const pageId = () => location.pathname + (location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : '');
+
 function el(tag: string, cls: string, text = ''): HTMLElement {
   const n = document.createElement(tag);
   n.className = cls;
@@ -127,6 +130,11 @@ export default defineUnlistedScript(() => {
     private port: Browser.runtime.Port | null = null;
     private state: 'off' | 'starting' | 'on' = 'off';
     private problem = '';
+    /** playing, but no sound arrives */
+    private deaf = false;
+    /** the page listening started on, and whether the player loaded something else since */
+    private page = '';
+    private swapped = false;
     private sound: VideoSound;
     /** stopped by the user: don't start this one by itself again */
     private declined = false;
@@ -149,14 +157,43 @@ export default defineUnlistedScript(() => {
       this.render();
       for (const t of ['playing', 'loadeddata'] as const) video.addEventListener(t, this.onPlay);
       for (const t of ['pause', 'seeking'] as const) video.addEventListener(t, this.onBreak);
+      video.addEventListener('emptied', this.onSwap);
     }
 
     private onPlay = () => {
-      if (this.state !== 'off') this.sound.start();
+      if (this.state === 'off') return;
+      if (this.swapped && this.page !== pageId()) this.startOver();
+      this.swapped = false;
+      this.sound.start();
     };
     private onBreak = () => {
       if (this.state !== 'off') this.sound.flush();
     };
+
+    private onSwap = () => {
+      this.swapped = true;
+      this.sound.swapped();
+    };
+
+    /** Another stream or video opened in the same player: what was said before doesn't belong to it. */
+    private startOver() {
+      this.page = pageId();
+      this.state = 'starting';
+      this.problem = '';
+      for (const c of [...this.cards]) if (c.item.state === 'new') this.drop(c); // the side panel keeps them
+      this.post({ type: 'stop' });
+      this.post({ type: 'start' });
+      this.render();
+    }
+
+    /** Once a second: is this video still being heard? */
+    checkSound() {
+      if (this.state === 'off') return;
+      const deaf = !this.sound.check();
+      if (deaf === this.deaf) return;
+      this.deaf = deaf;
+      this.render();
+    }
 
     private post(m: VideoRequest) {
       try {
@@ -189,6 +226,8 @@ export default defineUnlistedScript(() => {
       if (this.state !== 'off' || !this.connect()) return;
       this.state = 'starting';
       this.problem = '';
+      this.page = pageId();
+      this.swapped = false;
       this.say('');
       this.post({ type: 'start' });
       this.sound.start();
@@ -201,6 +240,7 @@ export default defineUnlistedScript(() => {
       this.state = 'off';
       this.sound.stop();
       this.problem = '';
+      this.deaf = false;
       if (was !== 'off') {
         // closing the port would lose the answers still on their way
         const p = this.port;
@@ -344,8 +384,8 @@ export default defineUnlistedScript(() => {
         b.append('Listen');
         b.title = 'Find claims and questions in this video';
       } else {
-        b.append(el('span', `dot${this.problem ? ' bad' : this.state === 'starting' ? ' wait' : ''}`), this.state === 'starting' ? 'Starting…' : 'Listening');
-        b.title = this.problem || 'Click to stop listening';
+        b.append(el('span', `dot${this.problem || this.deaf ? ' bad' : this.state === 'starting' ? ' wait' : ''}`), this.state === 'starting' ? 'Starting…' : this.deaf ? 'No sound' : 'Listening');
+        b.title = this.problem || (this.deaf ? 'No sound is coming from this video. Click to stop listening' : 'Click to stop listening');
       }
       b.setAttribute('aria-pressed', String(this.state !== 'off'));
       this.place();
@@ -405,6 +445,7 @@ export default defineUnlistedScript(() => {
       this.ui.remove();
       for (const t of ['playing', 'loadeddata'] as const) this.video.removeEventListener(t, this.onPlay);
       for (const t of ['pause', 'seeking'] as const) this.video.removeEventListener(t, this.onBreak);
+      this.video.removeEventListener('emptied', this.onSwap);
     }
   }
 
@@ -427,6 +468,7 @@ export default defineUnlistedScript(() => {
     if (videos.size && !host.isConnected) raise();
     for (const ui of videos.values()) {
       ui.maybeAuto();
+      ui.checkSound();
       ui.place();
     }
   }

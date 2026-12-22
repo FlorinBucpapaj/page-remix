@@ -24,6 +24,10 @@ writeFileSync(manifestFile, JSON.stringify(manifest));
 const SPEECH = {
   space: 'The Milky Way galaxy has thirteen billion stars in it. By the way, what is the capital of Australia? I had pizza yesterday and it was really good. Thank you all for watching today.',
   history: 'The Great Wall of China is visible from the moon. Light from the sun takes about eight minutes to reach the Earth. I really like this song. Let me fix my microphone.',
+  // played later in the first video's player
+  ocean: 'The Pacific Ocean covers about one third of the surface of the Earth. Thank you all for watching today.',
+  // noticing that takes a few seconds, so nothing important is said first
+  tower: 'Hello everyone and welcome back to the channel. I hope you are all having a lovely day today. Let us get started. The Eiffel Tower in Paris is three hundred and thirty metres tall. Thank you all for watching today.',
 };
 const ps = Object.entries(SPEECH).map(([n, t]) => `$s.SetOutputToWaveFile('${path.join(dir, n)}.wav'); $s.Speak('${t}');`).join(' ');
 execFileSync('powershell.exe', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ${ps} $s.Dispose()`]);
@@ -51,7 +55,7 @@ try {
     const cur = (await chrome.storage.local.get('prefs')).prefs ?? {};
     await chrome.storage.local.set({ prefs: { ...cur, listen: { detector: d, everySeconds: 10, autoAnswer: false, cardSeconds: 0 } } });
   }, detector);
-  const names = Object.keys(SPEECH);
+  const names = ['space', 'history'];
   const pages = {};
   for (const n of names) {
     pages[n] = n === names[0] ? context.pages()[0] : await context.newPage();
@@ -145,6 +149,19 @@ try {
   await first.waitForFunction(() => document.querySelector('[data-page-remix-listen]')?.parentNode === document.documentElement);
   await card(/Australia/i).waitFor();
   step('cards work in fullscreen');
+
+  // another stream opens in the same player, as on Twitch: a fresh start, without the old stream's words and cards
+  const swap = (name) => first.evaluate((n) => { const v = document.querySelector('video'); v.src = `/${n}.wav`; return v.play(); }, name);
+  await first.evaluate(() => history.pushState(null, '', '/another'));
+  await swap('ocean');
+  const ocean = await until('a claim after the video was swapped', () => has('space', 'claim', /Pacific/i));
+  assert.doesNotMatch(ocean.context, /Milky|Australia/i, 'streams stay apart');
+  assert.equal(await card(/Australia/i).count(), 0, 'cards of the old stream are gone');
+  // the player loads something else and nothing announces it: the missing sound does
+  await first.evaluate(() => { for (const t of ['emptied', 'loadeddata', 'playing']) window.addEventListener(t, (e) => e.stopImmediatePropagation(), true); });
+  await swap('tower');
+  await until('a claim after a silent swap', () => has('space', 'claim', /Eiffel|metres/i));
+  step('keeps listening when the player swaps its video');
 
   // stopping and turning the mod off
   await box(first).getByRole('button', { name: 'Listening' }).click();

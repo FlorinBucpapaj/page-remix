@@ -10,6 +10,10 @@
 
 export const RATE = 16000;
 const CHUNK = RATE / 2;
+/** A playing video always delivers sound, even if it's silent. Without any for this long, the capture is dead. */
+const STALL_MS = 2500;
+/** tries in a row before the user is told */
+const DEAF_AFTER = 3;
 
 /** Averages each stretch of input that becomes one output sample, across all channels. */
 export class Downsampler {
@@ -69,6 +73,8 @@ export class VideoSound {
   private reader: ReadableStreamDefaultReader<SoundFrame> | null = null;
   private buf = new Float32Array(CHUNK);
   private n = 0;
+  private lastSound = 0;
+  private stalls = 0;
 
   constructor(
     private readonly video: HTMLVideoElement,
@@ -80,6 +86,7 @@ export class VideoSound {
   start() {
     if (this.track?.readyState === 'live') return;
     this.release();
+    this.lastSound = Date.now();
     try {
       const Processor = (window as unknown as { MediaStreamTrackProcessor?: new (o: { track: MediaStreamTrack }) => { readable: ReadableStream<SoundFrame> } }).MediaStreamTrackProcessor;
       const capture = (this.video as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream;
@@ -96,8 +103,25 @@ export class VideoSound {
     }
   }
 
-  get running() {
-    return this.track?.readyState === 'live';
+  /**
+   * The site loads something else into the same player (an ad ends, the next video).
+   * The browser leaves the old track "live" but never sends sound through it again.
+   */
+  swapped() {
+    this.flush();
+    this.release();
+  }
+
+  /** Call about once a second. Reconnects when a playing video stopped delivering sound; false when that doesn't help. */
+  check(): boolean {
+    const v = this.video;
+    if (v.paused || v.ended || v.seeking || v.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) this.lastSound = Date.now();
+    else if (Date.now() - this.lastSound > STALL_MS) {
+      this.stalls++;
+      this.swapped();
+      this.start();
+    }
+    return this.stalls < DEAF_AFTER;
   }
 
   private async read(reader: ReadableStreamDefaultReader<SoundFrame>) {
@@ -117,6 +141,8 @@ export class VideoSound {
           f.close();
         }
         if (this.reader !== reader) return;
+        this.lastSound = Date.now();
+        this.stalls = 0;
         down!.push(planes, (v) => {
           this.buf[this.n++] = v;
           if (this.n === CHUNK) this.send(false);
@@ -149,5 +175,6 @@ export class VideoSound {
 
   stop() {
     this.release();
+    this.stalls = 0;
   }
 }
