@@ -5,7 +5,7 @@
  *   sound ─▶ local speech model ─▶ sentences ─▶ detector ─▶ items ─▶ (on request) fact-check
  *
  * Speech becomes text on this computer. The sentences then go to the detector
- * the user chose: a small local model, a small model of their own Claude or
+ * the user chose: a local model (claims.mjs or decision.mjs), a small model of their own Claude or
  * ChatGPT login, or TypeSafe's decision model with their API key. Transcripts
  * are never written to disk.
  *
@@ -31,9 +31,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  checkPrompt, checkSystem, ENGLISH_SHARE, ENGLISH_WORDS, englishShare, isQuestion, jevPicks, jevRequest, parseCheck, parsePicks,
+  checkPrompt, checkSystem, ENGLISH_SHARE, ENGLISH_WORDS, englishShare, decisionPicks, decisionRequest, isQuestion, jevPicks, jevRequest, parseCheck, parsePicks,
   localPicks, PICK_SYSTEM, pickPrompt, sameItem, splitSentences, wordCount,
 } from './listen-text.mjs';
+import { askDecision, decisionModel, stopDecision, warmDecision } from './decision.mjs';
 import { claimsDir } from './speech.mjs';
 
 const KEY_FILE = path.join(os.homedir(), '.page-remix', 'typesafe-key');
@@ -50,7 +51,7 @@ function jevKey() {
 
 /** For hello: what the detectors need. Says where a key was found, never the key. */
 export function listenInfo() {
-  return { local: !!claimsDir(), jevKey: fs.existsSync(KEY_FILE) ? 'saved' : process.env.TYPESAFE_API_KEY ? 'environment' : null };
+  return { local: !!claimsDir(), decision: decisionModel(), jevKey: fs.existsSync(KEY_FILE) ? 'saved' : process.env.TYPESAFE_API_KEY ? 'environment' : null };
 }
 
 function saveKey(key) {
@@ -106,9 +107,9 @@ export function codexReply(out) {
 
 /**
  * @param deps shellArgs, kill, workdir: from host.mjs; worker: {start, request} from speech.mjs;
- *   ask, fetch: replaced in tests
+ *   ask, fetch, decide: replaced in tests
  */
-export function createListener({ send, shellArgs, kill, workdir, worker, ask, fetch: doFetch = globalThis.fetch, now = Date.now }) {
+export function createListener({ send, shellArgs, kill, workdir, worker, ask, fetch: doFetch = globalThis.fetch, decide = askDecision, now = Date.now }) {
   /** running CLI calls: child -> what it is for */
   const children = new Map();
   const askCli = ask ?? ((opts) => runOnce(opts));
@@ -184,6 +185,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
   async function pick(v, lines, before) {
     const { detector, model, effort } = v.options;
     if (detector === 'jev') return pickJev(lines, before);
+    if (detector === 'decision') return decisionPicks(await decide(decisionRequest(lines, before)), lines);
     if (detector === 'local') {
       const dir = claimsDir();
       if (!dir) throw new Error('The local claim model isn’t installed. Choose another detector in the mod’s settings.');
@@ -213,7 +215,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
   const OPTIONS = { detector: 'claude', model: null, effort: null, everySeconds: 20, claims: true, questions: true };
   function readOptions(o = {}) {
     const x = { ...OPTIONS, ...o };
-    if (!['claude', 'codex', 'jev', 'local'].includes(x.detector)) throw new Error('Unknown detector');
+    if (!['claude', 'codex', 'jev', 'local', 'decision'].includes(x.detector)) throw new Error('Unknown detector');
     x.everySeconds = Math.min(120, Math.max(5, Number(x.everySeconds) || 20));
     return x;
   }
@@ -221,6 +223,8 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
   /** A question or a full batch goes out early, but calls to a subscription stay this far apart. */
   const MIN_GAP_MS = 8000;
   const MAX_LINES = 20;
+  /** The local decision model reads the whole batch again for every sentence, so small batches are much faster. */
+  const DECISION_LINES = 6;
   /** Sentences waiting while the detector is slow or failing: older ones are dropped. */
   const MAX_WAITING = 60;
 
@@ -240,7 +244,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
 
   async function detect(v) {
     if (v.busy || videos.get(v.id) !== v) return;
-    const batch = v.waiting.splice(0, MAX_LINES).map((l) => l.text);
+    const batch = v.waiting.splice(0, v.options.detector === 'decision' ? DECISION_LINES : MAX_LINES).map((l) => l.text);
     if (!batch.length) return;
     v.busy = true;
     v.lastPick = now();
@@ -313,6 +317,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
       if (videos.get(id) !== v) return;
       await worker.start();
       await worker.request({ kind: 'phraseOpen', sid: id });
+      if (v.options.detector === 'decision') void warmDecision().catch(() => {}); // a failure is reported with the first sentences
       tell(v, 'ready');
     }).catch((e) => fail(v, e));
   }
@@ -410,6 +415,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
     },
     /** the browser is gone */
     quit() {
+      stopDecision();
       for (const child of children.keys()) kill(child);
     },
   };

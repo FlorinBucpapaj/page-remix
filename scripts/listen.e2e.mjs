@@ -131,7 +131,7 @@ try {
     await panel.getByText('Canberra').first().waitFor();
   }
   await panel.setViewportSize({ width: 380, height: 2100 });
-  await panel.getByRole('radio', { name: /On this computer/ }).waitFor();
+  await panel.getByRole('radio', { name: /On this computer, small/ }).waitFor();
   if (shots) await panel.screenshot({ path: path.join(shots, 'panel.png') });
   assert.ok(await panel.locator('.report').evaluate((e) => e.scrollWidth <= e.clientWidth), 'the panel does not scroll sideways');
 

@@ -111,23 +111,37 @@ How it works: `src/entrypoints/listen.ts` reads the video's sound (also when it'
 muted), the companion cuts it at pauses and transcribes it with the voice input
 model (`companion/speech-worker.mjs`), and a detector picks from the sentences
 (`companion/listen.mjs`). The sound stays on the computer and nothing is saved to
-disk. The detectors, measured on 308 sentences from four real videos and one script
-(30 claims, 7 questions, labelled by the author of the feature before the runs, so
-treat small differences as noise):
+disk.
 
-| Detector | Picks that were right | Claims found | Time per batch | Transcript goes to |
+The detectors, measured on 240 sentences from four videos and a script that were
+labelled before any model saw them (55 claims, 10 questions). Cutoffs were chosen on
+a different set of 308 sentences. Treat differences of a few points as noise:
+
+| Detector | Picks that were right | Claims found | Time | Transcript goes to |
 |---|---|---|---|---|
-| Claude Haiku 5.5 | 74–81% | 87–93% | 2.6 s | Anthropic, your plan |
-| GPT-6 Luna | 72–81% | 87% | 8.5 s | OpenAI, your plan |
-| TypeSafe Jev 1.16 | 74–82% | 87–90% | 0.4 s | TypeSafe, your API key |
-| Local claim model | 79% | 63% | 13 ms a sentence | nobody |
+| TypeSafe Jev 1.16 | 94% | 91% | 0.6 s a batch | TypeSafe, your API key |
+| Local decision model (d3-mini 4B) | 98% | 89% | 0.3 s a sentence | nobody |
+| Claude Haiku 5.5 | 94% | 80% | 1.6 s a batch | Anthropic, your plan |
+| Local small claim model | 87% | 82% | 20 ms a sentence | nobody |
 
-Zero-shot classifiers (DeBERTa, ModernBERT) and very small LLMs (Qwen3 0.6B and
-1.7B) were tried too and were not usable: at best 38% of claims by F1.
+GPT-6 Luna scored like Haiku on the first set but took 8.5 s a batch.
 
-The local claim model is [mdeberta-v3-base_claim-detection](https://huggingface.co/Nithiwat/mdeberta-v3-base_claim-detection)
-(MIT) converted to int8 ONNX. It isn't downloaded automatically: put
-`claims.int8.onnx` and `tokenizer.json` in `~/.page-remix/speech/claims`.
+Sixteen open decision models that llama.cpp can serve were compared for the local
+option. d3-flash 9B (98%, 85%) and Nemotron 3.5 Decision 8B (96%, 85%) were about as
+good as d3-mini but larger and slower; models under 1 GB were much worse. They are
+asked one question per sentence (`decisionRequest`): the three-question version that
+suits Jev made them worse.
+
+**Local models are not downloaded automatically.** The decision model needs a
+[llama.cpp](https://github.com/ggml-org/llama.cpp/releases) build in
+`~/.page-remix/decision/llama` and one GGUF file next to it in
+`~/.page-remix/decision`, for example Q4_K_M from
+[ggml-org/vllm-d3-mini-GGUF](https://huggingface.co/ggml-org/vllm-d3-mini-GGUF)
+(Apache-2.0). The companion starts it only while videos are being listened to, on a
+random port that only this computer can reach and that needs a random key. The small
+claim model is [mdeberta-v3-base_claim-detection](https://huggingface.co/Nithiwat/mdeberta-v3-base_claim-detection)
+(MIT) converted to int8 ONNX: `claims.int8.onnx` and `tokenizer.json` in
+`~/.page-remix/speech/claims`.
 
 Limits: English only (other languages are noticed and skipped). Copy-protected
 videos and videos a site loads from another domain without permission can't be
@@ -205,7 +219,8 @@ Esc cannot recall text a site has already received.
 
 Ask AI uses the agent CLI you're already logged in to on this computer: `codex`
 (your ChatGPT plan) or `claude` (Claude Code). The companion
-(`companion/host.mjs`) is a native messaging host: no server and no ports, and
+(`companion/host.mjs`) is a native messaging host: no server and no ports (only the
+optional local decision model of Live fact-check uses one, closed to other computers), and
 only this extension can start it. It runs the agent in an empty folder: Claude
 Code with no built-in tools, Codex in its read-only sandbox. The browser tools
 above are served by `companion/mcp.mjs`

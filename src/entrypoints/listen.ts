@@ -269,12 +269,16 @@ export default defineUnlistedScript(() => {
       this.fill(card);
     }
 
-    /** Oldest cards go first when there are too many, or no room above the player's controls. The side panel keeps them all. */
+    /**
+     * Cards make room when there are too many, or none is left above the player's controls:
+     * the ones nobody asked about first, then answers, oldest first. The side panel keeps them all.
+     */
     private fit() {
       const room = Math.max(160, Math.min(innerHeight, this.video.getBoundingClientRect().bottom) - Math.max(0, this.video.getBoundingClientRect().top) - 76);
       while (this.cards.length > MAX_CARDS || (this.cards.length > 1 && this.ui.offsetHeight > room)) {
         const others = this.cards.slice(0, -1);
-        this.drop(others.find((c) => c.item.state !== 'checking') ?? others[0]);
+        const unasked = (c: Card) => c.item.state === 'new' || c.item.state === 'failed';
+        this.drop(others.find(unasked) ?? others.find((c) => c.item.state === 'done') ?? others[0]);
       }
     }
 

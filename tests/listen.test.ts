@@ -49,6 +49,15 @@ describe('transcript text', () => {
     expect(() => text.jevPicks({}, ['x'])).toThrow();
   });
 
+  it('asks a local decision model one question per sentence', () => {
+    const lines = ['The moon is made of rock.', 'What year did it land?', 'Wow, nice.', 'I love this song so much.'];
+    const r = text.decisionRequest(lines, ['Earlier.']);
+    expect(Object.keys(r.questions)).toEqual(['fact0', 'ask1', 'fact3']);
+    const answers = { fact0: { noul: 0.95 }, ask1: { noul: 0.9 }, fact3: { noul: 0.05 } };
+    expect(text.decisionPicks(answers, lines).map((p: any) => [p.kind, p.said])).toEqual([['claim', lines[0]], ['question', lines[1]]]);
+    expect(() => text.decisionPicks({}, lines)).toThrow();
+  });
+
   it('local detector: questions by wording, claims by the model', () => {
     const lines = ['What year did the first iPhone come out?', 'Can you guys hear me okay?', 'The sun is a star like others.', 'Wow, nice one.'];
     expect(text.localPicks([0, 0, 0.9, 0.9], lines).map((p: any) => p.said)).toEqual([lines[0], lines[2]]);
@@ -153,6 +162,23 @@ describe('listener', () => {
     await vi.advanceTimersByTimeAsync(30_000);
     expect(events('a', 'problem').at(-1).message).toBe('');
     expect(events('a', 'items')).toHaveLength(1);
+  });
+
+  it('gives the local decision model small batches', async () => {
+    const sizes: number[] = [];
+    const decide = async (r: any) => {
+      const ids = Object.keys(r.questions);
+      sizes.push(ids.length);
+      return Object.fromEntries(ids.map((id) => [id, { noul: 0.1 }]));
+    };
+    const worker = { start: async () => ({}), request: async (m: any) => (m.kind === 'phraseFeed' ? { phrases: phrases.splice(0) } : {}) };
+    listener = createListener({ send: (m: any) => sent.push(m), shellArgs: (a: any) => a, kill: vi.fn(), workdir: '.', worker, ask, decide });
+    listener.handle({ type: 'listenStart', id: 'a', options: { detector: 'decision' } });
+    await settle();
+    await say('a', Array.from({ length: 14 }, (_, i) => `This is the sentence number ${i} about the moon.`).join(' '));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(sizes).toEqual([6, 6, 2]);
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it('answers checks, and reports unusable replies', async () => {

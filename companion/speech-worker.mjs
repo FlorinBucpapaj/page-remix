@@ -238,8 +238,8 @@ async function finish() {
 
 const SECOND = 16000 / FRAME; // frames per second
 const PHRASE_PRE = 8; // ~250 ms kept from before speech
-const PHRASE_PAUSE = Math.round(0.7 * SECOND); // a pause this long ends a phrase
-const LONG_PHRASE = 8 * SECOND; // from here on a short pause is enough
+const PHRASE_PAUSE = Math.round(0.5 * SECOND); // a pause this long ends a phrase
+const LONG_PHRASE = 3.5 * SECOND; // from here on a short pause is enough
 const LONG_PAUSE = Math.round(0.3 * SECOND);
 const MAX_PHRASE = 20 * SECOND; // no pause at all: cut at the quietest recent moment
 const MIN_SPEECH = 6; // under ~200 ms of speech is a click or a cough

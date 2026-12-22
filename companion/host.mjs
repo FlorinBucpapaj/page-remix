@@ -8,7 +8,8 @@
  * - The agent runs in an empty folder. Its only tools are the browser tools the
  *   side panel offers (see mcp.mjs); the panel runs them in your tab, and asks
  *   you first unless you chose "Act without asking".
- * - No network server, no ports. Tool calls travel over a private local pipe
+ * - No network server and no ports, except that live fact-check can run a local
+ *   model server for this computer only (decision.mjs). Tool calls travel over a private local pipe
  *   with a random name and token that live only as long as one reply.
  *
  * Protocol (JSON, Chrome's 4-byte length prefix):

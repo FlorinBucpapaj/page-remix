@@ -56,7 +56,7 @@ export interface InstalledMod {
 /** Live fact-check: settings of mods with a `listen` change. */
 export interface ListenPrefs {
   /** what picks claims and questions out of the transcript */
-  detector: 'claude' | 'codex' | 'jev' | 'local';
+  detector: 'claude' | 'codex' | 'jev' | 'local' | 'decision';
   /** model of the Claude or ChatGPT login used for picking (null: the default small one) */
   pickModel: { claude: string | null; codex: string | null };
   /** seconds of speech collected before a subscription model is asked */
@@ -143,7 +143,7 @@ function normalizeListen(r: Partial<ListenPrefs> = {}): ListenPrefs {
   const flag = (k: 'claims' | 'questions' | 'autoAnswer' | 'autoCheck' | 'web') => (typeof r[k] === 'boolean' ? r[k] : d[k]);
   const name = (v: unknown) => (typeof v === 'string' && /^[A-Za-z0-9._:-]{1,80}$/.test(v) ? v : null);
   return {
-    detector: one(r.detector, ['claude', 'codex', 'jev', 'local'], d.detector),
+    detector: one(r.detector, ['claude', 'codex', 'jev', 'local', 'decision'], d.detector),
     pickModel: { claude: name(r.pickModel?.claude), codex: name(r.pickModel?.codex) },
     everySeconds: clamp(r.everySeconds, LISTEN_RANGES.everySeconds, d.everySeconds),
     start: one(r.start, ['button', 'auto'], d.start),

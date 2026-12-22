@@ -14,7 +14,7 @@ interface Companion {
   state: 'checking' | 'missing' | 'old' | 'ready';
   agents: Agent[];
   speech?: { available: boolean; reason?: string; model?: string };
-  listen?: { local: boolean; jevKey: 'saved' | 'environment' | null };
+  listen?: { local: boolean; decision?: string | null; jevKey: 'saved' | 'environment' | null };
 }
 
 function useCompanion() {
@@ -26,7 +26,7 @@ function useCompanion() {
     p.onMessage.addListener((m: any) => {
       if (closed) return;
       if (m.type === 'hello') set({ state: m.listen ? 'ready' : 'old', agents: m.agents ?? [], speech: m.speech, listen: m.listen });
-      else if (m.type === 'listenInfo') set((x) => ({ ...x, listen: { local: m.local, jevKey: m.jevKey } }));
+      else if (m.type === 'listenInfo') set((x) => ({ ...x, listen: { local: m.local, decision: m.decision, jevKey: m.jevKey } }));
     });
     p.onDisconnect.addListener(() => {
       void browser.runtime.lastError;
@@ -273,7 +273,8 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
             { id: 'claude', label: 'Claude, small model', disabled: missing('claude'), hint: missing('claude') ? 'Claude Code was not found on this computer.' : 'Rewrites each claim so it reads well. Counts toward your Claude plan.' },
             { id: 'codex', label: 'ChatGPT, small model', disabled: missing('codex'), hint: missing('codex') ? 'Codex was not found on this computer.' : 'Like Claude, but slower to answer. Counts toward your ChatGPT plan.' },
             { id: 'jev', label: 'Decision model (TypeSafe Jev)', hint: 'The quickest online option. Shows sentences as they were said. Costs about a cent per hour of video.' },
-            { id: 'local', label: 'On this computer', disabled: companion.state === 'ready' && !companion.listen?.local, hint: companion.state === 'ready' && !companion.listen?.local ? 'The local claim model is not installed.' : 'Free, and the transcript stays here until you check something. Misses more claims.' },
+            { id: 'decision', label: 'On this computer, decision model', disabled: companion.state === 'ready' && !companion.listen?.decision, hint: companion.state === 'ready' && !companion.listen?.decision ? 'No local decision model is installed.' : 'Free, and the transcript stays here until you check something. Uses the graphics card while it listens.' },
+            { id: 'local', label: 'On this computer, small model', disabled: companion.state === 'ready' && !companion.listen?.local, hint: companion.state === 'ready' && !companion.listen?.local ? 'The local claim model is not installed.' : 'Also free and private. Needs no graphics card, but misses more claims.' },
           ]}
         />
         {l.detector === 'jev' && companion.state === 'ready' && <KeyField found={companion.listen?.jevKey ?? null} onSave={companion.saveKey} />}
@@ -344,7 +345,7 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
 
       <p className="small muted">
         The sound is turned into text on this computer and never saved.{' '}
-        {l.detector === 'local' ? 'Only what you check, with the words around it, is sent to the model you chose.' : 'The text is sent to the model that finds claims, and what you check to the model that answers.'}
+        {l.detector === 'local' || l.detector === 'decision' ? 'Only what you check, with the words around it, is sent to the model you chose.' : 'The text is sent to the model that finds claims, and what you check to the model that answers.'}
       </p>
     </div>
   );

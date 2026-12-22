@@ -135,9 +135,41 @@ export function jevPicks(answers, lines) {
   return out;
 }
 
-/** The decision model can't rewrite, so spoken lead-ins are cut from the sentence itself. */
+// ------------------------------------------------------------ a local decision model (decision.mjs)
+
+/** Chosen on labelled transcripts for d3-mini 4B; 0.8 to 0.92 all work about as well. */
+export const DECISION_CLAIM = 0.88;
+export const DECISION_QUESTION = 0.5;
+
+/**
+ * One question per sentence. The open models answer Jev's "is it a checkable
+ * fact" well, but the two others poorly: combining all three made them worse,
+ * and one question takes a third of the time.
+ */
+export function decisionRequest(lines, before = []) {
+  const all = jevRequest(lines, before);
+  const questions = {};
+  lines.forEach((line, i) => {
+    if (wordCount(line) < 4) return;
+    const id = `${isQuestion(line) ? 'ask' : 'fact'}${i}`;
+    questions[id] = all.questions[id];
+  });
+  return { state: all.state, questions };
+}
+
+export function decisionPicks(answers, lines) {
+  return lines.flatMap((said, i) => {
+    if (wordCount(said) < 4) return [];
+    const question = isQuestion(said);
+    const p = answers?.[`${question ? 'ask' : 'fact'}${i}`]?.noul;
+    if (typeof p !== 'number') throw new Error('The local decision model sent an incomplete answer.');
+    return p >= (question ? DECISION_QUESTION : DECISION_CLAIM) ? [{ kind: question ? 'question' : 'claim', text: tidy(said), said }] : [];
+  });
+}
+
+/** Decision models can't rewrite, so spoken lead-ins are cut from the sentence itself. */
 export function tidy(s) {
-  const t = s.replace(/^(?:(?:so|and|but|well|okay|ok|yeah|right|like|um|uh|anyway|all right|alright|by the way|you know|i mean|wait|dude|chat)\b[,.]?\s+)+/i, '');
+  const t = s.replace(/^(?:(?:so|and|but|oh|well|okay|ok|yeah|right|like|um|uh|anyway|all right|alright|by the way|you know|i mean|wait|dude|chat)\b[,.]?\s+)+/i, '');
   // "By the way Chad, what is…" (names and lead-ins are often misheard)
   const v = isQuestion(t) ? t.replace(/^(?:[A-Za-z']+ ){0,4}[A-Za-z']+,\s+(?=(?:what|who|when|where|which|how|is it true)\b)/i, '') : t;
   const u = v.length >= 8 ? v : s;
