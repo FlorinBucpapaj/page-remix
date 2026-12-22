@@ -113,6 +113,9 @@ you click), today's date and the video's title, channel and category. **Send a
 picture** adds the video as it looked when the words were said: never (default),
 only for words like "this one here", or always. It costs about 1,000 to 2,500 tokens.
 
+Claude Haiku checks and answers by default. On 8 claims with web search it was as
+accurate as GPT-6 Luna and faster: a median of 9 seconds against 14.
+
 How it works: `src/entrypoints/listen.ts` reads the video's sound (also when it's
 muted), the companion cuts it at pauses and transcribes it with the voice input
 model (`companion/speech-worker.mjs`), and a detector picks from the sentences

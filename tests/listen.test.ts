@@ -8,6 +8,7 @@ import * as text from '../companion/listen-text.mjs';
 import { claudeReply, codexReply, createListener, onceArgs, sweep } from '../companion/listen.mjs';
 import { parseMod, summarizePermissions } from '@/core/validate';
 import { Downsampler } from '@/lib/listen/capture';
+import { CHECK_DEFAULTS } from '@/lib/listen/background';
 import { pointsAtScreen } from '@/lib/listen/protocol';
 import { DEFAULT_LISTEN, normalizePrefs } from '@/lib/storage';
 import liveFactCheck from '../mods/global-live-fact-check.sitemod.json';
@@ -228,6 +229,12 @@ describe('what a check is told', () => {
     );
     expect(text.checkPrompt('question', { text: 'Why?', today })).toBe('Today: 22 December 2026\nQuestion: Why?');
     expect(text.aboutLine({ title: { x: 1 }, channel: 5 })).toBe('');
+  });
+
+  it('is checked by Claude Haiku unless changed', () => {
+    const { checker } = normalizePrefs({}).listen;
+    expect(checker).toEqual({ agent: 'claude', model: null, effort: null });
+    expect(CHECK_DEFAULTS[checker.agent]).toMatch(/haiku/);
   });
 
   it('knows when words are about the screen', () => {

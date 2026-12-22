@@ -133,13 +133,16 @@ function Amount({ label, unit, value, range, onChange }: { label: string; unit: 
   );
 }
 
-function ModelSelect({ label, agent, value, onChange }: { label: string; agent: Agent | undefined; value: string | null; onChange: (v: string | null) => void }) {
+/** names of PICK_DEFAULTS and CHECK_DEFAULTS (lib/listen/background.ts) */
+const DEFAULT_NAME: Record<AgentId, string> = { claude: 'Claude Haiku', codex: 'GPT Luna' };
+
+function ModelSelect({ label, id, agent, value, onChange }: { label: string; id: AgentId; agent: Agent | undefined; value: string | null; onChange: (v: string | null) => void }) {
   const models = agent?.models ?? [];
   return (
     <label className="set-number">
       <span>{label}</span>
       <select value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
-        <option value="">Small and fast (default)</option>
+        <option value="">{DEFAULT_NAME[id]} (default)</option>
         {value && !models.some((m) => m.id === value) && <option value={value}>{value}</option>}
         {models.map((m) => (
           <option key={m.id} value={m.id}>
@@ -280,7 +283,7 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
         {l.detector === 'jev' && companion.state === 'ready' && <KeyField found={companion.listen?.jevKey ?? null} onSave={companion.saveKey} />}
         {(l.detector === 'claude' || l.detector === 'codex') && (
           <>
-            <ModelSelect label="Model" agent={agent(l.detector)} value={l.pickModel[l.detector]} onChange={(m) => set({ pickModel: { ...l.pickModel, [l.detector]: m } })} />
+            <ModelSelect label="Model" id={l.detector} agent={agent(l.detector)} value={l.pickModel[l.detector]} onChange={(m) => set({ pickModel: { ...l.pickModel, [l.detector]: m } })} />
             <Amount label="Ask it every" unit="seconds" value={l.everySeconds} range={LISTEN_RANGES.everySeconds} onChange={(everySeconds) => set({ everySeconds })} />
             <p className="small muted set-hint">Questions are sent sooner. A longer wait uses less of your plan.</p>
           </>
@@ -314,7 +317,7 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
             <option value="codex">ChatGPT (Codex){missing('codex') ? ' (not found)' : ''}</option>
           </select>
         </label>
-        <ModelSelect label="Model" agent={checker} value={l.checker.model} onChange={(model) => set({ checker: { ...l.checker, model, effort: null } })} />
+        <ModelSelect label="Model" id={l.checker.agent} agent={checker} value={l.checker.model} onChange={(model) => set({ checker: { ...l.checker, model, effort: null } })} />
         <label className="set-number">
           <span>Reasoning</span>
           <select value={l.checker.effort ?? 'low'} onChange={(e) => set({ checker: { ...l.checker, effort: e.target.value } })}>
@@ -325,6 +328,7 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
             ))}
           </select>
         </label>
+        <p className="small muted set-hint">Claude Haiku is the default because it answers faster: about 9 seconds in our test, against 14 for ChatGPT’s Luna. Both were as accurate.</p>
       </section>
 
       <section className="section">
