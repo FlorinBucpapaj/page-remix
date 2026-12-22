@@ -111,6 +111,7 @@ try {
   const [a, b] = [await state('space'), await state('history')];
   assert.ok(!a.items.some((i) => /wall|sun/i.test(i.text)) && !b.items.some((i) => /milky|australia/i.test(i.text)), 'items stay with their own video');
   assert.ok(![...a.items, ...b.items].some((i) => /pizza|song|microphone|watching/i.test(i.text)), 'small talk is left out');
+  assert.equal(a.items[0].about?.title, 'space', 'items know which video they are from');
   step(`found: ${[...a.items, ...b.items].map((i) => `${i.kind} "${i.text}"`).join(', ')}`);
 
   const first = pages.space;

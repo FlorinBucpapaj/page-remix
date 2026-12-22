@@ -15,12 +15,13 @@
  *   -> {type:'listenOptions', id, options}         change them while listening
  *   -> {type:'listenAudio', id, pcm, flush?}       pcm: base64 of 16 kHz mono Int16; flush: the video paused or jumped
  *        <- {type:'listen', id, event:'heard', text}
- *        <- {type:'listen', id, event:'items', items: [{id, kind, text, said, context}]}
+ *        <- {type:'listen', id, event:'items', items: [{id, kind, text, said, context, ago}]}   ago: ms since it was heard
  *        <- {type:'listen', id, event:'language', english}   false: this doesn't sound like English, so nothing is picked
  *        <- {type:'listen', id, event:'problem', message}    a detector call failed; '' when it works again
  *        <- {type:'listen', id, event:'error', code, message}   listening stopped
  *   -> {type:'listenStop', id}
- *   -> {type:'listenCheck', id, kind, text, said, context, agent, model, effort, web}
+ *   -> {type:'listenCheck', id, kind, text, said, context, about?, picture?, agent, model, effort, web}
+ *        about: {title, channel, topic, site, published} of the video; picture: base64 JPEG of it at that moment
  *        <- {type:'listenAnswer', id, ok:true, verdict?, answer, source} or {…, ok:false, message}
  *   -> {type:'listenCheckCancel', id}
  *   -> {type:'listenKey', key}   saves (or, empty, removes) the TypeSafe API key   <- {type:'listenInfo', …listenInfo()}
@@ -31,7 +32,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  checkPrompt, checkSystem, ENGLISH_SHARE, ENGLISH_WORDS, englishShare, decisionPicks, decisionRequest, isQuestion, jevPicks, jevRequest, parseCheck, parsePicks,
+  around, checkPrompt, checkSystem, ENGLISH_SHARE, ENGLISH_WORDS, englishShare, decisionPicks, decisionRequest, isQuestion, jevPicks, jevRequest, parseCheck, parsePicks,
   localPicks, PICK_SYSTEM, pickPrompt, sameItem, splitSentences, wordCount,
 } from './listen-text.mjs';
 import { askDecision, decisionModel, stopDecision, warmDecision } from './decision.mjs';
@@ -68,19 +69,20 @@ const NAME = /^[A-Za-z0-9._:-]{1,80}$/;
 const EFFORT = /^(minimal|low|medium|high|xhigh|max|ultra)$/;
 
 /** Arguments for one answer without history, tools (other than web search) or the user's own settings. */
-export function onceArgs({ agent, model, effort, web, systemFile }) {
+export function onceArgs({ agent, model, effort, web, systemFile, pictureFile }) {
   if (model && !NAME.test(model)) throw new Error('Bad model name');
   if (effort && !EFFORT.test(effort)) throw new Error('Bad reasoning level');
   if (agent === 'claude')
     return [
-      '-p', '--output-format', 'text', '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '',
+      // a picture can only be sent as a JSON message, and that needs JSON back
+      '-p', ...(pictureFile ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'text']), '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '',
       '--system-prompt-file', systemFile,
       '--tools', web ? 'WebSearch' : '', ...(web ? ['--allowedTools', 'WebSearch'] : []),
       ...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : []),
     ];
   if (agent === 'codex')
     return [
-      'exec', '--json', '--skip-git-repo-check', '--ephemeral', '--sandbox', 'read-only', '--color', 'never',
+      'exec', '--json', '--skip-git-repo-check', '--ephemeral', '--sandbox', 'read-only', ...(pictureFile ? ['-i', pictureFile] : []), '--color', 'never',
       ...(model ? ['-m', model] : []), ...(effort ? ['-c', `model_reasoning_effort='${effort}'`] : []),
       '-c', `web_search='${web ? 'live' : 'disabled'}'`, '-',
     ];
@@ -105,6 +107,38 @@ export function codexReply(out) {
   return text;
 }
 
+/** The answer in Claude's event stream (used when a picture is sent). */
+export function claudeReply(out) {
+  for (const line of out.split('\n').reverse()) {
+    let ev;
+    try {
+      ev = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (ev.type !== 'result') continue;
+    if (ev.is_error || typeof ev.result !== 'string') throw new Error(String(ev.result || 'The agent failed.'));
+    return ev.result;
+  }
+  return '';
+}
+
+/** Base64 of a JPEG of a sensible size, or ''. */
+const jpeg = (b64) => (typeof b64 === 'string' && b64.length < 2_000_000 && /^\/9j\/[A-Za-z0-9+/]+=*$/.test(b64) ? b64 : '');
+
+const TEMP_FILE = /^listen-[0-9a-f]{8}\.(txt|jpg)$/;
+/** Removes files of calls that never finished because the companion was closed. No call takes this long. */
+export function sweep(workdir, olderThanMs = 5 * 60_000) {
+  try {
+    for (const f of fs.readdirSync(workdir)) {
+      const file = path.join(workdir, f);
+      if (TEMP_FILE.test(f) && Date.now() - fs.statSync(file).mtimeMs >= olderThanMs) fs.rmSync(file, { force: true });
+    }
+  } catch {
+    /* no folder yet, or a file still in use: next time */
+  }
+}
+
 /**
  * @param deps shellArgs, kill, workdir: from host.mjs; worker: {start, request} from speech.mjs;
  *   ask, fetch, decide: replaced in tests
@@ -112,21 +146,33 @@ export function codexReply(out) {
 export function createListener({ send, shellArgs, kill, workdir, worker, ask, fetch: doFetch = globalThis.fetch, decide = askDecision, now = Date.now }) {
   /** running CLI calls: child -> what it is for */
   const children = new Map();
+  /** removes the files of a running call */
+  const cleaners = new Set();
+  sweep(workdir);
   const askCli = ask ?? ((opts) => runOnce(opts));
 
-  function runOnce({ agent, model, effort, web, system, prompt, owner, timeoutMs = 60_000 }) {
+  function runOnce({ agent, model, effort, web, system, prompt, picture, owner, timeoutMs = 60_000 }) {
     return new Promise((resolve, reject) => {
       fs.mkdirSync(workdir, { recursive: true });
+      const name = `listen-${randomUUID().slice(0, 8)}`;
       let systemFile;
+      /** only Codex reads the picture from a file; its name is relative to workdir */
+      const pictureFile = picture ? `${name}.jpg` : undefined;
+      const clean = () => {
+        cleaners.delete(clean);
+        if (systemFile) fs.rmSync(systemFile, { force: true });
+        if (pictureFile) fs.rmSync(path.join(workdir, pictureFile), { force: true });
+      };
+      cleaners.add(clean);
       let child;
       try {
         if (agent === 'claude') {
-          systemFile = path.join(workdir, `listen-${randomUUID().slice(0, 8)}.txt`);
+          systemFile = path.join(workdir, `${name}.txt`);
           fs.writeFileSync(systemFile, system);
-        }
-        child = spawn(agent, shellArgs(onceArgs({ agent, model, effort, web, systemFile })), { cwd: workdir, shell: isWin, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+        } else if (pictureFile) fs.writeFileSync(path.join(workdir, pictureFile), Buffer.from(picture, 'base64'));
+        child = spawn(agent, shellArgs(onceArgs({ agent, model, effort, web, systemFile, pictureFile })), { cwd: workdir, shell: isWin, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
       } catch (e) {
-        if (systemFile) fs.rmSync(systemFile, { force: true });
+        clean();
         return reject(e);
       }
       children.set(child, owner);
@@ -142,7 +188,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
       const done = () => {
         clearTimeout(timer);
         children.delete(child);
-        if (systemFile) fs.rmSync(systemFile, { force: true });
+        clean();
       };
       child.on('error', (e) => {
         done();
@@ -152,7 +198,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
         done();
         if (timedOut) return reject(new Error('The model took too long to answer.'));
         try {
-          const text = agent === 'codex' ? codexReply(out) : out;
+          const text = agent === 'codex' ? codexReply(out) : picture ? claudeReply(out) : out;
           if (code !== 0) throw new Error((text || err).trim().split('\n').pop() || `${agent} exited with code ${code}`);
           resolve(text);
         } catch (e) {
@@ -161,7 +207,12 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
       });
       child.stdin.on('error', () => {});
       // Codex has no option for a system prompt, so its instructions come first
-      child.stdin.end(agent === 'codex' ? `${system}\n\n${prompt}` : prompt);
+      if (agent === 'codex') child.stdin.end(`${system}\n\n${prompt}`);
+      else if (!picture) child.stdin.end(prompt);
+      else {
+        const content = [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: picture } }, { type: 'text', text: prompt }];
+        child.stdin.end(`${JSON.stringify({ type: 'user', message: { role: 'user', content } })}\n`);
+      }
     });
   }
 
@@ -201,6 +252,12 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
   // ------------------------------------------------------------ videos
 
   const videos = new Map();
+  /**
+   * item id -> where it was said: the video's transcript, which keeps growing, and the sentence's
+   * place in it. Outlives the video's session, so a card can still be checked after listening stopped.
+   */
+  const places = new Map();
+  const MAX_PLACES = 300;
   /** The speech model does one thing at a time, for all videos. */
   let chain = Promise.resolve();
   const inTurn = (fn) => {
@@ -244,7 +301,8 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
 
   async function detect(v) {
     if (v.busy || videos.get(v.id) !== v) return;
-    const batch = v.waiting.splice(0, v.options.detector === 'decision' ? DECISION_LINES : MAX_LINES).map((l) => l.text);
+    const lines = v.waiting.splice(0, v.options.detector === 'decision' ? DECISION_LINES : MAX_LINES);
+    const batch = lines.map((l) => l.text);
     if (!batch.length) return;
     v.busy = true;
     v.lastPick = now();
@@ -262,13 +320,17 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
         v.recent = [...v.recent, p.text].slice(-40);
         const at = batch.indexOf(p.said);
         const context = [...before, ...batch].slice(Math.max(0, before.length + at - 3), before.length + at + 3).join(' ');
-        items.push({ id: `${v.id}:${randomUUID().slice(0, 8)}`, kind: p.kind, text: p.text, said: p.said, context: context.slice(0, 1200) });
+        const id = `${v.id}:${randomUUID().slice(0, 8)}`;
+        const line = lines[at] ?? lines[lines.length - 1];
+        places.set(id, { log: v.log, n: line.n });
+        if (places.size > MAX_PLACES) places.delete(places.keys().next().value);
+        items.push({ id, kind: p.kind, text: p.text, said: p.said, context: context.slice(0, 1200), ago: Math.max(0, now() - line.heard) });
       }
       if (items.length) tell(v, 'items', { items });
     } catch (e) {
       v.failures++;
       // tried once more with the next batch; after that these sentences are old news
-      if (v.failures === 1) v.waiting.unshift(...batch.map((text) => ({ text, at: v.lastPick })));
+      if (v.failures === 1) v.waiting.unshift(...lines.map((l) => ({ ...l, at: v.lastPick })));
       tell(v, 'problem', { message: String(e?.message ?? e) });
     } finally {
       v.done = [...v.done, ...batch].slice(-12);
@@ -289,7 +351,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
       }
     }
     if (!v.english) return;
-    for (const text of splitSentences(phrase)) v.waiting.push({ text, at: now() });
+    for (const text of splitSentences(phrase)) v.waiting.push({ text, at: now(), heard: now(), n: v.log.push(text) - 1 });
     v.waiting = v.waiting.slice(-MAX_WAITING);
     schedule(v);
   }
@@ -311,7 +373,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
 
   function start(id, options) {
     stop(id);
-    const v = { id, options: readOptions(options), waiting: [], done: [], recent: [], words: '', english: true, busy: false, failures: 0, lastPick: 0, queued: 0, timer: undefined };
+    const v = { id, options: readOptions(options), waiting: [], done: [], log: [], recent: [], words: '', english: true, busy: false, failures: 0, lastPick: 0, queued: 0, timer: undefined };
     videos.set(id, v);
     inTurn(async () => {
       if (videos.get(id) !== v) return;
@@ -370,10 +432,13 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
     try {
       const kind = m.kind === 'question' ? 'question' : 'claim';
       const str = (s, n) => String(s ?? '').slice(0, n);
+      const place = places.get(m.id);
+      const words = place ? around(place.log, place.n) : { context: str(m.context, 1500) };
+      const picture = jpeg(m.picture);
       const reply = await askCli({
-        agent: m.agent, model: m.model, effort: m.effort, web: m.web !== false, owner: `check:${m.id}`, timeoutMs: 120_000,
+        agent: m.agent, model: m.model, effort: m.effort, web: m.web !== false, owner: `check:${m.id}`, timeoutMs: 120_000, picture,
         system: checkSystem(kind, m.web !== false),
-        prompt: checkPrompt(kind, str(m.text, 400), str(m.said, 600), str(m.context, 1500)),
+        prompt: checkPrompt(kind, { text: str(m.text, 400), said: str(m.said, 600), ...words, about: m.about, picture: !!picture }),
       });
       answer({ ok: true, ...parseCheck(kind, reply) });
     } catch (e) {
@@ -417,6 +482,13 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
     quit() {
       stopDecision();
       for (const child of children.keys()) kill(child);
+      for (const clean of [...cleaners]) {
+        try {
+          clean();
+        } catch {
+          /* still in use: swept at the next start */
+        }
+      }
     },
   };
 }

@@ -108,6 +108,11 @@ side panel lists everything heard in the tab and has the settings: start by itse
 answers with an hourly limit, and where and how long cards show (10 seconds unless
 changed; hover over the countdown on a card to pin it).
 
+A check sends the claim, up to 10 sentences before and after it (as of the moment
+you click), today's date and the video's title, channel and category. **Send a
+picture** adds the video as it looked when the words were said: never (default),
+only for words like "this one here", or always. It costs about 1,000 to 2,500 tokens.
+
 How it works: `src/entrypoints/listen.ts` reads the video's sound (also when it's
 muted), the companion cuts it at pauses and transcribes it with the voice input
 model (`companion/speech-worker.mjs`), and a detector picks from the sentences

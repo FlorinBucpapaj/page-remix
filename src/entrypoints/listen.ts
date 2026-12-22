@@ -9,6 +9,7 @@
 import { browser, type Browser } from 'wxt/browser';
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script';
 import { extensionAlive, sendToExtension } from '@/lib/context';
+import { aboutVideo, VideoPictures } from '@/lib/listen/about';
 import { VideoSound } from '@/lib/listen/capture';
 import { LISTEN_PORT, VERDICT_LABEL, type ListenItem, type PageSettings, type VideoEvent, type VideoRequest } from '@/lib/listen/protocol';
 
@@ -152,10 +153,14 @@ export default defineUnlistedScript(() => {
     private page = '';
     private swapped = false;
     private sound: VideoSound;
+    private pictures: VideoPictures;
+    /** the video's details, as last sent */
+    private about = '';
     /** stopped by the user: don't start this one by itself again */
     private declined = false;
 
     constructor(readonly video: HTMLVideoElement) {
+      this.pictures = new VideoPictures(video);
       this.sound = new VideoSound(
         video,
         (pcm, flush) => this.post({ type: 'audio', pcm, flush }),
@@ -197,6 +202,7 @@ export default defineUnlistedScript(() => {
       this.state = 'starting';
       this.problem = '';
       for (const c of [...this.cards]) if (c.item.state === 'new' && !c.pinned) this.drop(c); // the side panel keeps them
+      this.pictures.clear();
       this.post({ type: 'stop' });
       this.post({ type: 'start' });
       this.render();
@@ -205,10 +211,27 @@ export default defineUnlistedScript(() => {
     /** Once a second: is this video still being heard? */
     checkSound() {
       if (this.state === 'off') return;
+      this.describe();
+      if (settings?.pictures) void this.pictures.take();
       const deaf = !this.sound.check();
       if (deaf === this.deaf) return;
       this.deaf = deaf;
       this.render();
+    }
+
+    /** Tells the background what is playing, when that changed. */
+    private describe() {
+      const about = aboutVideo();
+      const key = JSON.stringify(about);
+      if (key === this.about) return;
+      this.about = key;
+      this.post({ type: 'about', about });
+    }
+
+    /** What the video showed when this was said. The words took about a second to become text. */
+    private async sendPicture(id: string, ago: number) {
+      const jpeg = await this.pictures.at(Date.now() - ago - 1000);
+      if (jpeg) this.post({ type: 'picture', id, jpeg });
     }
 
     private post(m: VideoRequest) {
@@ -245,6 +268,8 @@ export default defineUnlistedScript(() => {
       this.page = pageId();
       this.swapped = false;
       this.say('');
+      this.about = '';
+      this.describe();
       this.post({ type: 'start' });
       this.sound.start();
       this.render();
@@ -255,6 +280,7 @@ export default defineUnlistedScript(() => {
       const was = this.state;
       this.state = 'off';
       this.sound.stop();
+      this.pictures.clear();
       this.problem = '';
       this.deaf = false;
       if (was !== 'off') {
@@ -283,7 +309,10 @@ export default defineUnlistedScript(() => {
     private onEvent(ev: VideoEvent) {
       if (ev.type === 'ready') {
         if (this.state === 'starting') this.state = 'on';
-      } else if (ev.type === 'item') this.showItem(ev.item);
+      } else if (ev.type === 'item') {
+        if (ev.ago !== undefined && settings?.pictures) void this.sendPicture(ev.item.id, ev.ago);
+        this.showItem(ev.item);
+      }
       else if (ev.type === 'problem') {
         if (ev.message !== this.problem) this.say(ev.message);
         this.problem = ev.message;

@@ -81,6 +81,8 @@ export interface ListenPrefs {
   checker: { agent: 'claude' | 'codex'; model: string | null; effort: string | null };
   /** let it search the web */
   web: boolean;
+  /** send a picture of the video along: 'pointing' only when the words mean something on the screen */
+  picture: 'never' | 'pointing' | 'always';
 }
 
 export const LISTEN_RANGES = { everySeconds: [10, 120], cardSeconds: [0, 120], autoPerHour: [1, 200] } as const satisfies Record<string, readonly [number, number]>;
@@ -101,6 +103,7 @@ export const DEFAULT_LISTEN: ListenPrefs = {
   autoPerHour: 30,
   checker: { agent: 'claude', model: null, effort: null },
   web: true,
+  picture: 'never',
 };
 
 export interface Prefs {
@@ -158,6 +161,7 @@ function normalizeListen(r: Partial<ListenPrefs> = {}): ListenPrefs {
     autoPerHour: clamp(r.autoPerHour, LISTEN_RANGES.autoPerHour, d.autoPerHour),
     checker: { agent: one(r.checker?.agent, ['claude', 'codex'], d.checker.agent), model: name(r.checker?.model), effort: name(r.checker?.effort) },
     web: flag('web'),
+    picture: one(r.picture, ['never', 'pointing', 'always'], d.picture),
   };
 }
 

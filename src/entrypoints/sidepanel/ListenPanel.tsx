@@ -296,6 +296,18 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
         )}
         <Check label="Search the web" value={l.web} onChange={(web) => set({ web })} />
         <label className="set-number">
+          <span>Send a picture</span>
+          <select value={l.picture} onChange={(e) => set({ picture: e.target.value as ListenPrefs['picture'] })}>
+            <option value="never">Never</option>
+            <option value="pointing">When it's about the screen</option>
+            <option value="always">Always</option>
+          </select>
+        </label>
+        <p className="small muted set-hint">
+          {l.picture === 'pointing' ? 'For words like "this one here" or "as you can see". ' : ''}
+          Shows the AI the video at that moment, including anyone in it. Uses about a quarter more of your plan per check.
+        </p>
+        <label className="set-number">
           <span>Use</span>
           <select value={l.checker.agent} onChange={(e) => set({ checker: { agent: e.target.value as AgentId, model: null, effort: null } })}>
             <option value="claude">Claude{missing('claude') ? ' (not found)' : ''}</option>
@@ -345,7 +357,7 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
 
       <p className="small muted">
         The sound is turned into text on this computer and never saved.{' '}
-        {l.detector === 'local' || l.detector === 'decision' ? 'Only what you check, with the words around it, is sent to the model you chose.' : 'The text is sent to the model that finds claims, and what you check to the model that answers.'}
+        {l.detector === 'local' || l.detector === 'decision' ? 'Only what you check is sent to the model you chose, with the words around it and the video’s title and channel.' : 'The text is sent to the model that finds claims. What you check goes to the model that answers, with the words around it and the video’s title and channel.'}
       </p>
     </div>
   );

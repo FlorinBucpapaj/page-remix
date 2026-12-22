@@ -114,7 +114,8 @@ export function PermissionList({ mod, hideCode }: { mod: Mod; hideCode?: boolean
         <li>
           <strong>Sends to AI:</strong> the transcript of a video, only while you listen to it, to the model you choose in the mod's settings
           (your Claude or ChatGPT login, or TypeSafe). A detector that runs on this computer is there too. Claims you check, and questions, go
-          to the model that answers them. The sound itself stays on this computer.
+          to the model that answers them, with the video's title and channel, and a picture of the video if you turn that on. The sound itself
+          stays on this computer.
         </li>
       )}
       <li className="perm-always">

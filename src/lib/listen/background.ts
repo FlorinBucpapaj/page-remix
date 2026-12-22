@@ -10,7 +10,7 @@
 import { browser, type Browser } from 'wxt/browser';
 import { connectCompanion } from '@/lib/companion';
 import { getPrefs, type ListenPrefs } from '@/lib/storage';
-import { LISTEN_PORT, NOT_ENGLISH, tabKey, type ListenItem, type TabListen, type VideoEvent, type VideoRequest } from './protocol';
+import { LISTEN_PORT, NOT_ENGLISH, pointsAtScreen, tabKey, type ListenItem, type TabListen, type VideoAbout, type VideoEvent, type VideoRequest } from './protocol';
 
 type Port = Browser.runtime.Port;
 
@@ -19,6 +19,7 @@ interface Session {
   port: Port;
   tabId: number;
   started: boolean;
+  about?: VideoAbout;
 }
 
 /** small models that are good enough to pick; anything can be chosen in the settings */
@@ -27,8 +28,13 @@ export const CHECK_DEFAULTS = PICK_DEFAULTS;
 
 const IDLE_MS = 2 * 60_000;
 const MAX_ITEMS = 100;
+const MAX_PICTURES = 40;
+/** how long a check waits for the page to hand over its picture */
+const PICTURE_MS = 1500;
 const HOUR = 60 * 60_000;
 const EMPTY: TabListen = { listening: 0, items: [], heard: '', problem: '' };
+
+const sessionOf = (itemId: string) => itemId.slice(0, itemId.lastIndexOf(':'));
 
 export function companionOptions(p: ListenPrefs) {
   const agent = p.detector === 'claude' || p.detector === 'codex' ? p.detector : null;
@@ -54,6 +60,8 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
   /** item id -> its tab, while it's being checked */
   const checking = new Map<string, number>();
   const tabs = new Map<number, TabListen>();
+  /** item id -> the video when it was said. In memory only: never stored, and gone with the page. */
+  const pictures = new Map<string, string>();
   let native: Port | null = null;
   let idle: ReturnType<typeof setTimeout> | undefined;
   let automatic: number[] = [];
@@ -101,7 +109,7 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
       const i = t.items.findIndex((x) => x.id === id);
       if (i >= 0) item = t.items[i] = { ...t.items[i], ...change };
     });
-    const s = sessions.get(id.slice(0, id.lastIndexOf(':')));
+    const s = sessions.get(sessionOf(id));
     if (item && s) post(s, { type: 'item', item });
     return item;
   }
@@ -165,12 +173,12 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
     else if (m.event === 'items') {
       const { listen } = await getPrefs();
       for (const raw of m.items as ListenItem[]) {
-        const item: ListenItem = { id: raw.id, kind: raw.kind, text: raw.text, said: raw.said, context: raw.context, at: Date.now(), state: 'new' };
+        const item: ListenItem = { id: raw.id, kind: raw.kind, text: raw.text, said: raw.said, context: raw.context, about: s.about, at: Date.now(), state: 'new' };
         const auto = (item.kind === 'question' ? listen.autoAnswer : listen.autoCheck) && mayAutomate(listen.autoPerHour);
         if (auto) item.state = 'checking';
         await update(s.tabId, (t) => void t.items.push(item));
-        post(s, { type: 'item', item });
-        if (auto) send(item, s.tabId, listen);
+        post(s, { type: 'item', item, ago: Number((raw as { ago?: number }).ago) || 0 });
+        if (auto) void send(item, s.tabId, listen);
       }
     }
   }
@@ -187,11 +195,18 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
     automatic.push(now);
     return true;
   }
-  function send(item: ListenItem, tabId: number, p: ListenPrefs) {
+  async function pictureOf(item: ListenItem, p: ListenPrefs): Promise<string | undefined> {
+    if (p.picture === 'never' || (p.picture === 'pointing' && !pointsAtScreen(item))) return;
+    for (const end = Date.now() + PICTURE_MS; !pictures.has(item.id) && Date.now() < end && sessions.has(sessionOf(item.id)); )
+      await new Promise((ok) => setTimeout(ok, 50));
+    return pictures.get(item.id);
+  }
+  async function send(item: ListenItem, tabId: number, p: ListenPrefs) {
     checking.set(item.id, tabId);
+    const picture = await pictureOf(item, p);
     const { agent, model, effort } = p.checker;
     toNative({
-      type: 'listenCheck', id: item.id, kind: item.kind, text: item.text, said: item.said, context: item.context,
+      type: 'listenCheck', id: item.id, kind: item.kind, text: item.text, said: item.said, context: item.context, about: item.about, picture,
       agent, model: model ?? CHECK_DEFAULTS[agent], effort: effort ?? 'low', web: p.web,
     });
   }
@@ -199,7 +214,7 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
     if (checking.has(id)) return;
     const { listen } = await getPrefs();
     const item = await setItem(tabId, id, { state: 'checking', error: undefined });
-    if (item && !checking.has(id)) send(item, tabId, listen);
+    if (item && !checking.has(id)) await send(item, tabId, listen);
   }
 
   // ------------------------------------------------------------ videos
@@ -236,15 +251,20 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
       else if (m.type === 'stop') stop(s);
       else if (m.type === 'audio') {
         if (s.started) toNative({ type: 'listenAudio', id: s.id, pcm: m.pcm, flush: m.flush });
-      } else if (typeof m.id === 'string' && m.id.startsWith(`${s.id}:`)) {
+      } else if (m.type === 'about') s.about = m.about;
+      else if (typeof m.id === 'string' && m.id.startsWith(`${s.id}:`)) {
         if (m.type === 'check') void check(tabId, m.id);
-        else if (m.type === 'dismiss') void setItem(tabId, m.id, { state: 'dismissed' });
+        else if (m.type === 'picture') {
+          pictures.set(m.id, m.jpeg);
+          if (pictures.size > MAX_PICTURES) pictures.delete(pictures.keys().next().value!);
+        } else if (m.type === 'dismiss') void setItem(tabId, m.id, { state: 'dismissed' });
       }
     });
     port.onDisconnect.addListener(() => {
       void browser.runtime.lastError; // a closing page ends its port with an error
       stop(s);
       sessions.delete(s.id);
+      for (const id of [...pictures.keys()]) if (sessionOf(id) === s.id) pictures.delete(id);
       void update(tabId, () => {});
     });
   });

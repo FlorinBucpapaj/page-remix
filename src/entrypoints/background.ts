@@ -273,7 +273,7 @@ export default defineBackground(() => {
     const on = (await modsForOrigin(pageOrigin)).some((im) => Object.values(im.mod.patches ?? {}).some((p) => p.type === 'listen' && urlMatches(p, page)));
     if (!on) return null;
     const { listen: l } = await getPrefs();
-    return { show: l.show, corner: l.corner, cardSeconds: l.cardSeconds, auto: l.start === 'auto' || l.autoSites.includes(new URL(pageOrigin).host) };
+    return { show: l.show, corner: l.corner, cardSeconds: l.cardSeconds, pictures: l.picture !== 'never', auto: l.start === 'auto' || l.autoSites.includes(new URL(pageOrigin).host) };
   }
 
   /** Voice input was just turned on: add the mic to pages that are already open. */

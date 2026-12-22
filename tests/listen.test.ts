@@ -1,10 +1,14 @@
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module of the companion
 import * as text from '../companion/listen-text.mjs';
 // @ts-expect-error plain JS module of the companion
-import { codexReply, createListener, onceArgs } from '../companion/listen.mjs';
+import { claudeReply, codexReply, createListener, onceArgs, sweep } from '../companion/listen.mjs';
 import { parseMod, summarizePermissions } from '@/core/validate';
 import { Downsampler } from '@/lib/listen/capture';
+import { pointsAtScreen } from '@/lib/listen/protocol';
 import { DEFAULT_LISTEN, normalizePrefs } from '@/lib/storage';
 import liveFactCheck from '../mods/global-live-fact-check.sitemod.json';
 
@@ -181,6 +185,30 @@ describe('listener', () => {
     expect(ask).not.toHaveBeenCalled();
   });
 
+  it('checks with everything said by then, also after the video stopped or changed', async () => {
+    listener.handle({ type: 'listenStart', id: 'a', options });
+    await settle();
+    ask.mockResolvedValueOnce('[{"n":13,"kind":"claim","text":"The Milky Way has 13 billion stars."}]');
+    for (let i = 1; i <= 12; i++) await say('a', `Sentence number ${i} is here.`);
+    await say('a', 'The Milky Way has 13 billion stars.');
+    await vi.advanceTimersByTimeAsync(21_000);
+    const [item] = events('a', 'items')[0].items;
+    expect(item.ago).toBeGreaterThan(1000);
+    await say('a', 'Sorry, I meant the Triangulum galaxy.');
+    listener.handle({ type: 'listenStop', id: 'a' });
+    listener.handle({ type: 'listenStart', id: 'a', options });
+    await settle();
+    await say('a', 'Another stream talks about pizza.');
+    ask.mockClear();
+    listener.handle({ type: 'listenCheck', ...item, agent: 'claude', picture: 'not a picture', about: { title: 'Space' } });
+    await settle();
+    const { prompt, picture } = (ask.mock.calls as any)[0][0];
+    expect(prompt).toMatch(/Video: "Space"/);
+    expect(prompt).toMatch(/Said before: Sentence number 3 .* number 12 is here\.\n/);
+    expect(prompt).toMatch(/Said after: Sorry, I meant the Triangulum galaxy\.$/);
+    expect(picture).toBe('');
+  });
+
   it('answers checks, and reports unusable replies', async () => {
     ask.mockResolvedValueOnce('{"verdict":"false","answer":"100 to 400 billion.","source":""}').mockResolvedValueOnce('hm');
     listener.handle({ type: 'listenCheck', id: 'x', kind: 'claim', text: 't', agent: 'claude' });
@@ -188,6 +216,46 @@ describe('listener', () => {
     await settle();
     expect(sent.find((m) => m.id === 'x')).toMatchObject({ type: 'listenAnswer', ok: true, verdict: 'false' });
     expect(sent.find((m) => m.id === 'y')).toMatchObject({ type: 'listenAnswer', ok: false });
+  });
+});
+
+describe('what a check is told', () => {
+  it('names the video and the day, and leaves out what is not known', () => {
+    const today = new Date(2026, 11, 22);
+    const about = { title: 'cooking up\n a game', channel: 'Someone', topic: 'Game Development', site: 'twitch.tv', published: '' };
+    expect(text.checkPrompt('claim', { text: 'It has 3 levels.', said: 'It has 3 levels.', before: 'My game is new.', after: 'No, four.', about, picture: true, today })).toBe(
+      ['Today: 22 December 2026', 'Video: "cooking up a game" by Someone on twitch.tv (category: Game Development)', 'Said before: My game is new.', 'Claim: It has 3 levels.', 'Said after: No, four.', 'The picture shows the video at about that moment.'].join('\n'),
+    );
+    expect(text.checkPrompt('question', { text: 'Why?', today })).toBe('Today: 22 December 2026\nQuestion: Why?');
+    expect(text.aboutLine({ title: { x: 1 }, channel: 5 })).toBe('');
+  });
+
+  it('knows when words are about the screen', () => {
+    const says = (said: string, context = said) => pointsAtScreen({ text: said, said, context });
+    for (const t of ['This one here is the tallest.', 'As you can see, sales doubled.', "What's that?", 'Look at this chart.', 'The one on the left costs more.']) expect(says(t), t).toBe(true);
+    for (const t of ['The Milky Way has 13 billion stars.', 'I left the city in 1990.', 'What is the capital of Australia?', 'That is why Rome fell.']) expect(says(t), t).toBe(false);
+    expect(says('Sales doubled in May.', 'So look at this graph. Sales doubled in May.')).toBe(true);
+  });
+
+  it('leaves no pictures behind, and touches nothing else', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'listen-'));
+    for (const f of ['listen-0a1b2c3d.jpg', 'listen-0a1b2c3d.txt', 'listen-notes.txt', 'other.jpg']) writeFileSync(path.join(dir, f), '');
+    sweep(dir);
+    expect(readdirSync(dir)).toHaveLength(4); // a call that is still running
+    sweep(dir, 0);
+    expect(readdirSync(dir).sort()).toEqual(['listen-notes.txt', 'other.jpg']);
+    rmSync(dir, { recursive: true });
+    expect(() => sweep(dir)).not.toThrow();
+  });
+
+  it('sends a picture as a JSON message or a file, and only then', () => {
+    expect(onceArgs({ agent: 'claude', systemFile: 's' })).not.toContain('stream-json');
+    expect(onceArgs({ agent: 'claude', systemFile: 's', pictureFile: 'p.jpg' })).toContain('--input-format');
+    const codex = onceArgs({ agent: 'codex', pictureFile: 'p.jpg' });
+    // -i takes several files, so an option has to follow it
+    expect(codex.slice(codex.indexOf('-i'), codex.indexOf('-i') + 3)).toEqual(['-i', 'p.jpg', '--color']);
+    expect(claudeReply('{"type":"system"}\n{"type":"result","result":"yes"}\n')).toBe('yes');
+    expect(() => claudeReply('{"type":"result","is_error":true,"result":"limit"}')).toThrow('limit');
   });
 });
 
