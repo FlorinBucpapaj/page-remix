@@ -43,7 +43,7 @@ try {
   async function install(name) {
     await panel.getByRole('tab', {name:'Gallery'}).click();
     await click('Global');
-    assert.equal(await panel.locator('.mod-card').count(), 3);
+    assert.equal(await panel.locator('.mod-card').count(), 4);
     await panel.locator('.mod-card').filter({has:panel.getByText(name, {exact:true})}).click();
     await panel.locator('.warn').getByText('All websites',{exact:true}).waitFor();
     await click('Install');

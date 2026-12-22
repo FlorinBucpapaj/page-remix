@@ -103,7 +103,7 @@ export function decidePagePatches(
 export function patchSelectors(p: Patch): string[] {
   const list = (x: string | string[]) => (Array.isArray(x) ? x : [x]);
   // scripts can touch anything; nothing to compare before they run
-  if (p.type === 'script') return [];
+  if (p.type === 'script' || p.type === 'listen') return [];
   return p.type === 'button' ? list(p.anchor.selector) : list(p.target);
 }
 

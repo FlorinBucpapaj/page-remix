@@ -21,6 +21,7 @@ import { removeInstalled, saveInstalled, type InstalledMod } from '@/lib/storage
 import { ConflictCard } from './Conflicts';
 import type { ActiveTab } from './hooks';
 import { PermissionList } from './InstallPreview';
+import { ListenPanel } from './ListenPanel';
 import { RunsCodeBadge } from './Scripts';
 import { downloadJson, hostOf, timeAgo } from './util';
 import { WidgetView, type LinkFor } from './Widgets';
@@ -104,6 +105,7 @@ export function ReportView({ im, addons, resolutions, active, onBack }: Props) {
   );
 
   const httpSources = Object.entries(mod.sources).filter(([, s]) => s.kind === 'http');
+  const listens = Object.values(im.mod.patches ?? {}).some((p) => p.type === 'listen');
   const hasData = Object.values(rows).some((r) => r.length > 0);
 
   async function refresh(currentInputs = inputs) {
@@ -279,7 +281,7 @@ export function ReportView({ im, addons, resolutions, active, onBack }: Props) {
         </div>
       )}
 
-      {!hasData && setupSteps.length > 0 && (
+      {!hasData && !listens && setupSteps.length > 0 && (
         <ol className="setup card">
           {setupSteps.map((s, i) => (
             <li key={i}>
@@ -294,7 +296,8 @@ export function ReportView({ im, addons, resolutions, active, onBack }: Props) {
         </ol>
       )}
 
-      {report.sections.length === 0 && <PageChanges im={im} />}
+      {listens && <ListenPanel active={active} enabled={im.enabled} />}
+      {report.sections.length === 0 && !listens && <PageChanges im={im} />}
 
       {report.sections.map((sec, i) => (
         <section key={i} className="section">

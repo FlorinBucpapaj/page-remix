@@ -16,11 +16,18 @@
  *   {kind:'feed', pcm: Float32Array}   <- {ok, committed, tentative, heard}
  *   {kind:'finish'}                    <- {ok, text, raw, heard}   text: cleaned up, raw: as heard
  *   {kind:'reset'}                     <- {ok}
+ * Live fact-check listens to several videos at once. The model takes one job at a
+ * time, so each video is cut into phrases at pauses, and phrases are transcribed in turn:
+ *   {kind:'phraseOpen', sid}               <- {ok}
+ *   {kind:'phraseFeed', sid, pcm, flush?}  <- {ok, phrases: [text]}   flush: finish the current phrase now
+ *   {kind:'phraseClose', sid}              <- {ok}
+ *   {kind:'claims', dir, texts}            <- {ok, chances: [0..1]}   the local claim detector (claims.mjs), loaded on first use
  * Audio is 16 kHz mono float32.
  */
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import { loadClaims } from './claims.mjs';
 import { loadCleanup } from './cleanup.mjs';
 
 const FRAME = 512; // Silero frame: 32 ms at 16 kHz
@@ -31,6 +38,7 @@ const HANGOVER = 52; // ~1.65 s of silence kept after speech (streaming models n
 // keep going. 0.3 as in T3 Code: higher values drop quiet speech.
 const SPEECH_P = 0.3;
 
+let runtime;
 let speech;
 let model;
 let cleanup;
@@ -40,6 +48,8 @@ let threads;
 let lowLatency;
 let session;
 let stream;
+/** videos being listened to, by id */
+const videos = new Map();
 /** per recording */
 let gate;
 let heard = false;
@@ -116,6 +126,7 @@ function resetAsr() {
 }
 
 async function load(msg) {
+  runtime = msg.runtime;
   // the engines live in a runtime folder (the repo, or the packaged companion's install folder)
   const req = createRequire(path.join(msg.runtime, 'package.json'));
   speech = req(path.join(msg.runtime, 'node_modules', 'transcribe-cpp', 'dist', 'index.js'));
@@ -223,6 +234,107 @@ async function finish() {
   return { text, raw, heard };
 }
 
+// ------------------------------------------------------------ phrases (live fact-check)
+
+const SECOND = 16000 / FRAME; // frames per second
+const PHRASE_PRE = 8; // ~250 ms kept from before speech
+const PHRASE_PAUSE = Math.round(0.7 * SECOND); // a pause this long ends a phrase
+const LONG_PHRASE = 8 * SECOND; // from here on a short pause is enough
+const LONG_PAUSE = Math.round(0.3 * SECOND);
+const MAX_PHRASE = 20 * SECOND; // no pause at all: cut at the quietest recent moment
+const MIN_SPEECH = 6; // under ~200 ms of speech is a click or a cough
+
+async function phraseOpen(sid) {
+  phraseClose(sid);
+  if (!vadModel) throw new Error('The speech detection model is missing.');
+  const v = vadModel.createVadSession({ nThreads: 1 });
+  await v.streamReset();
+  videos.set(sid, { vad: v, tail: new Float32Array(0), unscored: [], frames: [], probs: [], speaking: false, quiet: 0 });
+  return {};
+}
+
+function phraseClose(sid) {
+  const s = videos.get(sid);
+  videos.delete(sid);
+  try {
+    s?.vad.dispose();
+  } catch {}
+  return {};
+}
+
+/** Takes the next scored frame; returns the audio of a phrase when one just ended. */
+function phraseStep(s, frame, p) {
+  s.frames.push(frame);
+  s.probs.push(p);
+  if (!s.speaking) {
+    if (p > SPEECH_P) {
+      s.speaking = true;
+      s.quiet = 0;
+    } else if (s.frames.length > PHRASE_PRE) {
+      s.frames.shift();
+      s.probs.shift();
+    }
+    return null;
+  }
+  s.quiet = p > SPEECH_P ? 0 : s.quiet + 1;
+  const n = s.frames.length;
+  if (s.quiet >= PHRASE_PAUSE || (n >= LONG_PHRASE && s.quiet >= LONG_PAUSE)) return phraseCut(s, n);
+  if (n < MAX_PHRASE) return null;
+  let at = n - 1;
+  for (let i = n - 2 * SECOND; i < n; i++) if (s.probs[Math.floor(i)] < s.probs[at]) at = Math.floor(i);
+  return phraseCut(s, at + 1, true);
+}
+
+function phraseCut(s, at, more = false) {
+  const spoken = s.probs.slice(0, at).filter((p) => p > SPEECH_P).length;
+  const audio = s.frames.splice(0, at);
+  s.probs.splice(0, at);
+  s.speaking = more;
+  s.quiet = 0;
+  return spoken >= MIN_SPEECH ? join(audio) : null;
+}
+
+async function phraseFeed({ sid, pcm, flush }) {
+  const s = videos.get(sid);
+  if (!s) throw new Error('Not listening to this video.');
+  const done = [];
+  const whole = frames(s, pcm);
+  if (whole.length) {
+    s.unscored.push(...whole);
+    for (const p of (await s.vad.streamFeed(join(whole))).probs) {
+      const f = s.unscored.shift();
+      const phrase = f && phraseStep(s, f, p);
+      if (phrase) done.push(phrase);
+    }
+  }
+  if (flush && s.speaking) {
+    const phrase = phraseCut(s, s.frames.length);
+    if (phrase) done.push(phrase);
+  }
+  const phrases = [];
+  for (const audio of done) {
+    const once = model.createSession(threads);
+    try {
+      const text = (await once.run(audio)).text.trim();
+      if (text) phrases.push(text);
+    } finally {
+      once.dispose();
+    }
+  }
+  return { phrases };
+}
+
+let claims;
+async function claimChances({ dir, texts }) {
+  claims ??= loadClaims(dir, createRequire(path.join(runtime, 'package.json'))(path.join(runtime, 'node_modules', 'onnxruntime-node')));
+  try {
+    return { chances: await (await claims)(texts) };
+  } catch (e) {
+    claims = undefined;
+    throw e;
+  }
+}
+
 export function startSpeechWorker() {
   process.on('message', async (msg) => {
     try {
@@ -231,6 +343,10 @@ export function startSpeechWorker() {
       else if (msg.kind === 'begin') r = await begin();
       else if (msg.kind === 'feed') r = await feed(msg.pcm);
       else if (msg.kind === 'finish') r = await finish();
+      else if (msg.kind === 'phraseOpen') r = await phraseOpen(msg.sid);
+      else if (msg.kind === 'phraseFeed') r = await phraseFeed(msg);
+      else if (msg.kind === 'phraseClose') r = phraseClose(msg.sid);
+      else if (msg.kind === 'claims') r = await claimChances(msg);
       else if (msg.kind === 'reset') {
         resetAsr();
         r = {};

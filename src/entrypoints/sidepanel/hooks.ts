@@ -83,7 +83,7 @@ export function usePrefs(): [Prefs, (p: PrefsPatch) => void] {
   }, []);
   // update at once (controls feel instant), then save; the storage event confirms it
   const update = useCallback((p: PrefsPatch) => {
-    set((cur) => normalizePrefs({ ...cur, ...p, meters: { ...cur.meters, ...p.meters }, learn: { ...cur.learn, ...p.learn } }));
+    set((cur) => normalizePrefs({ ...cur, ...p, meters: { ...cur.meters, ...p.meters }, learn: { ...cur.learn, ...p.learn }, listen: { ...cur.listen, ...p.listen } }));
     void setPrefs(p);
   }, []);
   return [prefs, update];

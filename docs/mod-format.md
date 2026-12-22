@@ -264,6 +264,10 @@ A hover preview may specify `mountIn`, a CSS selector for the site's visible hov
 }
 ```
 
+- `{ "type": "listen", "label": "…" }` adds the built-in live fact-check (a
+  Listen button on videos). It has no other options: the user's settings decide
+  what is found, which model is used and where it shows. Only use it when the
+  user asks for live transcription or fact-checking of videos.
 - `params` read values from the hovered element: `attr` (attribute, optional
   `selector` inside it, `regex`) or `text`. Use them in `content.url` as
   `{{param.NAME}}`; `{{host}}` is the page's host name and `{{origin}}` its origin.

@@ -25,6 +25,7 @@ interface Props {
 export function PermissionList({ mod, hideCode }: { mod: Mod; hideCode?: boolean }) {
   const s = summarizePermissions(mod);
   const code = runsCode(mod);
+  const listens = Object.values(mod.patches ?? {}).some((p) => p.type === 'listen');
   return (
     <ul className="perm-list">
       <li>
@@ -109,9 +110,18 @@ export function PermissionList({ mod, hideCode }: { mod: Mod; hideCode?: boolean
           <ScriptCode mod={mod} />
         </li>
       )}
+      {listens && (
+        <li>
+          <strong>Sends to AI:</strong> the transcript of a video, only while you listen to it, to the model you choose in the mod's settings
+          (your Claude or ChatGPT login, or TypeSafe). A detector that runs on this computer is there too. Claims you check, and questions, go
+          to the model that answers them. The sound itself stays on this computer.
+        </li>
+      )}
       <li className="perm-always">
         {code
           ? 'Its code can do anything you can do on the sites above: read what you see, act as you, and send data elsewhere. The rest of the mod follows the usual rules.'
+          : listens
+            ? "Always: nothing else leaves this device, and mods can't run code."
           : "Always: data stays on this device, requests can only go to the sites above, and mods can't run code."}
       </li>
     </ul>

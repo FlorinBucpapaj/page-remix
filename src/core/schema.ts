@@ -354,6 +354,12 @@ export const patchSchema = z.discriminatedUnion('type', [
     inEmbed: z.string().regex(/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)+$/).optional(),
   }),
   /**
+   * Adds a Listen button to videos: their speech is turned into text by the
+   * companion's local model, and claims and questions pop up to be checked.
+   * What it does is built in (lib/listen); the user's settings decide the rest.
+   */
+  obj({ type: z.literal('listen'), ...patchCommon }),
+  /**
    * Runs JavaScript on the mod's sites. Only when the user allows mods that run
    * code, and only the exact code they approved at install or update.
    */

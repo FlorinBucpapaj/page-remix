@@ -94,6 +94,46 @@ them under **This site → All websites** and revoke access in Settings.
 - **Watch time by website** adds a breakdown to that report using the same history.
 - **Hide ads and newsletter pop-ups** hides matching page elements. It leaves
   network requests and new windows alone.
+- **Live fact-check** listens to a video and shows the claims and questions in it.
+  See below.
+
+### Live fact-check
+
+Move the pointer over a video and click **Listen**. Claims and questions from what
+is said appear as cards over the video: **Fact-check** or **Answer** sends one to
+your Claude or ChatGPT login (with web search), and the verdict, a short answer and
+a source come back. Each video has its own session, so two streams never mix. The
+side panel lists everything heard in the tab and has the settings: start by itself
+(everywhere or per site), which model finds and which one answers, automatic
+answers with an hourly limit, and where cards show.
+
+How it works: `src/entrypoints/listen.ts` reads the video's sound (also when it's
+muted), the companion cuts it at pauses and transcribes it with the voice input
+model (`companion/speech-worker.mjs`), and a detector picks from the sentences
+(`companion/listen.mjs`). The sound stays on the computer and nothing is saved to
+disk. The detectors, measured on 308 sentences from four real videos and one script
+(30 claims, 7 questions, labelled by the author of the feature before the runs, so
+treat small differences as noise):
+
+| Detector | Picks that were right | Claims found | Time per batch | Transcript goes to |
+|---|---|---|---|---|
+| Claude Haiku 5.5 | 74–81% | 87–93% | 2.6 s | Anthropic, your plan |
+| GPT-6 Luna | 72–81% | 87% | 8.5 s | OpenAI, your plan |
+| TypeSafe Jev 1.16 | 74–82% | 87–90% | 0.4 s | TypeSafe, your API key |
+| Local claim model | 79% | 63% | 13 ms a sentence | nobody |
+
+Zero-shot classifiers (DeBERTa, ModernBERT) and very small LLMs (Qwen3 0.6B and
+1.7B) were tried too and were not usable: at best 38% of claims by F1.
+
+The local claim model is [mdeberta-v3-base_claim-detection](https://huggingface.co/Nithiwat/mdeberta-v3-base_claim-detection)
+(MIT) converted to int8 ONNX. It isn't downloaded automatically: put
+`claims.int8.onnx` and `tokenizer.json` in `~/.page-remix/speech/claims`.
+
+Limits: English only (other languages are noticed and skipped). Copy-protected
+videos and videos a site loads from another domain without permission can't be
+heard. If only the bare video element is fullscreen, cards show but can't be
+clicked; YouTube and Twitch are fine. Test: `npm run build:e2e`, then
+`node scripts/listen.e2e.mjs`.
 
 ## Ask AI
 

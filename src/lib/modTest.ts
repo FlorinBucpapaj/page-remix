@@ -281,6 +281,10 @@ async function testPatches(env: TestEnv, mod: Mod, out: string[]) {
       out.push(`- ${pid} (script "${p.label}"): ${p.code.split('\n').length} lines of JavaScript, NOT run by this test. It runs only after the user allows mods that run code and approves it. Use a declarative patch instead if one can do the job.${urlNote}`);
       continue;
     }
+    if (p.type === 'listen') {
+      out.push(`- ${pid} (listen "${p.label}"): built in, nothing to test here. It adds a Listen button to videos and needs the companion app.`);
+      continue;
+    }
     const groups = selectorGroups(p);
     const counts = await env.run(countSelectorsInPage, [groups.map((g) => asList(g.selectors))]);
     const parts = groups.map((g, i) => {
@@ -311,7 +315,7 @@ async function testPatches(env: TestEnv, mod: Mod, out: string[]) {
   out.push('Page changes take effect only once the user installs the mod.');
 }
 
-function selectorGroups(p: Exclude<Patch, { type: 'script' }>): { what: string; selectors: string | string[] }[] {
+function selectorGroups(p: Exclude<Patch, { type: 'script' | 'listen' }>): { what: string; selectors: string | string[] }[] {
   switch (p.type) {
     case 'hide':
       return [{ what: 'hides', selectors: p.target }];

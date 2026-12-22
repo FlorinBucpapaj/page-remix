@@ -4,6 +4,7 @@
  *    enabled mod that has `captured` sources
  *  - collector on sites with an enabled mod that has collectors
  *  - patcher on sites with an enabled mod that changes the page
+ *  - live fact-check (Listen button on videos) on sites with an enabled mod that has a `listen` change
  *  - user scripts (chrome.userScripts) for approved `script` patches, only
  *    while the user allows mods that run code
  *  - voice input (mic button in text boxes) on all sites, only while it's on
@@ -52,10 +53,12 @@ async function doSync() {
   const collectorOrigins = new Set<string>();
   const patcherOrigins = new Set<string>();
   const embedPatcherOrigins = new Set<string>();
+  const listenOrigins = new Set<string>();
   for (const { mod } of installed) {
     if (Object.values(mod.sources).some((s) => s.kind === 'captured')) siteOrigins(mod).forEach((o) => recorderOrigins.add(o));
     if (Object.keys(mod.collectors ?? {}).length) siteOrigins(mod).forEach((o) => collectorOrigins.add(o));
-    if (Object.values(mod.patches ?? {}).some((p) => p.type !== 'script')) siteOrigins(mod).forEach((o) => patcherOrigins.add(o));
+    if (Object.values(mod.patches ?? {}).some((p) => p.type !== 'script' && p.type !== 'listen')) siteOrigins(mod).forEach((o) => patcherOrigins.add(o));
+    if (Object.values(mod.patches ?? {}).some((p) => p.type === 'listen')) siteOrigins(mod).forEach((o) => listenOrigins.add(o));
     embedPatchOrigins(mod).forEach((o) => embedPatcherOrigins.add(o));
   }
 
@@ -85,7 +88,7 @@ async function doSync() {
   // both apply. Embedded players get a separate, exact-host registration.
   const frames: string[] = [];
   for (const o of embedPatcherOrigins) if (await hasAccess(o)) frames.push(o + '/*');
-  for (const [engine, origins] of [['collector', collectorOrigins], ['patcher', patcherOrigins]] as const) {
+  for (const [engine, origins] of [['collector', collectorOrigins], ['patcher', patcherOrigins], ['listen', listenOrigins]] as const) {
     const matches: string[] = [];
     if (origins.has(GLOBAL_ORIGIN)) matches.push(GLOBAL_PATTERN);
     else for (const o of origins) if (await hasAccess(o)) matches.push(o + '/*');
@@ -94,6 +97,8 @@ async function doSync() {
       js: [engine + '.js'],
       matches,
       ...(engine === 'patcher' && frames.length ? { excludeMatches: frames } : {}),
+      // embedded players are often frames
+      ...(engine === 'listen' ? { allFrames: true } : {}),
       runAt: 'document_idle',
       persistAcrossSessions: true,
     });

@@ -15,6 +15,7 @@ import {
   getInstalled,
   getLearningSessions,
   getLearnLimits,
+  getPrefs,
   getResolutions,
   onStorageChanged,
   setLearning,
@@ -26,6 +27,9 @@ import {
 } from '@/lib/storage';
 import { jsHeapBytes, meter } from '@/lib/usage';
 import { setupVoice } from '@/lib/voice/background';
+import { setupListen } from '@/lib/listen/background';
+import type { PageSettings } from '@/lib/listen/protocol';
+import { urlMatches } from '@/core/patch';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PRUNE_ALARM = 'prune-captures';
@@ -35,6 +39,7 @@ type Sender = Browser.runtime.MessageSender;
 
 export default defineBackground(() => {
   setupVoice();
+  const listen = setupListen(async (sender) => !!(await listenFor(sender)));
   const init = async () => {
     await browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
     // Release builds only: after removal, the browser opens a short optional "why did you leave?" page.
@@ -96,9 +101,11 @@ export default defineBackground(() => {
     void syncRegistrations().catch((e) => console.warn('sync failed', e));
     void refreshBadgeForActiveTab();
     void scheduleLearnLimits();
+    void listen.recheck();
   });
   onStorageChanged(['prefs'], () => {
     limitsCache = null;
+    void listen.settingsChanged();
     void scheduleLearnLimits(true);
     void pruneOldCaptures();
     // "Allow mods that run code" registers or removes user scripts
@@ -173,6 +180,7 @@ export default defineBackground(() => {
     // Unregistering scripts affects future navigations. Let loaded pages
     // drop any global assignments that no longer have permission.
     void browser.storage.local.set({ accessRevision: Date.now() });
+    void listen.recheck();
   });
 
   // ------------------------------------------------------------ "REC" badge while learning
@@ -235,6 +243,14 @@ export default defineBackground(() => {
         return patchesFor(sender);
       case 'patch:conflicts':
         return onPageConflicts(msg, sender);
+      case 'listen:get':
+        return listenFor(sender);
+      case 'listen:check':
+        if (!sender.tab) void listen.check(Number(msg.tabId), String(msg.id));
+        return { ok: true };
+      case 'listen:clear':
+        if (!sender.tab) await listen.clear(Number(msg.tabId));
+        return { ok: true };
       case 'voice:enabled':
         return voiceEnabled();
       case 'voice:inject':
@@ -244,6 +260,20 @@ export default defineBackground(() => {
       default:
         return { error: 'unknown message' };
     }
+  }
+
+  /** Live fact-check for this page (or player frame): its settings, or null when no enabled mod asks for it here. */
+  async function listenFor(sender: Sender): Promise<PageSettings | null> {
+    const origin = senderOrigin(sender);
+    if (!origin || !sender.tab) return null;
+    // an embedded player counts as part of the page it is on
+    const page = sender.tab.url ?? sender.url ?? '';
+    let pageOrigin = origin;
+    try { pageOrigin = new URL(page).origin; } catch { /* no tab url */ }
+    const on = (await modsForOrigin(pageOrigin)).some((im) => Object.values(im.mod.patches ?? {}).some((p) => p.type === 'listen' && urlMatches(p, page)));
+    if (!on) return null;
+    const { listen: l } = await getPrefs();
+    return { show: l.show, corner: l.corner, cardSeconds: l.cardSeconds, auto: l.start === 'auto' || l.autoSites.includes(new URL(pageOrigin).host) };
   }
 
   /** Voice input was just turned on: add the mic to pages that are already open. */
@@ -325,7 +355,7 @@ export default defineBackground(() => {
     const mods = inFrame ? (topOrigin ? await modsForOrigin(topOrigin) : []) : await modsForOrigin(origin);
     // scripts are registered with chrome.userScripts (lib/registrations.ts), not run by the patcher
     const wanted = (patch: Patch, embeds: string[]) =>
-      patch.type !== 'script' &&
+      patch.type !== 'script' && patch.type !== 'listen' &&
       (inFrame
         ? patch.type === 'hide' && patch.inEmbed === origin && embeds.includes(origin)
         : !(patch.type === 'hide' && patch.inEmbed));

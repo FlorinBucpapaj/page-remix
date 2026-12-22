@@ -301,6 +301,8 @@ export function describePatch(p: Patch): string {
         : `adds a “${p.text}” button that opens ${p.action.url}`;
     case 'hide':
       return p.inEmbed ? `hides ${sel(p.target)} inside ${safeOrigin(p.inEmbed)}` : `hides ${sel(p.target)}`;
+    case 'listen':
+      return 'adds a Listen button to videos; what is said is turned into text on this computer';
     case 'script': {
       const lines = p.code.split('\n').length;
       return `runs its own JavaScript (${lines} line${lines === 1 ? '' : 's'}${p.world === 'page' ? ", with the page's own scripts" : ''})`;

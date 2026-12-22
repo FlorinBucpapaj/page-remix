@@ -22,6 +22,7 @@
  *   -> {type:'memoryStart'} (dedicated port, Windows only)
  *        <- {type:'memoryProbe', bytes} or {type:'memory', bytes}
  *   -> {type:'memoryNext'} after each resize or when the next reading is due
+ *   -> {type:'listenStart' | 'listenAudio' | 'listenCheck' | …}: live fact-check, see listen.mjs
  *   -> {type:'speechStart' | 'speechAudio' | 'speechStop' | 'speechCancel', id, ...}: voice input, see speech.mjs
  */
 import { spawn, execFile } from 'node:child_process';
@@ -32,9 +33,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startMemory } from './memory.mjs';
-import { handleSpeech, speechInfo, stopWorker } from './speech.mjs';
+import { createListener, listenInfo } from './listen.mjs';
+import { handleSpeech, request, speechInfo, startWorker, stopWorker } from './speech.mjs';
 
-const VERSION = 3;
+const VERSION = 4;
 // The agent's (empty) working folder. Builds from before the Page Remix name used
 // ~/.sitemods/agent; keep using it where it exists, because Claude Code finds
 // earlier chats by their folder, so Ask AI can still continue them.
@@ -79,6 +81,7 @@ export function startHost(mcp) {
   const quit = () => {
     memory?.stop();
     stopWorker();
+    listener.quit();
     for (const c of running.values()) kill(c);
     process.exit(0);
   };
@@ -417,7 +420,10 @@ async function chat(msg) {
   }
 }
 
+const listener = createListener({ send, shellArgs, kill, workdir: WORKDIR, worker: { start: startWorker, request } });
+
 async function handle(msg) {
+  if (typeof msg?.type === 'string' && msg.type.startsWith('listen')) return listener.handle(msg);
   switch (msg?.type) {
     case 'memoryStart':
       if (!memory) memory = startMemory(send);
@@ -425,7 +431,7 @@ async function handle(msg) {
     case 'memoryNext':
       return memory?.next();
     case 'hello':
-      return send({ type: 'hello', version: VERSION, agents: msg.speechOnly ? [] : await detect(), speech: speechInfo() });
+      return send({ type: 'hello', version: VERSION, agents: msg.speechOnly ? [] : await detect(), speech: speechInfo(), listen: listenInfo() });
     case 'speechStart':
     case 'speechAudio':
     case 'speechStop':

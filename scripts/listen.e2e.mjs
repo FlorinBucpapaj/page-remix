@@ -1,0 +1,166 @@
+// Live fact-check, end to end. After npm run build:e2e and npm run companion:install, on Windows.
+// Real extension, companion and speech model, in an isolated Edge profile. The speech is made with
+// Windows' own voices. Items are found by the detector in LISTEN_DETECTOR (default: local, free);
+// one claim and one question are checked with your Claude login (Haiku) unless LISTEN_CHECK=0.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { chromium } from 'playwright';
+
+const detector = process.env.LISTEN_DETECTOR ?? 'local';
+const checks = process.env.LISTEN_CHECK !== '0';
+const shots = process.env.LISTEN_SHOTS;
+const dir = mkdtempSync(path.join(tmpdir(), 'page-remix-listen-'));
+const ext = path.join(dir, 'ext');
+cpSync('.output/chrome-mv3-e2e', ext, { recursive: true });
+const manifestFile = path.join(ext, 'manifest.json');
+const manifest = JSON.parse(readFileSync(manifestFile));
+manifest.host_permissions = ['*://*/*'];
+writeFileSync(manifestFile, JSON.stringify(manifest));
+
+const SPEECH = {
+  space: 'The Milky Way galaxy has thirteen billion stars in it. By the way, what is the capital of Australia? I had pizza yesterday and it was really good. Thank you all for watching today.',
+  history: 'The Great Wall of China is visible from the moon. Light from the sun takes about eight minutes to reach the Earth. I really like this song. Let me fix my microphone.',
+};
+const ps = Object.entries(SPEECH).map(([n, t]) => `$s.SetOutputToWaveFile('${path.join(dir, n)}.wav'); $s.Speak('${t}');`).join(' ');
+execFileSync('powershell.exe', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ${ps} $s.Dispose()`]);
+
+const server = http.createServer((q, r) => {
+  const name = q.url.slice(1).replace(/\.wav$/, '');
+  if (!SPEECH[name]) return r.writeHead(404).end();
+  if (q.url.endsWith('.wav')) return r.writeHead(200, { 'content-type': 'audio/wav' }).end(readFileSync(path.join(dir, `${name}.wav`)));
+  // a strict page: nothing the extension does may depend on the page's own policy
+  r.writeHead(200, { 'content-type': 'text/html', 'content-security-policy': "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'" });
+  r.end(`<title>${name}</title><style>body{margin:0;background:#ddd}video{background:#223;width:760px;height:428px;display:block}</style><div id="player"><video src="/${name}.wav" controls muted></video></div>`);
+}).listen(0, '127.0.0.1');
+await new Promise((ok) => server.once('listening', ok));
+const base = `http://localhost:${server.address().port}`;
+
+const context = await chromium.launchPersistentContext(path.join(dir, 'profile'), {
+  channel: process.env.E2E_CHANNEL ?? 'msedge', headless: true, viewport: { width: 900, height: 700 },
+  args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--autoplay-policy=no-user-gesture-required'],
+});
+const t0 = Date.now();
+const step = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(1).padStart(5)}s ${s}`);
+try {
+  const sw = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker', { timeout: 10_000 }));
+  await sw.evaluate(async (d) => {
+    const cur = (await chrome.storage.local.get('prefs')).prefs ?? {};
+    await chrome.storage.local.set({ prefs: { ...cur, listen: { detector: d, everySeconds: 10, autoAnswer: false, cardSeconds: 0 } } });
+  }, detector);
+  const names = Object.keys(SPEECH);
+  const pages = {};
+  for (const n of names) {
+    pages[n] = n === names[0] ? context.pages()[0] : await context.newPage();
+    pages[n].on('pageerror', (e) => console.error('page error', e.message));
+    await pages[n].goto(`${base}/${n}`);
+  }
+  const ids = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0].id, `${base}/${n}`)])));
+
+  // install from the gallery
+  const panel = await context.newPage();
+  panel.setDefaultTimeout(8000);
+  panel.on('pageerror', (e) => console.error('panel error', e.message));
+  await panel.setViewportSize({ width: 380, height: 900 });
+  await panel.goto(`chrome-extension://${new URL(sw.url()).host}/sidepanel.html?tabId=${ids.space}`);
+  await panel.getByRole('tab', { name: 'Gallery' }).click();
+  await panel.getByRole('button', { name: 'Global', exact: true }).click();
+  await panel.locator('.mod-card').filter({ has: panel.getByText('Live fact-check', { exact: true }) }).click();
+  await panel.getByText('Sends to AI:').waitFor();
+  if (shots) await panel.screenshot({ path: path.join(shots, 'install.png'), fullPage: true });
+  await panel.getByRole('button', { name: 'Install', exact: true }).click();
+  await panel.getByRole('button', { name: 'Open report', exact: true }).click();
+  await panel.getByRole('heading', { name: 'Heard in this tab' }).waitFor();
+  step('installed');
+
+  // both videos at once, muted: nothing is played aloud, and it must still be heard
+  for (const n of names) await pages[n].reload();
+  const box = (p) => p.locator('[data-page-remix-listen]');
+  for (const n of names) {
+    const p = pages[n];
+    await p.bringToFront();
+    await box(p).waitFor({ state: 'attached', timeout: 8000 });
+    await p.mouse.move(300, 200);
+    await box(p).getByRole('button', { name: 'Listen' }).click();
+    await p.evaluate(() => void document.querySelector('video').play());
+  }
+  step('listening to both');
+  const state = (n) => sw.evaluate(async (k) => (await chrome.storage.session.get(k))[k], `listen:${ids[n]}`);
+  async function until(what, fn, ms = 40_000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      const v = await fn();
+      if (v) return v;
+      if (Date.now() > end) throw new Error(`Timed out: ${what}. ${JSON.stringify(await Promise.all(names.map(state)))}`);
+      await new Promise((ok) => setTimeout(ok, 250));
+    }
+  }
+  const has = async (n, kind, re) => (await state(n))?.items.find((i) => i.kind === kind && re.test(i.text));
+  await Promise.all([
+    until('claim in the first video', () => has('space', 'claim', /billion/i)),
+    until('question in the first video', () => has('space', 'question', /Australia/i)),
+    until('claim in the second video', () => has('history', 'claim', /Great Wall|eight minutes/i)),
+  ]);
+  const [a, b] = [await state('space'), await state('history')];
+  assert.ok(!a.items.some((i) => /wall|sun/i.test(i.text)) && !b.items.some((i) => /milky|australia/i.test(i.text)), 'items stay with their own video');
+  assert.ok(![...a.items, ...b.items].some((i) => /pizza|song|microphone|watching/i.test(i.text)), 'small talk is left out');
+  step(`found: ${[...a.items, ...b.items].map((i) => `${i.kind} "${i.text}"`).join(', ')}`);
+
+  const first = pages.space;
+  await first.bringToFront();
+  // tall enough for every card, so none makes room for another
+  await first.addStyleTag({ content: 'video{height:640px!important}' });
+  const card = (re) => box(first).locator('.card').filter({ hasText: re });
+  await card(/billion/i).waitFor();
+  if (shots) await first.screenshot({ path: path.join(shots, 'cards.png') });
+  if (checks) {
+    await card(/billion/i).getByRole('button', { name: 'Fact-check' }).click();
+    await card(/Australia/i).getByRole('button', { name: 'Answer' }).click();
+    const [claim, question] = await Promise.all([
+      until('verdict', async () => { const i = await has('space', 'claim', /billion/i); return i.state !== 'checking' && i; }, 60_000),
+      until('answer', async () => { const i = await has('space', 'question', /Australia/i); return i.state !== 'checking' && i; }, 60_000),
+    ]);
+    assert.equal(claim.verdict, 'false', JSON.stringify(claim));
+    assert.match(question.answer ?? '', /Canberra/, JSON.stringify(question));
+    await card(/False/).waitFor();
+    step(`checked: ${claim.verdict}: ${claim.answer} | ${question.answer}`);
+    if (shots) await first.screenshot({ path: path.join(shots, 'answers.png') });
+    await panel.getByText('Canberra').first().waitFor();
+  }
+  await panel.setViewportSize({ width: 380, height: 2100 });
+  await panel.getByRole('radio', { name: /On this computer/ }).waitFor();
+  if (shots) await panel.screenshot({ path: path.join(shots, 'panel.png') });
+  assert.ok(await panel.locator('.report').evaluate((e) => e.scrollWidth <= e.clientWidth), 'the panel does not scroll sideways');
+
+  // fullscreen: cards stay on top of the video
+  await first.evaluate(() => document.querySelector('#player').requestFullscreen());
+  await first.waitForFunction(() => document.fullscreenElement?.querySelector('[data-page-remix-listen]'));
+  const dismissed = async () => (await has('space', 'claim', /billion/i)).state === 'dismissed';
+  await card(/billion/i).getByRole('button', { name: 'Dismiss' }).click();
+  await until('a click in fullscreen', dismissed, 5000);
+  await first.evaluate(() => document.exitFullscreen());
+  await first.waitForFunction(() => document.querySelector('[data-page-remix-listen]')?.parentNode === document.documentElement);
+  await card(/Australia/i).waitFor();
+  step('cards work in fullscreen');
+
+  // stopping and turning the mod off
+  await box(first).getByRole('button', { name: 'Listening' }).click();
+  await until('stopped', async () => (await state('space')).listening === 0, 5000);
+  assert.equal((await state('history')).listening, 1, 'the other video keeps listening');
+  await sw.evaluate(async () => {
+    const { mods } = await chrome.storage.local.get('mods');
+    mods['global-live-fact-check'].enabled = false;
+    await chrome.storage.local.set({ mods });
+  });
+  await until('off everywhere', async () => (await state('history')).listening === 0, 5000);
+  await box(first).locator('.ui').first().waitFor({ state: 'detached', timeout: 5000 });
+  step('stops on click, and everywhere when the mod is paused');
+  console.log('PASS');
+} finally {
+  await context.close();
+  server.close();
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}
