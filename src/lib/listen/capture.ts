@@ -80,6 +80,8 @@ export class VideoSound {
     private readonly video: HTMLVideoElement,
     private readonly onSound: (pcm: string, flush: boolean) => void,
     private readonly onError: (message: string) => void,
+    /** times the work, for Resource use */
+    private readonly time: <T>(fn: () => T) => T = (fn) => fn(),
   ) {}
 
   /** Starts, or starts again after the site swapped the video. Does nothing while it's running. */
@@ -132,20 +134,22 @@ export class VideoSound {
       while (this.reader === reader) {
         const { value: f, done } = await reader.read();
         if (done || !f) break;
-        try {
-          if (f.sampleRate !== rate) down = new Downsampler((rate = f.sampleRate));
-          if (planes.length !== f.numberOfChannels || planes[0].length !== f.numberOfFrames)
-            planes = Array.from({ length: f.numberOfChannels }, () => new Float32Array(f.numberOfFrames));
-          planes.forEach((p, planeIndex) => f.copyTo(p, { planeIndex, format: 'f32-planar' }));
-        } finally {
-          f.close();
-        }
-        if (this.reader !== reader) return;
-        this.lastSound = Date.now();
-        this.stalls = 0;
-        down!.push(planes, (v) => {
-          this.buf[this.n++] = v;
-          if (this.n === CHUNK) this.send(false);
+        this.time(() => {
+          try {
+            if (f.sampleRate !== rate) down = new Downsampler((rate = f.sampleRate));
+            if (planes.length !== f.numberOfChannels || planes[0].length !== f.numberOfFrames)
+              planes = Array.from({ length: f.numberOfChannels }, () => new Float32Array(f.numberOfFrames));
+            planes.forEach((p, planeIndex) => f.copyTo(p, { planeIndex, format: 'f32-planar' }));
+          } finally {
+            f.close();
+          }
+          if (this.reader !== reader) return;
+          this.lastSound = Date.now();
+          this.stalls = 0;
+          down!.push(planes, (v) => {
+            this.buf[this.n++] = v;
+            if (this.n === CHUNK) this.send(false);
+          });
         });
       }
     } catch (e) {

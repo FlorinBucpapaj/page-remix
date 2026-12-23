@@ -33,6 +33,9 @@ export function memoryMeter(privateBytes: number | null | undefined, heap: numbe
   return { source: 'heap', label: 'JS heap', short: 'JS heap', bytes: heap, hint: 'JavaScript heap reported by the browser' };
 }
 
+/** Process readings of the browser and of the companion can be added: same unit, different processes. */
+export const plus = <T extends number | null | undefined>(base: T, more: number | null | undefined) => (base == null ? base : base + (more ?? 0));
+
 function valid(n: number | undefined) {
   return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null;
 }

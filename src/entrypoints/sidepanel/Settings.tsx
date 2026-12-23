@@ -14,8 +14,8 @@ import {
   type Prefs,
   type PrefsPatch,
 } from '@/lib/storage';
-import { formatBytes, formatPercent, resetTraffic } from '@/lib/usage';
-import { memoryMeter } from './processUsage';
+import { formatBytes, formatCount, formatPercent, resetTraffic, type AiUse } from '@/lib/usage';
+import { memoryMeter, plus } from './processUsage';
 import { IconChevronDown } from './icons';
 import { openMicSetup } from '@/lib/voice/client';
 import { connectCompanion } from '@/lib/companion';
@@ -156,6 +156,14 @@ function Metric({ name, value, pin, children }: { name: string; value: ReactNode
 
 // ---------------------------------------------------------------- resource use
 
+/** "Checking with Claude: 5 calls, 26k tokens" */
+function aiLine(key: string, u: AiUse) {
+  const [agent, purpose] = key.split(':');
+  const name = { claude: 'Claude', codex: 'ChatGPT', jev: 'TypeSafe' }[agent] ?? agent;
+  const tokens = u.unknown < u.calls ? `, ${formatCount(u.input + u.output)} tokens${u.unknown ? ` (${u.unknown} not reported)` : ''}` : '';
+  return `${purpose === 'check' ? 'Checking' : 'Finding'} with ${name}: ${u.calls.toLocaleString()} ${u.calls === 1 ? 'call' : 'calls'}${tokens}`;
+}
+
 function TaskManagerAccess() {
   const [granted, setGranted] = useState<boolean | null>(null);
   const [message, setMessage] = useState('');
@@ -233,6 +241,9 @@ function ResourceUse({
   const cpu = proc?.cpu ?? estimate;
   const memory = memoryMeter(proc?.memory, usage?.memory.total, usage?.windowsBytes);
   const pages = usage?.cpu.pages ?? [];
+  const listen = usage?.listen;
+  const load = listen?.load;
+  const aiUse = Object.entries(t?.listen ?? {}).sort(([a], [b]) => a.localeCompare(b));
   const added = pages.reduce((a, p) => a + p.nodes, 0);
   const previews = pages.reduce((a, p) => a + p.scripts.reduce((b, s) => b + (s.counts.previews ?? 0), 0), 0);
   const copied = pages.reduce((a, p) => a + p.scripts.reduce((b, s) => b + (s.counts.bytes ?? 0), 0), 0);
@@ -260,8 +271,9 @@ function ResourceUse({
           : 'For process CPU and memory, open the browser task manager (Shift + Esc on Windows).'}
       </p>
       <div className="metrics">
-        <Metric name={proc?.cpu != null ? 'Process CPU' : estimate != null ? 'Est. CPU' : 'Script activity'} value={formatPercent(cpu ?? usage?.cpu.total)} pin={pin('cpu')}>
+        <Metric name={proc?.cpu != null ? 'Process CPU' : estimate != null ? 'Est. CPU' : 'Script activity'} value={formatPercent(plus(cpu, load?.cpu) ?? usage?.cpu.total)} pin={pin('cpu')}>
           {proc?.cpu == null && estimate != null && <div>Based on panel and background activity, rendering and typical polling costs. Excludes website tabs.</div>}
+          {cpu != null && load && <div>Browser {formatPercent(cpu)} · Live fact-check in the companion {formatPercent(load.cpu)}</div>}
           {cpu != null && <div>Tracked script activity including tabs {formatPercent(usage?.cpu.total)}</div>}
           <div>
             Sidebar {formatPercent(usage?.cpu.sidebar)} · Background {formatPercent(usage?.cpu.background)}
@@ -285,7 +297,8 @@ function ResourceUse({
           </div>
         </Metric>
 
-        <Metric name={memory.label} value={formatBytes(memory.bytes)} pin={pin('memory')}>
+        <Metric name={memory.label} value={formatBytes(memory.source === 'heap' ? memory.bytes : plus(memory.bytes, load?.memory))} pin={pin('memory')}>
+          {memory.source !== 'heap' && load && <div>Browser {formatBytes(memory.bytes)} · Live fact-check in the companion {formatBytes(load.memory)}</div>}
           {memory.source !== 'heap' && <div>Reported JS heap {formatBytes(usage?.memory.total)}</div>}
           <div>
             Sidebar {usage?.memory.sidebar == null ? 'not reported' : formatBytes(usage.memory.sidebar)} · Background{' '}
@@ -330,7 +343,36 @@ function ResourceUse({
           )}
         </Metric>
 
-        <Metric name="GPU" value={<span className="muted">Not reported</span>}>
+        <Metric name="Live fact-check" value={listen?.videos ? `${listen.videos} ${listen.videos === 1 ? 'video' : 'videos'}` : <span className="muted">Not listening</span>}>
+          {load ? (
+            <div>
+              CPU {formatPercent(load.cpu)} · RAM {formatBytes(load.memory)}
+              {load.gpu != null && ` · GPU ${formatPercent(load.gpu)}`}
+              {load.gpuMemory != null && ` · GPU memory ${formatBytes(load.gpuMemory)}`}
+            </div>
+          ) : (
+            listen && <div>{navigator.userAgent.includes('Windows NT') ? 'Measuring the companion…' : 'The companion can only be measured on Windows.'}</div>
+          )}
+          {aiUse.map(([key, u]) => (
+            <div key={key}>{aiLine(key, u)}</div>
+          ))}
+          {!aiUse.length && <div>No AI calls counted yet.</div>}
+          <div className="metric-note">
+            {load && 'The companion runs the speech model, local AI models, and Claude or Codex. 100% CPU is one full core. '}
+            Tokens are what Claude and Codex report, including text read from their cache.
+            {aiUse.length > 0 && t && (
+              <>
+                {' '}Since {new Date(t.since).toLocaleDateString()} ·{' '}
+                <button className="link" onClick={() => void resetTraffic()}>
+                  Reset
+                </button>
+              </>
+            )}
+          </div>
+        </Metric>
+
+        <Metric name="GPU" value={load?.gpu != null ? formatPercent(load.gpu) : <span className="muted">Not reported</span>}>
+          {load?.gpu != null && <div>Live fact-check only, in the companion.</div>}
           <div className="metric-note">
             Browsers don't report GPU use per extension. Mods don't draw with WebGL or canvas. Hover previews play the site's own video player.
           </div>

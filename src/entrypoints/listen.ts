@@ -11,6 +11,7 @@ import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script';
 import { extensionAlive, sendToExtension } from '@/lib/context';
 import { aboutVideo, VideoPictures } from '@/lib/listen/about';
 import { VideoSound } from '@/lib/listen/capture';
+import { meter } from '@/lib/usage';
 import { LISTEN_PORT, VERDICT_LABEL, type ListenItem, type PageSettings, type VideoEvent, type VideoRequest } from '@/lib/listen/protocol';
 
 const MIN_W = 240;
@@ -115,6 +116,8 @@ export default defineUnlistedScript(() => {
   if (g[KEY]) return;
   g[KEY] = true;
 
+  /** time spent in this script (Settings → Resource use) */
+  const m = meter('Live fact-check');
   let settings: PageSettings | null = null;
   let alive = true;
   let pointer = { x: -1, y: -1, at: 0 };
@@ -199,6 +202,7 @@ export default defineUnlistedScript(() => {
         video,
         (pcm, flush) => this.post({ type: 'audio', pcm, flush }),
         (message) => this.stop(message),
+        m.time,
       );
       return [sound, new VideoPictures(video)];
     }
@@ -300,7 +304,7 @@ export default defineUnlistedScript(() => {
       if (this.port) return true;
       try {
         const port = browser.runtime.connect({ name: LISTEN_PORT });
-        port.onMessage.addListener((ev: VideoEvent) => this.port === port && this.onEvent(ev));
+        port.onMessage.addListener((ev: VideoEvent) => this.port === port && m.time(() => this.onEvent(ev)));
         port.onDisconnect.addListener(() => {
           if (extensionAlive()) void browser.runtime.lastError;
           if (this.port !== port) return;
@@ -655,7 +659,9 @@ export default defineUnlistedScript(() => {
     if (!frame && videos.size)
       frame = requestAnimationFrame(() => {
         frame = 0;
-        for (const ui of videos.values()) ui.place();
+        m.time(() => {
+          for (const ui of videos.values()) ui.place();
+        });
       });
   };
   const onPointer = (e: PointerEvent) => {
@@ -677,7 +683,7 @@ export default defineUnlistedScript(() => {
     if (area === 'local' && ('prefs' in changes || 'mods' in changes || 'accessRevision' in changes)) void refresh();
   };
 
-  const timer = setInterval(scan, 1000);
+  const timer = setInterval(() => m.time(scan), 1000);
   function teardown() {
     alive = false;
     delete g[KEY];

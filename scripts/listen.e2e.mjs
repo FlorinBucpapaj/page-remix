@@ -45,8 +45,9 @@ fs.readFileSync(0);
 const calls = ${JSON.stringify(calls)};
 fs.appendFileSync(calls, 'x');
 const n = fs.readFileSync(calls, 'utf8').length;
-if (n === 1) { console.log("You've hit your limit · resets 3am"); process.exit(1); }
-console.log(n === 2 ? "I can't help with that." : '{"verdict":"false","answer":"100 to 400 billion.","source":""}');`);
+const say = (result, more) => console.log(JSON.stringify({ type: 'result', result, ...more }));
+if (n === 1) { say("You've hit your limit · resets 3am", { is_error: true, modelUsage: {} }); process.exit(1); }
+say(n === 2 ? "I can't help with that." : '{"verdict":"false","answer":"100 to 400 billion.","source":""}', { modelUsage: { m: { inputTokens: 2, cacheReadInputTokens: 5000, outputTokens: 98 } } });`);
   process.env.PATH = `${dir};${process.env.PATH}`;
 }
 
@@ -178,6 +179,24 @@ try {
   await panel.getByRole('radio', { name: /On this computer, small/ }).waitFor();
   if (shots) await panel.screenshot({ path: path.join(shots, 'panel.png') });
   assert.ok(await panel.locator('.report').evaluate((e) => e.scrollWidth <= e.clientWidth), 'the panel does not scroll sideways');
+
+  // Settings → Resource use counts the listening: this script, the companion and the AI calls
+  const settings = await context.newPage();
+  settings.on('pageerror', (e) => console.error('settings error', e.message));
+  await settings.setViewportSize({ width: 380, height: 1500 });
+  await settings.goto(`chrome-extension://${new URL(sw.url()).host}/sidepanel.html?tabId=${ids.space}`);
+  await settings.getByRole('button', { name: 'Settings' }).first().click();
+  const resources = settings.locator('[aria-controls="set-resource-use"]');
+  if ((await resources.getAttribute('aria-expanded')) !== 'true') await resources.click();
+  const metric = (name) => settings.locator('.metric').filter({ has: settings.locator('.metric-name', { hasText: new RegExp(`^${name}$`) }) });
+  await metric('Live fact-check').getByText(/CPU [\d.<]+% · RAM \d/).waitFor({ timeout: 15_000 });
+  await metric('Live fact-check').getByText('2 videos').waitFor();
+  await metric('Live fact-check').getByText(checks ? /Checking with Claude: \d+ calls, \d/ : 'Checking with Claude: 2 calls, 10k tokens').waitFor();
+  await settings.locator('.metric-list').getByText(/Live fact-check/).first().waitFor();
+  if (shots) await settings.screenshot({ path: path.join(shots, 'usage.png'), fullPage: true });
+  step(`resource use: ${(await metric('Live fact-check').innerText()).split('\n').slice(0, 4).join(' | ')}`);
+  await settings.close();
+  await first.bringToFront();
 
   // fullscreen: cards stay on top of the video
   await first.evaluate(() => document.querySelector('#player').requestFullscreen());

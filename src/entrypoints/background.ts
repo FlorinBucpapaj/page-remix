@@ -256,7 +256,7 @@ export default defineBackground(() => {
       case 'voice:inject':
         return injectVoice();
       case 'usage:bg':
-        return { now: performance.now(), timeOrigin: performance.timeOrigin, busyMs: m.usage.busyMs, heap: jsHeapBytes() };
+        return { now: performance.now(), timeOrigin: performance.timeOrigin, busyMs: m.usage.busyMs, heap: jsHeapBytes(), listen: listen.usage() };
       default:
         return { error: 'unknown message' };
     }

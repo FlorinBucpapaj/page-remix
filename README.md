@@ -122,6 +122,10 @@ or its reply can't be read, it is asked once more with swearing masked. Swearing
 not masked before that: in 28 test checks with ordinary, crude and hateful wording,
 Haiku and Luna gave a usable reply every time.
 
+Settings → Resource use includes listening: what the companion uses for it (CPU,
+RAM and GPU, on Windows), the script in each tab, and the AI calls and tokens for
+finding and checking.
+
 How it works: `src/entrypoints/listen.ts` reads the video's sound (also when it's
 muted), the companion cuts it at pauses and transcribes it with the voice input
 model (`companion/speech-worker.mjs`), and a detector picks from the sentences

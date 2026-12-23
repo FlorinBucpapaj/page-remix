@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error plain JS module of the companion
 import * as text from '../companion/listen-text.mjs';
 // @ts-expect-error plain JS module of the companion
-import { claudeReply, codexReply, createListener, onceArgs, sweep } from '../companion/listen.mjs';
+import { claudeReply, codexReply, createListener, onceArgs, sweep, tokensUsed } from '../companion/listen.mjs';
+// @ts-expect-error plain JS module
+import { readTree } from '../companion/usage.mjs';
 import { parseMod, summarizePermissions } from '@/core/validate';
 import { Downsampler } from '@/lib/listen/capture';
 import { CHECK_DEFAULTS } from '@/lib/listen/background';
@@ -91,6 +93,18 @@ describe('calls to the CLIs', () => {
   it('reads the last Codex message and its errors', () => {
     expect(codexReply('{"type":"item.completed","item":{"type":"agent_message","text":"[]"}}\nnoise')).toBe('[]');
     expect(() => codexReply('{"type":"turn.failed","error":{"message":"limit"}}')).toThrow('limit');
+  });
+  it('counts the tokens each program reports, also of its own web searches', () => {
+    const claude = { type: 'result', result: 'ok', usage: { input_tokens: 1 }, modelUsage: { a: { inputTokens: 2, cacheReadInputTokens: 30, cacheCreationInputTokens: 400, outputTokens: 5 }, b: { inputTokens: 1000, outputTokens: 6 } } };
+    expect(tokensUsed('claude', JSON.stringify(claude))).toEqual({ input: 1432, output: 11 });
+    // the cached tokens are part of Codex's input tokens
+    expect(tokensUsed('codex', 'noise\n{"type":"turn.completed","usage":{"input_tokens":16348,"cached_input_tokens":9856,"output_tokens":5}}')).toEqual({ input: 16348, output: 5 });
+    expect(tokensUsed('claude', 'plain text')).toEqual({ input: null, output: null });
+  });
+  it('reads what the companion uses', () => {
+    expect(readTree('tree 154.1 1448476672 2.1 742354944')).toEqual({ cpu: 154.1, memory: 1448476672, gpu: 2.1, gpuMemory: 742354944 });
+    expect(readTree('tree 0.0 1000 - -\r')).toEqual({ cpu: 0, memory: 1000, gpu: null, gpuMemory: null });
+    expect(readTree('12345')).toBeNull();
   });
 });
 

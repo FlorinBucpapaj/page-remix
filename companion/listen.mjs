@@ -24,6 +24,7 @@
  *        about: {title, channel, topic, site, published} of the video; picture: base64 JPEG of it at that moment
  *        <- {type:'listenAnswer', id, ok:true, verdict?, answer, source} or {…, ok:false, message}
  *   -> {type:'listenCheckCancel', id}
+ *   <- {type:'listenUse', purpose: 'find'|'check', agent, input, output}   tokens of one AI call (null when not reported)
  *   -> {type:'listenKey', key}   saves (or, empty, removes) the TypeSafe API key   <- {type:'listenInfo', …listenInfo()}
  */
 import { spawn } from 'node:child_process';
@@ -74,8 +75,8 @@ export function onceArgs({ agent, model, effort, web, systemFile, pictureFile })
   if (effort && !EFFORT.test(effort)) throw new Error('Bad reasoning level');
   if (agent === 'claude')
     return [
-      // a picture can only be sent as a JSON message, and that needs JSON back
-      '-p', ...(pictureFile ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'text']), '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '',
+      // a picture can only be sent as a JSON message, and that needs a stream of JSON back
+      '-p', ...(pictureFile ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'] : ['--output-format', 'json']), '--no-session-persistence', '--strict-mcp-config', '--setting-sources', '',
       '--system-prompt-file', systemFile,
       '--tools', web ? 'WebSearch' : '', ...(web ? ['--allowedTools', 'WebSearch'] : []),
       ...(model ? ['--model', model] : []), ...(effort ? ['--effort', effort] : []),
@@ -107,7 +108,7 @@ export function codexReply(out) {
   return text;
 }
 
-/** The answer in Claude's event stream (used when a picture is sent). */
+/** The answer in Claude's JSON. */
 export function claudeReply(out) {
   for (const line of out.split('\n').reverse()) {
     let ev;
@@ -121,6 +122,34 @@ export function claudeReply(out) {
     return ev.result;
   }
   return '';
+}
+
+/** Tokens a call used, as reported by the CLI: everything read (also from its cache) and written. */
+export function tokensUsed(agent, out) {
+  let input = 0;
+  let output = 0;
+  let known = false;
+  for (const line of out.split('\n')) {
+    let ev;
+    try {
+      ev = JSON.parse(line);
+    } catch {
+      continue;
+    }
+    if (agent === 'codex' && ev.type === 'turn.completed' && ev.usage) {
+      known = true;
+      input += ev.usage.input_tokens ?? 0; // includes what came from the cache
+      output += ev.usage.output_tokens ?? 0;
+    } else if (agent === 'claude' && ev.type === 'result') {
+      // per model, because a web search is a call of its own
+      for (const u of Object.values(ev.modelUsage ?? {})) {
+        known = true;
+        input += (u.inputTokens ?? 0) + (u.cacheReadInputTokens ?? 0) + (u.cacheCreationInputTokens ?? 0);
+        output += u.outputTokens ?? 0;
+      }
+    }
+  }
+  return known ? { input, output } : { input: null, output: null };
 }
 
 /** Base64 of a JPEG of a sensible size, or ''. */
@@ -151,7 +180,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
   sweep(workdir);
   const askCli = ask ?? ((opts) => runOnce(opts));
 
-  function runOnce({ agent, model, effort, web, system, prompt, picture, owner, timeoutMs = 60_000 }) {
+  function runOnce({ agent, model, effort, web, system, prompt, picture, owner, purpose, timeoutMs = 60_000 }) {
     return new Promise((resolve, reject) => {
       fs.mkdirSync(workdir, { recursive: true });
       const name = `listen-${randomUUID().slice(0, 8)}`;
@@ -196,9 +225,12 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
       });
       child.on('close', (code) => {
         done();
+        const used = tokensUsed(agent, out);
+        // a call that never reached the model (signed out, say) used nothing
+        if (used.input || used.output || code === 0) send({ type: 'listenUse', purpose, agent, ...used });
         if (timedOut) return reject(new Error('The model took too long to answer.'));
         try {
-          const text = agent === 'codex' ? codexReply(out) : picture ? claudeReply(out) : out;
+          const text = agent === 'codex' ? codexReply(out) : claudeReply(out) || out;
           if (code !== 0) throw new Error((text || err).trim().split('\n').pop() || `${agent} exited with code ${code}`);
           resolve(text);
         } catch (e) {
@@ -230,6 +262,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
     if (res.status === 401 || res.status === 403) throw new Error('TypeSafe refused the API key. Check it in the mod’s settings.');
     if (res.status === 429) throw new Error('TypeSafe is limiting requests right now.');
     if (!res.ok) throw new Error(`TypeSafe answered with an error (${res.status}).`);
+    send({ type: 'listenUse', purpose: 'find', agent: 'jev', input: null, output: null });
     return jevPicks((await res.json()).answers, lines);
   }
 
@@ -243,7 +276,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
       const r = await inTurn(() => worker.request({ kind: 'claims', dir, texts: lines }));
       return localPicks(r.chances, lines);
     }
-    const reply = await askCli({ agent: detector, model, effort, web: false, system: PICK_SYSTEM, prompt: pickPrompt(lines, before), owner: v.id });
+    const reply = await askCli({ agent: detector, model, effort, web: false, system: PICK_SYSTEM, prompt: pickPrompt(lines, before), owner: v.id, purpose: 'find' });
     const picks = parsePicks(reply, lines);
     if (!picks) throw new Error('The model’s reply could not be read.');
     return picks;
@@ -440,7 +473,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
       const attempt = async (prompt) => {
         try {
           return parseCheck(kind, await askCli({
-            agent: m.agent, model: m.model, effort: m.effort, web: m.web !== false, owner: `check:${m.id}`, timeoutMs: 90_000, picture,
+            agent: m.agent, model: m.model, effort: m.effort, web: m.web !== false, owner: `check:${m.id}`, purpose: 'check', timeoutMs: 90_000, picture,
             system: checkSystem(kind, m.web !== false), prompt,
           }));
         } catch (e) {

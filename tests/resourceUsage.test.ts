@@ -2,7 +2,8 @@ import { gzipSync } from 'node:zlib';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BusyWindow, installPanelTimers, observePanel, timePanel } from '../src/entrypoints/sidepanel/panelTiming';
 import { countedFetch, pageFetchJson } from '../src/lib/page';
-import { getTraffic, recordTraffic, resetTraffic } from '../src/lib/usage';
+import { formatCount, getTraffic, recordListenUse, recordTraffic, resetTraffic } from '../src/lib/usage';
+import { plus } from '../src/entrypoints/sidepanel/processUsage';
 
 const store = vi.hoisted(() => ({} as Record<string, unknown>));
 vi.mock('wxt/browser', () => ({
@@ -21,6 +22,29 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   delete store.usageTraffic;
+});
+
+describe('live fact-check', () => {
+  it('counts AI calls per login and purpose, next to older counters, until reset', async () => {
+    await recordTraffic('mods', 10);
+    await Promise.all([recordListenUse('claude', 'find', 1000, 20), recordListenUse('claude', 'find', 500, 5), recordListenUse('claude', 'check', null, null), recordListenUse('codex', 'check', 9, 1)]);
+    const t = await getTraffic();
+    expect(t.mods).toEqual({ requests: 1, bytes: 10 });
+    expect(t.listen).toEqual({
+      'claude:find': { calls: 2, input: 1500, output: 25, unknown: 0 },
+      'claude:check': { calls: 1, input: 0, output: 0, unknown: 1 },
+      'codex:check': { calls: 1, input: 9, output: 1, unknown: 0 },
+    });
+    await resetTraffic();
+    expect((await getTraffic()).listen).toBeUndefined();
+  });
+
+  it('adds the companion only to a known reading', () => {
+    expect(plus(5, 30)).toBe(35);
+    expect(plus(5, undefined)).toBe(5);
+    expect(plus(null, 30)).toBeNull();
+    expect([999, 1500, 26_400, 1_250_000].map(formatCount)).toEqual(['999', '1.5k', '26k', '1.3M']);
+  });
 });
 
 describe('script activity', () => {

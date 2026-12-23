@@ -10,6 +10,7 @@
 import { browser, type Browser } from 'wxt/browser';
 import { connectCompanion } from '@/lib/companion';
 import { getPrefs, type ListenPrefs } from '@/lib/storage';
+import { recordListenUse, type ListenLoad } from '@/lib/usage';
 import { LISTEN_PORT, NOT_ENGLISH, pointsAtScreen, tabKey, type ListenItem, type TabListen, type VideoAbout, type VideoEvent, type VideoRequest } from './protocol';
 
 type Port = Browser.runtime.Port;
@@ -28,6 +29,8 @@ export const PICK_DEFAULTS = { claude: 'claude-haiku-5-5', codex: 'gpt-6-luna' }
 export const CHECK_DEFAULTS = PICK_DEFAULTS;
 
 const IDLE_MS = 2 * 60_000;
+/** a reading is asked for every 2 seconds while Resource use is visible */
+const LOAD_MS = 6000;
 const MAX_ITEMS = 100;
 const MAX_PICTURES = 40;
 /** how long a check waits for the page to hand over its picture */
@@ -66,6 +69,8 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
   /** item id -> the video when it was said. In memory only: never stored, and gone with the page. */
   const pictures = new Map<string, string>();
   let native: Port | null = null;
+  /** what the companion last said it uses */
+  let load: { at: number; reading: ListenLoad } | null = null;
   let idle: ReturnType<typeof setTimeout> | undefined;
   let automatic: number[] = [];
 
@@ -128,6 +133,7 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
       void browser.runtime.lastError;
       if (native !== p) return;
       native = null;
+      load = null;
       for (const s of [...sessions.values()]) if (s.started) fail(s, problemText('companion', ''));
       for (const [id, tabId] of checking) void setItem(tabId, id, { state: 'failed', error: problemText('companion', '') });
       checking.clear();
@@ -147,10 +153,16 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
       if (checking.size || [...sessions.values()].some((s) => s.started)) return;
       native?.disconnect();
       native = null;
+      load = null;
     }, IDLE_MS);
   }
 
   async function onCompanion(m: any) {
+    if (m?.type === 'usage') {
+      load = { at: Date.now(), reading: { cpu: Number(m.cpu) || 0, memory: Number(m.memory) || 0, gpu: m.gpu ?? null, gpuMemory: m.gpuMemory ?? null } };
+      return;
+    }
+    if (m?.type === 'listenUse') return void recordListenUse(String(m.agent), String(m.purpose), m.input, m.output);
     if (m?.type === 'listenAnswer') {
       const tabId = checking.get(m.id);
       if (tabId === undefined) return;
@@ -288,6 +300,16 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
     /** The mod was turned off, or access was taken away. */
     async recheck() {
       for (const s of [...sessions.values()]) if (s.started && !(await allowed(s.port.sender!))) fail(s, 'Live fact-check was turned off for this page.');
+    },
+    /** For Resource use: videos listened to and what the companion uses for them, or null when it isn't running. */
+    usage(): { videos: number; load: ListenLoad | null } | null {
+      if (!native) return null;
+      try {
+        native.postMessage({ type: 'usage' }); // not toNative: being looked at must not keep the companion running
+      } catch {
+        /* it just closed */
+      }
+      return { videos: [...sessions.values()].filter((s) => s.started).length, load: load && Date.now() - load.at < LOAD_MS ? load.reading : null };
     },
     /** from the side panel */
     check: (tabId: number, id: string) => check(tabId, id),

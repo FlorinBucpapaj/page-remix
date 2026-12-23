@@ -23,6 +23,7 @@
  *   -> {type:'memoryStart'} (dedicated port, Windows only)
  *        <- {type:'memoryProbe', bytes} or {type:'memory', bytes}
  *   -> {type:'memoryNext'} after each resize or when the next reading is due
+ *   -> {type:'usage'}: what the host and everything it started use, see usage.mjs
  *   -> {type:'listenStart' | 'listenAudio' | 'listenCheck' | …}: live fact-check, see listen.mjs
  *   -> {type:'speechStart' | 'speechAudio' | 'speechStop' | 'speechCancel', id, ...}: voice input, see speech.mjs
  */
@@ -34,6 +35,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startMemory } from './memory.mjs';
+import { createUsage } from './usage.mjs';
 import { createListener, listenInfo } from './listen.mjs';
 import { handleSpeech, request, speechInfo, startWorker, stopWorker } from './speech.mjs';
 
@@ -81,6 +83,7 @@ export function startHost(mcp) {
   // 'close' or an error depending on how the browser closed it.
   const quit = () => {
     memory?.stop();
+    usage.stop();
     stopWorker();
     listener.quit();
     for (const c of running.values()) kill(c);
@@ -423,9 +426,13 @@ async function chat(msg) {
 
 const listener = createListener({ send, shellArgs, kill, workdir: WORKDIR, worker: { start: startWorker, request } });
 
+const usage = createUsage(send);
+
 async function handle(msg) {
   if (typeof msg?.type === 'string' && msg.type.startsWith('listen')) return listener.handle(msg);
   switch (msg?.type) {
+    case 'usage':
+      return usage.read();
     case 'memoryStart':
       if (!memory) memory = startMemory(send);
       return;
