@@ -298,6 +298,7 @@ describe('Ask AI prompt', () => {
         site: 'https://www.twitch.tv',
         agentName: 'Codex',
         formatDoc: 'FORMAT',
+        designDoc: 'DESIGN',
         exampleMod: '{}',
         recording: null,
         page: { url: '/x', title: 'X', outline: 'a.side-nav-card__link[href="/x"]' },

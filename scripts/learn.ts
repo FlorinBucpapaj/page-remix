@@ -93,6 +93,7 @@ async function main() {
     goal: args.goal,
     recording,
     formatDoc: fs.readFileSync(path.join(root, 'docs/mod-format.md'), 'utf8'),
+    designDoc: fs.readFileSync(path.join(root, 'docs/mod-design.md'), 'utf8'),
     exampleMod: fs.readFileSync(path.join(root, 'mods/reddit-subreddit-insights.sitemod.json'), 'utf8'),
     agentName: agent === 'codex' ? 'Codex' : 'Claude Code',
   });

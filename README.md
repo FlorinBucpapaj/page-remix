@@ -266,6 +266,8 @@ src/entrypoints/
   sidepanel/          the UI: reports, Ask AI, gallery, import, learn
 mods/          starter mods (*.sitemod.json)
 docs/          mod-format.md: the format reference (also given to the AI)
+               mod-design.md: how a mod looks in the extension (also given to the AI)
+skills/        page-remix-mods: both guides as a skill for Claude Code and Codex
 companion/     native messaging host for Ask AI, and its installer
 scripts/       learn.ts (recording → mod), validate-mods.ts, e2e.ts, make-icons.ts
 ```
@@ -274,6 +276,17 @@ A **mod** is a JSON document with no code: *sources* (where data comes from),
 *datasets* (transform pipelines), a *view* (KPIs, bars, columns, tables) and
 *patches* (changes to the site's page). The exception is the opt-in `script`
 patch (see the safety model below). See [docs/mod-format.md](docs/mod-format.md).
+
+Every mod's page in the side panel is drawn from the same parts (`Section.tsx`,
+`ReportView.tsx`), and [docs/mod-design.md](docs/mod-design.md) says how to choose a
+name, icon, sections and words so a new mod looks like the others. Ask AI gets this
+guide with every new chat, and `test_mod` and `npm run validate` point out what
+doesn't follow it. It is advice: the user's wishes come first, and what a mod
+changes on the website is free. The colours are in `src/kit/theme.css`.
+
+To make mods with Claude Code or Codex outside the extension, copy
+`skills/page-remix-mods` into `~/.claude/skills` or `~/.codex/skills`. After editing
+one of the two guides, run `node scripts/sync-skill.mjs`.
 
 ### Add-ons and conflicts
 

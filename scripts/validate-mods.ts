@@ -7,6 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { designHints } from '../src/core/designHints';
 import type { Mod } from '../src/core/schema';
 import { lineCount, runsCode, scriptPatches } from '../src/core/scripts';
 import { modSearchDoc, similarity } from '../src/core/search';
@@ -46,6 +47,7 @@ for (const file of files) {
   const fp = await fingerprint(r.mod);
   console.log(`ok   ${file}  ${r.mod.id}@${r.mod.version}  ${fp}`);
   for (const w of r.warnings) console.log(`     note: ${w}`);
+  for (const h of designHints(r.mod)) console.log(`     look: ${h}`);
   // Declarative mods can be merged on a green check. Code needs a person to read it.
   if (runsCode(r.mod)) {
     const lines = scriptPatches(r.mod).reduce((n, [, p]) => n + lineCount(p.code), 0);

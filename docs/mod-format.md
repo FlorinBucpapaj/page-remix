@@ -4,6 +4,7 @@ A mod is a single JSON document. It contains **no code**: the extension
 interprets it, and enforces what it may touch. That is what makes mods safe to
 share. Schema: `src/core/schema.ts`. Safety rules: `src/core/validate.ts`.
 The one exception is the opt-in `script` patch (see "Scripts" below).
+How a mod should look in the extension: `docs/mod-design.md`.
 
 ```jsonc
 {
@@ -89,7 +90,8 @@ for fields the first non-empty one wins, for `items` the results are unioned.
 Resolvers: `cookie` (`name`, optional `regex`), `json` (GET `url`, `path`,
 optional `regex`), `url` (current page URL, `regex`, optional `exclude`
 list), `dom` (`selector`, optional `attr` (default: text), `regex`), `value`
-(fixed), `input` (`label`, `placeholder`). With `regex`, the first capture
+(fixed), `input` (`label`, `placeholder`). A resolver's `selector` is one CSS
+selector; for fallbacks give an array of resolvers. With `regex`, the first capture
 group is used. A variable may use variables declared before it.
 
 ## Sources
@@ -147,6 +149,10 @@ per-request secrets. Tell the user which pages to visit in `setup`.
 
 Each sample becomes a row: the collector's fields plus `ts` (ms) and `seconds`.
 
+A collector alone is not a source. To use what it recorded, add a source like
+this one and refer to **the source's id** (`watch`, on the left) in datasets and
+widgets, never to the collector's.
+
 ## Collectors
 
 For data the site never exposes. Samples the page every `everySeconds`
@@ -170,7 +176,8 @@ For data the site never exposes. Samples the page every `everySeconds`
 }
 ```
 
-Collector fields may use `url`, `dom` and `value` resolvers only.
+Collector fields may use `url`, `dom` and `value` resolvers only. To read what
+this records, also add `"sources": { "reading": { "kind": "collected", "collector": "reading" } }`.
 
 ## Datasets
 
@@ -194,7 +201,7 @@ Collector fields may use `url`, `dom` and `value` resolvers only.
 | `limit` | `n` |
 | `antiJoin` | `dataset`, `on`, `otherOn`: keep rows whose key is not in the other dataset |
 | `select` | `fields` |
-| `dedupe` | `by` |
+| `dedupe` | `by` (one field) |
 
 ## View
 
@@ -214,6 +221,9 @@ Collector fields may use `url`, `dom` and `value` resolvers only.
 | `columns` | `title`, `dataset`, `label`, `value`, `format`, `labelFormat`, `empty` (vertical bars, for time series) |
 | `table` | `title`, `dataset`, `columns: [{ field, label, format, link }]`, `limit`, `empty` |
 | `text` | `text` |
+
+`title` is required for `bar`, `columns` and `table`. `empty`, `format`, `link` and
+`limit` are optional.
 
 Formats: `number`, `duration` (seconds), `date`, `datetime`, `month` (`YYYY-MM`),
 `percent` (0-1), `text`. Links must stay on the mod's sites.

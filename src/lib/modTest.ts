@@ -7,6 +7,7 @@
 import { fieldFill, mask, sampleRows, type NetEntry } from '@/core/agentData';
 import { payloadsFor } from '@/core/capture';
 import { composeReport } from '@/core/compose';
+import { designHints } from '@/core/designHints';
 import { extractRows, rowKey } from '@/core/extract';
 import { formatValue } from '@/core/format';
 import { selectUnion } from '@/core/path';
@@ -76,6 +77,9 @@ export async function testMod(env: TestEnv, input: unknown, opts: TestOptions = 
     if (onSite) await testPatches(env, mod, out);
     else out.push('Not checked (not on the site).');
   }
+
+  const hints = designHints(mod);
+  if (hints.length) out.push('', '## How it looks in the extension', 'Advice from the design guide. Follow it unless the user wants it differently:', ...hints.map((h) => `- ${h}`));
 
   const text = out.join('\n');
   return { ok: true, text: text.length > MAX_OUTPUT ? `${text.slice(0, MAX_OUTPUT)}\n… (cut)` : text };
