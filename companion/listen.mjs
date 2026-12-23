@@ -32,7 +32,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  around, checkPrompt, checkSystem, ENGLISH_SHARE, ENGLISH_WORDS, englishShare, decisionPicks, decisionRequest, isQuestion, jevPicks, jevRequest, parseCheck, parsePicks,
+  around, checkPrompt, checkSystem, explainFailure, maskSwearing, NoAnswer, ENGLISH_SHARE, ENGLISH_WORDS, englishShare, decisionPicks, decisionRequest, isQuestion, jevPicks, jevRequest, parseCheck, parsePicks,
   localPicks, PICK_SYSTEM, pickPrompt, sameItem, splitSentences, wordCount,
 } from './listen-text.mjs';
 import { askDecision, decisionModel, stopDecision, warmDecision } from './decision.mjs';
@@ -331,7 +331,8 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
       v.failures++;
       // tried once more with the next batch; after that these sentences are old news
       if (v.failures === 1) v.waiting.unshift(...lines.map((l) => ({ ...l, at: v.lastPick })));
-      tell(v, 'problem', { message: String(e?.message ?? e) });
+      const { detector } = v.options;
+      tell(v, 'problem', { message: detector === 'claude' || detector === 'codex' ? explainFailure(e?.message ?? e, detector) : String(e?.message ?? e) });
     } finally {
       v.done = [...v.done, ...batch].slice(-12);
       v.busy = false;
@@ -435,14 +436,30 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ask, fe
       const place = places.get(m.id);
       const words = place ? around(place.log, place.n) : { context: str(m.context, 1500) };
       const picture = jpeg(m.picture);
-      const reply = await askCli({
-        agent: m.agent, model: m.model, effort: m.effort, web: m.web !== false, owner: `check:${m.id}`, timeoutMs: 120_000, picture,
-        system: checkSystem(kind, m.web !== false),
-        prompt: checkPrompt(kind, { text: str(m.text, 400), said: str(m.said, 600), ...words, about: m.about, picture: !!picture }),
+      const prompt = checkPrompt(kind, { text: str(m.text, 400), said: str(m.said, 600), ...words, about: m.about, picture: !!picture });
+      const attempt = async (prompt) => {
+        try {
+          return parseCheck(kind, await askCli({
+            agent: m.agent, model: m.model, effort: m.effort, web: m.web !== false, owner: `check:${m.id}`, timeoutMs: 90_000, picture,
+            system: checkSystem(kind, m.web !== false), prompt,
+          }));
+        } catch (e) {
+          // a refusal by the provider comes as an error
+          throw /usage polic|content polic|violat/i.test(e?.message) ? new NoAnswer(e.message) : e;
+        }
+      };
+      const result = await attempt(prompt).catch((e) => {
+        if (!(e instanceof NoAnswer) || checks.get(m.id) !== m) throw e;
+        return attempt(maskSwearing(prompt));
       });
-      answer({ ok: true, ...parseCheck(kind, reply) });
+      answer({ ok: true, ...result });
     } catch (e) {
-      answer({ ok: false, message: String(e?.message ?? e) });
+      const name = m.agent === 'codex' ? 'ChatGPT' : 'Claude';
+      answer({
+        ok: false,
+        message: !(e instanceof NoAnswer) ? explainFailure(e?.message ?? e, m.agent)
+          : e.said ? `${name} didn’t give an answer. It said: “${e.said}”` : `${name} gave no usable answer, twice.`,
+      });
     }
   }
 

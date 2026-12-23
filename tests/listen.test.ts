@@ -163,7 +163,7 @@ describe('listener', () => {
     await settle();
     await say('a', 'The Milky Way has 13 billion stars.');
     await vi.advanceTimersByTimeAsync(20_500);
-    expect(events('a', 'problem').at(-1).message).toBe('limit reached');
+    expect(events('a', 'problem').at(-1).message).toMatch(/plan’s limit is reached/);
     await vi.advanceTimersByTimeAsync(30_000);
     expect(events('a', 'problem').at(-1).message).toBe('');
     expect(events('a', 'items')).toHaveLength(1);
@@ -217,6 +217,48 @@ describe('listener', () => {
     await settle();
     expect(sent.find((m) => m.id === 'x')).toMatchObject({ type: 'listenAnswer', ok: true, verdict: 'false' });
     expect(sent.find((m) => m.id === 'y')).toMatchObject({ type: 'listenAnswer', ok: false });
+  });
+
+  const check = async (id: string, said: string, agent = 'claude') => {
+    listener.handle({ type: 'listenCheck', id, kind: 'claim', text: said, agent });
+    await settle();
+    return sent.find((m) => m.id === id);
+  };
+
+  it('asks once more without the swearing when a model refuses, then says what it said', async () => {
+    ask.mockResolvedValueOnce("I can't help with that.").mockResolvedValueOnce('{"verdict":"false","answer":"No.","source":""}');
+    expect(await check('x', 'Adobe is fucking owned by Microsoft')).toMatchObject({ ok: true, verdict: 'false' });
+    expect((ask.mock.calls as any).map(([c]: any) => /fucking/.test(c.prompt))).toEqual([true, false]);
+    expect((ask.mock.calls as any)[1][0].prompt).toContain('Adobe is f*** owned by Microsoft');
+
+    ask.mockResolvedValueOnce("I can't help with that.").mockRejectedValueOnce(new Error('This appears to violate our Usage Policy.'));
+    expect(await check('y', 'Something')).toMatchObject({ ok: false, message: 'Claude didn’t give an answer. It said: “This appears to violate our Usage Policy.”' });
+  });
+
+  it('does not ask again when the login or the limit is the problem, and says which', async () => {
+    ask.mockRejectedValueOnce(new Error('Not logged in · Please run /login'));
+    expect((await check('x', 'Something')).message).toMatch(/Claude isn’t signed in/);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('why a call failed', () => {
+  it('says what to do', () => {
+    const say = (m: string, agent = 'claude') => text.explainFailure(m, agent);
+    expect(say('Error: Not logged in. Run `codex login` or set CODEX_API_KEY.', 'codex')).toMatch(/ChatGPT isn’t signed in.*“codex login”/);
+    expect(say("You've hit your limit · resets 3am (Europe/Rome)")).toBe('Your Claude plan’s limit is reached (resets 3am (Europe/Rome)). Try later, or choose ChatGPT in the mod’s settings.');
+    expect(say("There's an issue with the selected model (claude-nope-1). It may not exist or you may not have access to it.")).toMatch(/chosen model/);
+    expect(say("The 'gpt-nope' model is not supported when using Codex with a ChatGPT account.", 'codex')).toMatch(/chosen model/);
+    expect(say('API Error: 529 Overloaded')).toMatch(/overloaded/);
+    expect(say('getaddrinfo ENOTFOUND api.anthropic.com')).toMatch(/internet/);
+    expect(say('Something new')).toBe('Something new');
+    expect(say('')).toBeTruthy();
+  });
+
+  it('masks swearing only', () => {
+    expect(text.maskSwearing('What the fuck, this Fucking asshole is bullshit')).toBe('What the f***, this F*** a*** is b***');
+    const fine = 'Dick Cheney grew shiitake in Scunthorpe with a flame retardant, and Shiites passed the class.';
+    expect(text.maskSwearing(fine)).toBe(fine);
   });
 });
 

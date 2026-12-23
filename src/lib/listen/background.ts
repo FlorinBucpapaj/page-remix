@@ -60,6 +60,8 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
   const sessions = new Map<string, Session>();
   /** item id -> its tab, while it's being checked */
   const checking = new Map<string, number>();
+  /** item id -> the video that asked about it, when that isn't the session it was found in (it reconnected since) */
+  const askedBy = new Map<string, Session>();
   const tabs = new Map<number, TabListen>();
   /** item id -> the video when it was said. In memory only: never stored, and gone with the page. */
   const pictures = new Map<string, string>();
@@ -110,7 +112,7 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
       const i = t.items.findIndex((x) => x.id === id);
       if (i >= 0) item = t.items[i] = { ...t.items[i], ...change };
     });
-    const s = sessions.get(sessionOf(id));
+    const s = askedBy.get(id) ?? sessions.get(sessionOf(id));
     if (item && s) post(s, { type: 'item', item });
     return item;
   }
@@ -211,11 +213,15 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
       agent, model: model ?? CHECK_DEFAULTS[agent], effort: effort ?? 'low', web: p.web,
     });
   }
-  async function check(tabId: number, id: string) {
+  async function check(tabId: number, id: string, from?: Session) {
+    if (from && from.id !== sessionOf(id)) askedBy.set(id, from);
     if (checking.has(id)) return;
     const { listen } = await getPrefs();
     const item = await setItem(tabId, id, { state: 'checking', error: undefined });
-    if (item && !checking.has(id)) await send(item, tabId, listen);
+    if (!item) {
+      askedBy.delete(id);
+      if (from) post(from, { type: 'gone', id });
+    } else if (!checking.has(id)) await send(item, tabId, listen);
   }
 
   // ------------------------------------------------------------ videos
@@ -253,9 +259,11 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
       else if (m.type === 'audio') {
         if (s.started) toNative({ type: 'listenAudio', id: s.id, pcm: m.pcm, flush: m.flush });
       } else if (m.type === 'about') s.about = m.about;
-      else if (typeof m.id === 'string' && m.id.startsWith(`${s.id}:`)) {
-        if (m.type === 'check') void check(tabId, m.id);
+      else if (typeof m.id === 'string') {
+        // items are looked up in this tab only
+        if (m.type === 'check') void check(tabId, m.id, s);
         else if (m.type === 'picture') {
+          if (sessionOf(m.id) !== s.id) return;
           pictures.set(m.id, m.jpeg);
           if (pictures.size > MAX_PICTURES) pictures.delete(pictures.keys().next().value!);
         } else if (m.type === 'dismiss') void setItem(tabId, m.id, { state: 'dismissed' });
@@ -265,6 +273,7 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
       void browser.runtime.lastError; // a closing page ends its port with an error
       stop(s);
       sessions.delete(s.id);
+      for (const [id, from] of askedBy) if (from === s) askedBy.delete(id);
       for (const id of [...pictures.keys()]) if (sessionOf(id) === s.id) pictures.delete(id);
       void update(tabId, () => {});
     });
@@ -281,7 +290,7 @@ export function setupListen(allowed: (sender: Browser.runtime.MessageSender) => 
       for (const s of [...sessions.values()]) if (s.started && !(await allowed(s.port.sender!))) fail(s, 'Live fact-check was turned off for this page.');
     },
     /** from the side panel */
-    check,
+    check: (tabId: number, id: string) => check(tabId, id),
     async clear(tabId: number) {
       await update(tabId, (t) => {
         t.items = t.items.filter((i) => i.state === 'checking');

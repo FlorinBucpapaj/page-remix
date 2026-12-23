@@ -258,10 +258,37 @@ export function safeSource(url) {
   }
 }
 
+/** The model replied, but not with an answer: it refused, or ignored the format. `said`: its own words, if any. */
+export class NoAnswer extends Error {
+  constructor(said = '') {
+    super('The model gave no usable answer.');
+    this.said = short(said, 160);
+  }
+}
+
 export function parseCheck(kind, reply) {
   const o = jsonIn(reply, '{', '}');
-  if (!o || typeof o.answer !== 'string' || !o.answer.trim()) throw new Error('The model did not give a usable answer. Try again.');
-  const verdict = String(o.verdict ?? '').toLowerCase();
-  if (kind === 'claim' && !VERDICTS.includes(verdict)) throw new Error('The model did not give a verdict. Try again.');
+  const verdict = String(o?.verdict ?? '').toLowerCase();
+  if (!o || typeof o.answer !== 'string' || !o.answer.trim() || (kind === 'claim' && !VERDICTS.includes(verdict))) throw new NoAnswer(o ? o.answer : reply);
   return { ...(kind === 'claim' ? { verdict } : {}), answer: o.answer.trim().slice(0, 500), source: safeSource(o.source) };
+}
+
+const SWEARING = /\b(?:(?:mother|cluster)?fuck|(?:bull|horse|dip)?shit(?!ak)|bitch|cunt|cocksuck|dickhead|ass?hole|faggot|fags?\b|nigg(?:er|a)|retard(?!an|ation)|trann(?:y|ies)|whore|slut|puss(?:y|ies))\w*/gi;
+/** "fucking" -> "f***": for a second try, in case the words themselves were the problem. */
+export const maskSwearing = (s) => String(s).replace(SWEARING, (w) => `${w[0]}***`);
+
+/** What went wrong with a call to a CLI, in words that say what to do about it. */
+export function explainFailure(message, agent) {
+  const m = String(message ?? '').replace(/\s+/g, ' ').trim();
+  const [name, other] = agent === 'codex' ? ['ChatGPT', 'Claude'] : ['Claude', 'ChatGPT'];
+  if (/not logged in|\/login|codex login|unauthori[sz]ed|authenticat|invalid api key|oauth token/i.test(m))
+    return `${name} isn’t signed in on this computer. Run “${agent === 'codex' ? 'codex login' : 'claude'}” in a terminal and sign in, then try again.`;
+  if (/(usage|session|weekly|hourly|rate|your) limit|limit reached|rate.?limited|too many requests|\b429\b/i.test(m)) {
+    const reset = m.match(/\b(?:resets?|try again) (?:at |in |on )?[^.|·]{1,40}/i)?.[0];
+    return `Your ${name} plan’s limit is reached${reset ? ` (${reset.trim()})` : ''}. Try later, or choose ${other} in the mod’s settings.`;
+  }
+  if (/overloaded|high demand|temporarily unavailable|\b(?:500|502|503|529)\b/i.test(m)) return `${name} is overloaded right now. Try again in a minute.`;
+  if (/ENOTFOUND|ECONN|ETIMEDOUT|getaddrinfo|fetch failed|connection error|network error|stream disconnected/i.test(m)) return `Could not reach ${name}. Check your internet connection.`;
+  if (/selected model|model.{0,60}(?:not supported|not found|not exist|no access)/i.test(m)) return 'The chosen model isn’t available to your account. Pick another one in the mod’s settings.';
+  return m.slice(0, 200) || `${name} failed without saying why.`;
 }

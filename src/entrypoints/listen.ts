@@ -21,6 +21,8 @@ const AUTO_AFTER_S = 3;
 const CARD_W = 300;
 const MAX_CARDS = 3;
 const BUTTON_MS = 2500;
+/** a check usually takes about 10 seconds */
+const SLOW_S = 25;
 
 const svg = (body: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const EAR = svg('<path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/>');
@@ -52,6 +54,7 @@ svg { width: 14px; height: 14px; display: block; flex: none; }
 .head { display: flex; align-items: center; gap: 8px; min-height: 18px; }
 .kind { flex: 1; font-size: 12px; font-weight: 600; color: #a1a1aa; }
 .verdict { flex: 1; font-size: 13px; font-weight: 700; }
+.failed { border-color: rgba(252,211,77,.55); } .failed .verdict { color: #fcd34d; }
 .v-true, .v-mostly { color: #6ee7b7; } .v-false { color: #fca5a5; } .v-misleading, .v-unclear { color: #fcd34d; }
 .x { padding: 3px; margin: -3px; border-radius: 6px; color: #a1a1aa; } .x:hover { color: #fff; background: rgba(255,255,255,.12); }
 .pin { display: flex; align-items: center; gap: 4px; padding: 2px 6px; margin: -2px -4px; border-radius: 6px; font-size: 12px; color: #a1a1aa; font-variant-numeric: tabular-nums; }
@@ -68,7 +71,7 @@ svg { width: 14px; height: 14px; display: block; flex: none; }
 .foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: #a1a1aa; }
 .act { padding: 4px 10px; border-radius: 999px; background: #fafafa; color: #18181b; font-weight: 600; } .act:hover { background: #d4d4d8; }
 a { color: #93c5fd; pointer-events: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.err { color: #fca5a5; margin-top: 6px; font-size: 12px; }
+.err { margin-top: 6px; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .card, .note, .dot { animation: none; } .listen { transition: none; } }
 `;
 
@@ -77,12 +80,16 @@ interface Card {
   el: HTMLElement;
   /** ticks once a second until the card goes */
   timer?: ReturnType<typeof setInterval>;
+  /** says so when a check takes long */
+  slow?: ReturnType<typeof setTimeout>;
   /** shows the seconds left */
   left: HTMLElement;
   pin: HTMLElement;
   /** stays until the user unpins or dismisses it */
   pinned: boolean;
   hovered: boolean;
+  /** the user clicked Fact-check or Answer on it, so a failure stays until they have seen it */
+  asked: boolean;
 }
 
 /** Sites like Twitch and YouTube change the address without loading a new page. */
@@ -298,6 +305,7 @@ export default defineUnlistedScript(() => {
           if (extensionAlive()) void browser.runtime.lastError;
           if (this.port !== port) return;
           this.port = null;
+          for (const c of this.cards) if (c.item.state === 'checking') this.failed(c, 'The connection was lost.');
           if (this.state !== 'off') this.stop('Listening stopped. Click Listen to start again.');
         });
         this.port = port;
@@ -359,8 +367,10 @@ export default defineUnlistedScript(() => {
       } else if (ev.type === 'item') {
         if (ev.ago !== undefined && settings?.pictures) void this.sendPicture(ev.item.id, ev.ago);
         this.showItem(ev.item);
-      }
-      else if (ev.type === 'problem') {
+      } else if (ev.type === 'gone') {
+        const card = this.cards.find((c) => c.item.id === ev.id);
+        if (card) this.failed(card, 'This one is no longer known, because the list was cleared or is full.');
+      } else if (ev.type === 'problem') {
         if (ev.message !== this.problem) this.say(ev.message);
         this.problem = ev.message;
       } else if (ev.type === 'stopped') {
@@ -382,6 +392,11 @@ export default defineUnlistedScript(() => {
     }
 
     // ---------------------------------------------------------- cards
+    private failed(card: Card, error: string) {
+      card.item = { ...card.item, state: 'failed', error };
+      this.fill(card);
+    }
+
     private showItem(item: ListenItem) {
       const known = this.cards.find((c) => c.item.id === item.id);
       if (item.state === 'dismissed') return known && this.drop(known);
@@ -392,7 +407,7 @@ export default defineUnlistedScript(() => {
       }
       if (settings?.show === 'panel') return;
       // an answer to a card that already faded comes back; a new item is always shown
-      const card: Card = { item, el: el('div', 'card'), left: el('span', 'left'), pin: el('button', 'pin'), pinned: false, hovered: false };
+      const card: Card = { item, el: el('div', 'card'), left: el('span', 'left'), pin: el('button', 'pin'), pinned: false, hovered: false, asked: false };
       card.left.setAttribute('aria-hidden', 'true'); // or a screen reader would read out every second
       click(card.pin, () => {
         card.pinned = !card.pinned;
@@ -422,13 +437,13 @@ export default defineUnlistedScript(() => {
      */
     private fit() {
       const room = Math.max(160, Math.min(innerHeight, this.video.getBoundingClientRect().bottom) - Math.max(0, this.video.getBoundingClientRect().top) - 76);
-      const unasked = (c: Card) => c.item.state === 'new' || c.item.state === 'failed';
+      const unasked = (c: Card) => c.item.state === 'new' || (c.item.state === 'failed' && !c.asked);
       for (;;) {
         const loose = this.cards.filter((c) => !c.pinned);
         if (loose.length <= MAX_CARDS && (this.cards.length < 2 || this.ui.offsetHeight <= room)) return;
         const newest = this.cards[this.cards.length - 1];
         const others = loose.filter((c) => c !== newest);
-        const goes = others.find(unasked) ?? others.find((c) => c.item.state === 'done') ?? others[0] ?? loose.find(unasked);
+        const goes = others.find(unasked) ?? others.find((c) => c.item.state === 'done' || c.item.state === 'failed') ?? others[0] ?? loose.find(unasked);
         if (!goes) return;
         this.drop(goes);
       }
@@ -436,6 +451,7 @@ export default defineUnlistedScript(() => {
 
     private drop(card: Card) {
       clearInterval(card.timer);
+      clearTimeout(card.slow);
       card.el.remove();
       this.cards = this.cards.filter((c) => c !== card);
     }
@@ -451,17 +467,20 @@ export default defineUnlistedScript(() => {
       card.pin.setAttribute('aria-pressed', String(card.pinned));
     }
 
-    /** Starts the card's countdown from the top. It waits while the card is being checked or the pointer is on it. */
+    /**
+     * Starts the card's countdown from the top. It waits while the card is being checked, the pointer
+     * is on it or the tab is hidden. A failed check the user asked for stays until they deal with it.
+     */
     private fade(card: Card) {
       clearInterval(card.timer);
       const s = settings?.cardSeconds ?? 10;
-      const counts = s > 0 && !card.pinned && card.item.state !== 'checking';
+      const counts = s > 0 && !card.pinned && card.item.state !== 'checking' && !(card.item.state === 'failed' && card.asked);
       card.left.textContent = counts ? `${s}s` : '';
       if (!counts || card.hovered) return;
-      const end = Date.now() + s * 1000;
+      let left = s;
       card.timer = setInterval(() => {
-        const left = Math.round((end - Date.now()) / 1000);
-        if (left <= 0) this.drop(card);
+        if (document.hidden) return;
+        if (--left <= 0) this.drop(card);
         else card.left.textContent = `${left}s`;
       }, 1000);
     }
@@ -471,8 +490,10 @@ export default defineUnlistedScript(() => {
       const question = item.kind === 'question';
       const done = item.state === 'done';
       const head = el('div', 'head');
-      const verdict = done && item.verdict ? VERDICT_LABEL[item.verdict] : '';
-      head.append(verdict ? el('span', `verdict v-${item.verdict!.split(' ')[0]}`, verdict) : el('span', 'kind', question ? 'Question' : 'Claim'));
+      const failed = item.state === 'failed';
+      const verdict = failed ? (question ? "Couldn't answer this" : "Couldn't check this") : done && item.verdict ? VERDICT_LABEL[item.verdict] : '';
+      card.el.classList.toggle('failed', failed);
+      head.append(verdict ? el('span', failed ? 'verdict' : `verdict v-${item.verdict!.split(' ')[0]}`, verdict) : el('span', 'kind', question ? 'Question' : 'Claim'));
       const x = el('button', 'x');
       x.innerHTML = X;
       x.setAttribute('aria-label', 'Dismiss');
@@ -481,15 +502,18 @@ export default defineUnlistedScript(() => {
         this.drop(card);
       });
       head.append(card.pin, x);
-      const parts = [head, el('div', done ? 'text old' : 'text', item.text)];
+      const parts = [head, el('div', done || failed ? 'text old' : 'text', item.text)];
       if (done) parts.push(el('div', 'answer', item.answer));
-      if (item.state === 'failed') parts.push(el('div', 'err', item.error || 'That did not work.'));
+      if (failed) parts.push(el('div', 'err', item.error || 'That did not work.'));
       const foot = el('div', 'foot');
-      if (item.state === 'checking') foot.append(el('span', 'dot wait'), el('span', '', question ? 'Looking up the answer…' : 'Checking…'));
+      const progress = item.state === 'checking' ? el('span', '', question ? 'Looking up the answer…' : 'Checking…') : null;
+      if (progress) foot.append(el('span', 'dot wait'), progress);
       else if (!done) {
-        const b = el('button', 'act', item.state === 'failed' ? 'Try again' : question ? 'Answer' : 'Fact-check');
+        const b = el('button', 'act', failed ? 'Try again' : question ? 'Answer' : 'Fact-check');
         click(b, () => {
-          if (this.connect()) this.post({ type: 'check', id: item.id });
+          if (!this.connect()) return;
+          card.asked = true;
+          this.post({ type: 'check', id: item.id });
         });
         foot.append(b);
       } else if (item.source) {
@@ -504,6 +528,8 @@ export default defineUnlistedScript(() => {
       if (foot.childNodes.length) parts.push(foot);
       card.el.replaceChildren(...parts);
       this.fade(card);
+      clearTimeout(card.slow);
+      if (progress) card.slow = setTimeout(() => (progress.textContent = 'Still working on it…'), SLOW_S * 1000);
       this.fit();
     }
 

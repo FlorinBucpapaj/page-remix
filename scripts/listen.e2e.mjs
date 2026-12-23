@@ -1,7 +1,8 @@
 // Live fact-check, end to end. After npm run build:e2e and npm run companion:install, on Windows.
 // Real extension, companion and speech model, in an isolated Edge profile. The speech is made with
 // Windows' own voices. Items are found by the detector in LISTEN_DETECTOR (default: local, free);
-// one claim and one question are checked with your Claude login (Haiku) unless LISTEN_CHECK=0.
+// one claim and one question are checked with your Claude login (Haiku) unless LISTEN_CHECK=0; then a
+// stand-in for the claude command fails in the usual ways instead.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -32,6 +33,22 @@ const SPEECH = {
 };
 const ps = Object.entries(SPEECH).map(([n, t]) => `$s.SetOutputToWaveFile('${path.join(dir, n)}.wav'); $s.Speak('${t}');`).join(' ');
 execFileSync('powershell.exe', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; ${ps} $s.Dispose()`]);
+
+const calls = path.join(dir, 'calls.txt');
+if (!checks) {
+  // first the plan's limit, then a refusal, then an answer
+  writeFileSync(calls, '');
+  writeFileSync(path.join(dir, 'claude.cmd'), '@node "%~dp0claude-stand-in.mjs" %*\r\n');
+  writeFileSync(path.join(dir, 'claude-stand-in.mjs'), `import fs from 'node:fs';
+if (process.argv.includes('--version')) { console.log('2.1.0 (Claude Code)'); process.exit(0); }
+fs.readFileSync(0);
+const calls = ${JSON.stringify(calls)};
+fs.appendFileSync(calls, 'x');
+const n = fs.readFileSync(calls, 'utf8').length;
+if (n === 1) { console.log("You've hit your limit · resets 3am"); process.exit(1); }
+console.log(n === 2 ? "I can't help with that." : '{"verdict":"false","answer":"100 to 400 billion.","source":""}');`);
+  process.env.PATH = `${dir};${process.env.PATH}`;
+}
 
 const server = http.createServer((q, r) => {
   const name = q.url.slice(1).replace(/\.wav$/, '');
@@ -139,6 +156,23 @@ try {
     step(`checked: ${claim.verdict}: ${claim.answer} | ${question.answer}`);
     if (shots) await first.screenshot({ path: path.join(shots, 'answers.png') });
     await panel.getByText('Canberra').first().waitFor();
+  } else {
+    const seconds = (cardSeconds) => sw.evaluate(async (cardSeconds) => {
+      const { prefs } = await chrome.storage.local.get('prefs');
+      await chrome.storage.local.set({ prefs: { ...prefs, listen: { ...prefs.listen, cardSeconds } } });
+    }, cardSeconds);
+    await seconds(2);
+    await card(/billion/i).getByRole('button', { name: 'Fact-check' }).click();
+    await first.mouse.move(100, 600);
+    await card(/Couldn't check this/).getByText('Your Claude plan’s limit is reached (resets 3am).').waitFor({ timeout: 10_000 });
+    await first.waitForTimeout(3500);
+    if (shots) await first.screenshot({ path: path.join(shots, 'failed.png') });
+    assert.equal(await card(/Couldn't check this/).count(), 1, 'a failed check stays until the user has seen it');
+    await seconds(0);
+    await card(/billion/i).getByRole('button', { name: 'Try again' }).click();
+    await card(/False.*100 to 400 billion/s).waitFor({ timeout: 10_000 });
+    assert.equal(readFileSync(calls, 'utf8').length, 3, 'a refusal is asked once more');
+    step('a failed check says why and stays; a refusal is tried again');
   }
   await panel.setViewportSize({ width: 380, height: 2100 });
   await panel.getByRole('radio', { name: /On this computer, small/ }).waitFor();

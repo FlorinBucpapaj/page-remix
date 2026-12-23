@@ -116,6 +116,12 @@ only for words like "this one here", or always. It costs about 1,000 to 2,500 to
 Claude Haiku checks and answers by default. On 8 claims with web search it was as
 accurate as GPT-6 Luna and faster: a median of 9 seconds against 14.
 
+When a check fails, the card says why (signed out, plan limit reached, no
+connection, ...) and stays until you try again or dismiss it. If the model refuses
+or its reply can't be read, it is asked once more with swearing masked. Swearing is
+not masked before that: in 28 test checks with ordinary, crude and hateful wording,
+Haiku and Luna gave a usable reply every time.
+
 How it works: `src/entrypoints/listen.ts` reads the video's sound (also when it's
 muted), the companion cuts it at pauses and transcribes it with the voice input
 model (`companion/speech-worker.mjs`), and a detector picks from the sentences

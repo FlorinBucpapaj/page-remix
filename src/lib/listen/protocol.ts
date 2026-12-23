@@ -62,6 +62,8 @@ export type VideoEvent =
   | { type: 'ready' }
   /** ago: for a new item, ms since it was heard */
   | { type: 'item'; item: ListenItem; ago?: number }
+  /** a check was asked for on an item that is no longer known */
+  | { type: 'gone'; id: string }
   | { type: 'problem'; message: string }
   | { type: 'stopped'; message: string };
 
