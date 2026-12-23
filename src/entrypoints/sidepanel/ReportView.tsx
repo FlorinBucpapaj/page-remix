@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 import { composeReport } from '@/core/compose';
 import type { Resolutions } from '@/core/conflicts';
 import { resolveVariables, runHttpSource, type InputRequest } from '@/core/runner';
-import type { Row } from '@/core/schema';
+import type { Row, Widget } from '@/core/schema';
 import { encodeShareCode, fingerprint } from '@/core/share';
 import { LIBRARY_REPO_URL, submissionFor, submissionJson } from '@/core/library';
 import { cachedLibrary } from '@/lib/library';
@@ -22,7 +22,9 @@ import { ConflictCard } from './Conflicts';
 import type { ActiveTab } from './hooks';
 import { PermissionList } from './InstallPreview';
 import { ListenPanel } from './ListenPanel';
+import { ModIcon } from './ModIcon';
 import { RunsCodeBadge } from './Scripts';
+import { Section } from './Section';
 import { downloadJson, hostOf, timeAgo } from './util';
 import { WidgetView, type LinkFor } from './Widgets';
 
@@ -184,9 +186,12 @@ export function ReportView({ im, addons, resolutions, active, onBack }: Props) {
         <button className="link back" onClick={onBack} aria-label="Back to list">
           ← Mods
         </button>
-        <h2>
-          {report.title} {runsCode(im.mod) && <RunsCodeBadge />}
-        </h2>
+        <div className="report-title">
+          <ModIcon name={im.mod.icon} />
+          <h2>
+            {report.title} {runsCode(im.mod) && <RunsCodeBadge />}
+          </h2>
+        </div>
         <div className="toolbar">
           {httpSources.length > 0 &&
             (busy ? (
@@ -300,13 +305,7 @@ export function ReportView({ im, addons, resolutions, active, onBack }: Props) {
       {report.sections.length === 0 && !listens && <PageChanges im={im} />}
 
       {report.sections.map((sec, i) => (
-        <section key={i} className="section">
-          {sec.from !== im.mod.id && <p className="addon-tag small">Add-on: {sec.fromName}</p>}
-          {sec.title && <h3>{sec.title}</h3>}
-          {sec.widgets.map((w, j) => (
-            <WidgetView key={j} widget={w} data={data} linkFor={linkFor} />
-          ))}
-        </section>
+        <ReportSection key={i} title={sec.title} addon={sec.from !== im.mod.id ? sec.fromName : undefined} widgets={sec.widgets} data={data} linkFor={linkFor} />
       ))}
 
       {dsErrors.length > 0 && (
@@ -323,24 +322,36 @@ export function ReportView({ im, addons, resolutions, active, onBack }: Props) {
   );
 }
 
+/** Every mod's report looks like this: the key numbers as tiles, everything else in one card per section. */
+function ReportSection({ title, addon, widgets, data, linkFor }: { title?: string; addon?: string; widgets: Widget[]; data: Record<string, Row[]>; linkFor: LinkFor }) {
+  const rest = widgets.filter((w) => w.type !== 'kpis');
+  return (
+    <div className="report-section">
+      {widgets.map((w, i) => w.type === 'kpis' && <WidgetView key={i} widget={w} data={data} linkFor={linkFor} />)}
+      {rest.length > 0 && (
+        <Section title={title ?? (addon ? 'Details' : undefined)} aside={addon && <span className="small muted">Add-on: {addon}</span>}>
+          {rest.map((w, i) => (
+            <WidgetView key={i} widget={w} data={data} linkFor={linkFor} />
+          ))}
+        </Section>
+      )}
+    </div>
+  );
+}
+
 /** For mods that only change the site's page. */
 function PageChanges({ im }: { im: InstalledMod }) {
   const changes = summarizePermissions(im.mod).changes;
   if (!changes.length) return null;
   return (
-    <div className="card">
-      <p>
-        This mod changes {isGlobal(im.mod) ? 'all websites' : hostOf(siteOrigins(im.mod)[0])}{im.enabled ? '' : ' (paused)'}:
-      </p>
-      <ul className="small">
+    <Section title={`Changes on ${isGlobal(im.mod) ? 'all websites' : hostOf(siteOrigins(im.mod)[0])}`} aside={!im.enabled && <span className="small muted">Paused</span>}>
+      <ul className="rows">
         {changes.map((c) => (
-          <li key={c.id}>
-            <strong>{c.label}</strong>
-          </li>
+          <li key={c.id}>{c.label}</li>
         ))}
       </ul>
-      <p className="muted small">Reload the site's tab after installing, pausing or resuming.</p>
-    </div>
+      <p className="muted small set-hint">Reload the site's tab after installing, pausing or resuming.</p>
+    </Section>
   );
 }
 

@@ -1,4 +1,5 @@
 /** Live fact-check: messages between videos (content script), the background and the side panel. */
+import type { Look } from '@/kit/theme';
 import type { ListenPrefs } from '@/lib/storage';
 
 export type ItemKind = 'claim' | 'question';
@@ -44,7 +45,7 @@ export interface TabListen {
 }
 
 /** Settings the page needs. */
-export type PageSettings = Pick<ListenPrefs, 'show' | 'corner' | 'cardSeconds'> & { auto: boolean; pictures: boolean };
+export type PageSettings = Pick<ListenPrefs, 'show' | 'corner' | 'cardSeconds'> & { auto: boolean; pictures: boolean; look: Look };
 
 /** video → background, on a port named 'listen' (one port per video) */
 export type VideoRequest =

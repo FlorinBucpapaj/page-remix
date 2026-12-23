@@ -1,4 +1,4 @@
-import { formatValue } from '@/core/format';
+import { axisLabels, formatValue } from '@/core/format';
 import type { Primitive, Row, Widget } from '@/core/schema';
 import { aggregate } from '@/core/transform';
 
@@ -75,7 +75,7 @@ export function WidgetView({ widget: w, data, linkFor }: Props) {
     case 'columns': {
       const rows = data[w.dataset] ?? [];
       const max = Math.max(1, ...rows.map((r) => num(r[w.value])));
-      const every = rows.length > 12 ? Math.ceil(rows.length / 8) : 1;
+      const labels = axisLabels(rows.map((r) => r[w.label]), w.labelFormat);
       return (
         <figure className="widget">
           <figcaption>{w.title}</figcaption>
@@ -91,7 +91,7 @@ export function WidgetView({ widget: w, data, linkFor }: Props) {
                     <div className="col-bar-wrap">
                       <div className="col-bar" style={{ height: `${Math.max(2, (num(r[w.value]) / max) * 100)}%` }} />
                     </div>
-                    <div className="col-label">{i % every === 0 ? label : ''}</div>
+                    <div className="col-label">{labels[i]}</div>
                   </div>
                 );
               })}

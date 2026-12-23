@@ -16,7 +16,7 @@ import {
 } from '@/lib/storage';
 import { formatBytes, formatCount, formatPercent, resetTraffic, type AiUse } from '@/lib/usage';
 import { memoryMeter, plus } from './processUsage';
-import { IconChevronDown } from './icons';
+import { Section, Segments } from './Section';
 import { openMicSetup } from '@/lib/voice/client';
 import { connectCompanion } from '@/lib/companion';
 import { browserName, openExtensionDetails, useScriptsStatus } from './Scripts';
@@ -31,46 +31,6 @@ import {
 } from './useUsage';
 
 // ---------------------------------------------------------------- small parts
-
-function Section({
-  title,
-  children,
-  aside,
-  open,
-  onToggle,
-}: {
-  title: string;
-  children: ReactNode;
-  aside?: ReactNode;
-  /** given: the section can be collapsed */
-  open?: boolean;
-  onToggle?: (open: boolean) => void;
-}) {
-  const collapsible = open !== undefined && !!onToggle;
-  const id = `set-${title.toLowerCase().replace(/\W+/g, '-')}`;
-  return (
-    <section className="set-section" aria-label={title}>
-      <div className="set-head">
-        {collapsible ? (
-          <h3>
-            <button className="set-toggle" aria-expanded={open} aria-controls={id} onClick={() => onToggle(!open)}>
-              <IconChevronDown size={14} className={open ? 'set-chevron open' : 'set-chevron'} />
-              {title}
-            </button>
-          </h3>
-        ) : (
-          <h3>{title}</h3>
-        )}
-        {aside}
-      </div>
-      {(!collapsible || open) && (
-        <div className="set-body" id={id}>
-          {children}
-        </div>
-      )}
-    </section>
-  );
-}
 
 /** A destructive button that asks for a second click instead of a dialog. */
 function ConfirmButton({ label, confirm, onConfirm, disabled }: { label: string; confirm: string; onConfirm: () => Promise<void> | void; disabled?: boolean }) {
@@ -743,17 +703,20 @@ export function SettingsPanel({
           <span>Match the site's style</span>
         </label>
         <p className="small muted set-hint">Use the current site's colours and font when available. Turn this off to choose your own theme.</p>
-        <div className="panel-theme" role="radiogroup" aria-label="Panel theme" aria-disabled={prefs.matchSiteStyle}>
+        <div className="panel-theme" aria-disabled={prefs.matchSiteStyle}>
           <span>Panel theme</span>
-          <div className="panel-theme-options">
-            {(['system', 'dark', 'light'] as const).map((theme) => (
-              <label key={theme}>
-                <input type="radio" name="panel-theme" disabled={prefs.matchSiteStyle}
-                  checked={prefs.panelTheme === theme} onChange={() => setPrefs({ panelTheme: theme })} />
-                <span>{{ system: 'Computer', dark: 'Dark', light: 'Light' }[theme]}</span>
-              </label>
-            ))}
-          </div>
+          <Segments
+            name="panel-theme"
+            label="Panel theme"
+            value={prefs.panelTheme}
+            disabled={prefs.matchSiteStyle}
+            onChange={(panelTheme) => setPrefs({ panelTheme })}
+            options={[
+              { id: 'system', label: 'Computer' },
+              { id: 'dark', label: 'Dark' },
+              { id: 'light', label: 'Light' },
+            ]}
+          />
         </div>
       </Section>
 

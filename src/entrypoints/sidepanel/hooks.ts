@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { browser } from 'wxt/browser';
-import { readSiteTheme, type SiteTheme } from '@/lib/page';
+import type { SiteTheme } from '@/kit/siteTheme';
+import { paint } from '@/kit/theme';
+import { readSiteTheme } from '@/lib/page';
 import type { Conflict, Resolutions } from '@/core/conflicts';
 import {
   getInstalled,
@@ -112,46 +114,7 @@ export function useSiteTheme(tab: ActiveTab | null, enabled: boolean): SiteTheme
 
 // ---------------------------------------------------------------- theme application
 
-function hexToRgb(h: string): [number, number, number] | null {
-  const m = /^#?([0-9a-f]{6})$/i.exec(h.trim());
-  if (!m) return null;
-  const n = parseInt(m[1], 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-function luminance([r, g, b]: [number, number, number]) {
-  const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-}
-function contrast(a: string, b: string): number {
-  const x = hexToRgb(a);
-  const y = hexToRgb(b);
-  if (!x || !y) return 1;
-  const [l1, l2] = [luminance(x), luminance(y)].sort((p, q) => q - p);
-  return (l1 + 0.05) / (l2 + 0.05);
-}
-
-export function applyTheme(theme: SiteTheme | null, panelTheme: 'dark' | 'light') {
-  const root = document.documentElement;
-  root.dataset.theme = panelTheme;
-  const props = ['--bg', '--fg', '--accent', '--on-accent', '--font'];
-  if (!theme) {
-    props.forEach((p) => root.style.removeProperty(p));
-    delete root.dataset.site;
-    return;
-  }
-  const fg = contrast(theme.fg, theme.bg) >= 4.5 ? theme.fg : theme.dark ? '#ececec' : '#1b1b1b';
-  root.style.setProperty('--bg', theme.bg);
-  root.style.setProperty('--fg', fg);
-  if (theme.accent && contrast(theme.accent, theme.bg) >= 3) {
-    root.style.setProperty('--accent', theme.accent);
-    root.style.setProperty('--on-accent', contrast(theme.accent, '#ffffff') >= 4.5 ? '#ffffff' : '#000000');
-  } else {
-    root.style.removeProperty('--accent');
-    root.style.removeProperty('--on-accent');
-  }
-  root.style.setProperty('--font', theme.font);
-  root.dataset.site = 'matched';
-}
+export const applyTheme = (theme: SiteTheme | null, panelTheme: 'dark' | 'light') => paint(document.documentElement, theme, panelTheme);
 
 // ---------------------------------------------------------------- conflicts
 

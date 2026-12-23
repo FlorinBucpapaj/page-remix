@@ -8,11 +8,14 @@
  */
 import { browser, type Browser } from 'wxt/browser';
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script';
+import { paintOnPage } from '@/kit/theme';
+import { button, el, fillCard, icon, iconButton, styledRoot } from '@/kit/ui';
 import { extensionAlive, sendToExtension } from '@/lib/context';
 import { aboutVideo, VideoPictures } from '@/lib/listen/about';
 import { VideoSound } from '@/lib/listen/capture';
 import { meter } from '@/lib/usage';
-import { LISTEN_PORT, VERDICT_LABEL, type ListenItem, type PageSettings, type VideoEvent, type VideoRequest } from '@/lib/listen/protocol';
+import { itemLook } from '@/lib/listen/look';
+import { LISTEN_PORT, type ListenItem, type PageSettings, type VideoEvent, type VideoRequest } from '@/lib/listen/protocol';
 
 const MIN_W = 240;
 const MIN_H = 135;
@@ -25,57 +28,37 @@ const BUTTON_MS = 2500;
 /** a check usually takes about 10 seconds */
 const SLOW_S = 25;
 
-const svg = (body: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
-const EAR = svg('<path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/>');
-const PIN = svg('<path d="M12 17v5"/><path d="M9 10.8V4h6v6.8l3 3.2v3H6v-3z"/>');
-const X = svg('<path d="M18 6 6 18M6 6l12 12"/>');
-
+/** Where things go; how they look comes from the kit. */
 const CSS = `
-:host { all: initial; }
-.ui { position: fixed; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; pointer-events: none;
-  font: 400 13px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #fafafa; }
-.ui[hidden] { display: none; }
+.ui { position: fixed; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .ui.right { align-items: flex-end; }
 .ui.bottom { flex-direction: column-reverse; }
-button { all: unset; box-sizing: border-box; cursor: pointer; pointer-events: auto; }
-button:focus-visible, a:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
-svg { width: 14px; height: 14px; display: block; flex: none; }
-.listen { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(24,24,27,.86);
-  border: 1px solid rgba(255,255,255,.12); font-weight: 600; font-size: 12px; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+.listen { background: var(--bg); font-weight: 600; font-size: 12px; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+.listen > svg { color: var(--accent); }
 .listen.show { opacity: 1; visibility: visible; }
 /* where the page can't follow the pointer, the button's own corner notices it */
 .listen.sense { visibility: visible; }
-.listen:hover { background: rgba(39,39,42,.96); }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; animation: pulse 1.6s ease-in-out infinite; }
-.dot.wait { background: #a1a1aa; }
-.dot.bad { background: #fbbf24; animation: none; }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s ease-in-out infinite; }
+.dot.wait { background: var(--muted); }
+.dot.bad { background: var(--caution); animation: none; }
 @keyframes pulse { 50% { opacity: .35; } }
-.card, .note { width: ${CARD_W}px; max-width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; pointer-events: auto;
-  background: rgba(24,24,27,.93); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 4px 18px rgba(0,0,0,.35); animation: in .2s ease-out; }
-.note { color: #e4e4e7; font-size: 12px; }
-@keyframes in { from { opacity: 0; transform: translateY(-4px); } }
-.head { display: flex; align-items: center; gap: 8px; min-height: 18px; }
-.kind { flex: 1; font-size: 12px; font-weight: 600; color: #a1a1aa; }
-.verdict { flex: 1; font-size: 13px; font-weight: 700; }
-.failed { border-color: rgba(252,211,77,.55); } .failed .verdict { color: #fcd34d; }
-.v-true, .v-mostly { color: #6ee7b7; } .v-false { color: #fca5a5; } .v-misleading, .v-unclear { color: #fcd34d; }
-.x { padding: 3px; margin: -3px; border-radius: 6px; color: #a1a1aa; } .x:hover { color: #fff; background: rgba(255,255,255,.12); }
-.pin { display: flex; align-items: center; gap: 4px; padding: 2px 6px; margin: -2px -4px; border-radius: 6px; font-size: 12px; color: #a1a1aa; font-variant-numeric: tabular-nums; }
-.pin svg { width: 13px; height: 13px; }
-.pin:hover, .pin:focus-visible { color: #fff; background: rgba(255,255,255,.12); }
+/* tighter than in the panel: they cover someone's video */
+.card { padding: 8px 12px 10px; }
+.card .pr-head { min-height: 24px; }
+.card .pr-tile { width: 22px; height: 22px; border-radius: 7px; }
+.card .pr-tile svg { width: 13px; height: 13px; }
+.card .pr-text { margin-top: 4px; }
+.card .pr-text + .pr-text { margin-top: 2px; }
+.card .pr-actions { margin-top: 7px; }
+.card, .note { width: ${CARD_W}px; max-width: 100%; pointer-events: auto; }
+.pin { width: auto; min-width: 24px; padding: 0 5px; display: flex; justify-content: center; gap: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
 /* the seconds left; pointing at them offers the pin instead */
 .pin .offer { display: none; align-items: center; gap: 4px; }
 .pin:hover .offer, .pin:focus-visible .offer, .pin.on .offer, .left:empty + .offer { display: flex; }
 .pin:hover .left, .pin:focus-visible .left, .pin.on .left { display: none; }
-.pin.on { color: #fcd34d; } .pin.on svg { fill: currentColor; }
-.text { margin-top: 3px; overflow-wrap: anywhere; }
-.text.old { color: #a1a1aa; font-size: 12px; }
-.answer { margin-top: 6px; overflow-wrap: anywhere; }
-.foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: #a1a1aa; }
-.act { padding: 4px 10px; border-radius: 999px; background: #fafafa; color: #18181b; font-weight: 600; } .act:hover { background: #d4d4d8; }
-a { color: #93c5fd; pointer-events: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.err { margin-top: 6px; overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) { .card, .note, .dot { animation: none; } .listen { transition: none; } }
+.pin.on { color: var(--accent-text); } .pin.on svg { fill: currentColor; }
+.tools { display: flex; gap: 2px; margin-right: -5px; }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; } .listen { transition: none; } }
 `;
 
 interface Card {
@@ -134,13 +117,6 @@ function whatCovers(v: HTMLVideoElement, own: Element): 'window' | 'frame' | nul
   return top?.tagName === 'IFRAME' ? 'frame' : null;
 }
 
-function el(tag: string, cls: string, text = ''): HTMLElement {
-  const n = document.createElement(tag);
-  n.className = cls;
-  if (text) n.textContent = text;
-  return n;
-}
-
 export default defineUnlistedScript(() => {
   const g = window as unknown as Record<symbol, unknown>;
   const KEY = Symbol.for('page-remix-listen');
@@ -160,8 +136,10 @@ export default defineUnlistedScript(() => {
   host.setAttribute('popover', 'manual');
   for (const [k, v] of Object.entries({ position: 'fixed', inset: '0', width: '100vw', height: '100vh', margin: '0', padding: '0', border: '0', background: 'none', overflow: 'visible', 'pointer-events': 'none', 'z-index': '2147483646' }))
     host.style.setProperty(k, v, 'important');
-  const root = host.attachShadow({ mode: import.meta.env.MODE === 'e2e' ? 'open' : 'closed' });
-  root.innerHTML = `<style>${CSS}</style>`;
+  const root = styledRoot(host, { matchSite: false, mode: 'system' }, import.meta.env.MODE === 'e2e');
+  root.before(el('style', '', CSS));
+  /** The panel's colours, or the site's when the panel matches it. */
+  const repaint = () => settings && paintOnPage(root, settings.look);
   /**
    * In fullscreen the browser ignores clicks on everything outside the fullscreen
    * element, so the cards move into the site's player. A bare <video> can't hold
@@ -188,7 +166,7 @@ export default defineUnlistedScript(() => {
 
   class VideoUi {
     readonly ui = el('div', 'ui');
-    private readonly button = el('button', 'listen');
+    private readonly button = button({ label: '' });
     private note: HTMLElement | null = null;
     private noteTimer?: ReturnType<typeof setTimeout>;
     private cards: Card[] = [];
@@ -215,6 +193,7 @@ export default defineUnlistedScript(() => {
 
     constructor(public video: HTMLVideoElement) {
       [this.sound, this.pictures] = this.attach(video);
+      this.button.classList.add('listen', 'pr-raised');
       click(this.button, () => {
         if (!this.button.classList.contains('show')) return; // a tap on a button nobody can see
         if (this.state === 'off') this.start();
@@ -361,6 +340,7 @@ export default defineUnlistedScript(() => {
       this.page = pageId();
       this.swapped = false;
       this.say('');
+      repaint(); // the site may have switched to dark since
       this.about = '';
       this.describe();
       this.post({ type: 'start' });
@@ -423,7 +403,7 @@ export default defineUnlistedScript(() => {
       this.note?.remove();
       this.note = null;
       if (!message) return;
-      this.note = el('div', 'note', message);
+      this.note = el('div', 'pr-card pr-raised pr-quiet pr-enter note', message);
       this.note.setAttribute('role', 'status');
       this.button.after(this.note);
       this.noteTimer = setTimeout(() => this.say(''), 9000);
@@ -445,7 +425,7 @@ export default defineUnlistedScript(() => {
       }
       if (settings?.show === 'panel') return;
       // an answer to a card that already faded comes back; a new item is always shown
-      const card: Card = { item, el: el('div', 'card'), left: el('span', 'left'), pin: el('button', 'pin'), pinned: false, hovered: false, asked: false };
+      const card: Card = { item, el: el('div', 'pr-card pr-raised pr-enter card'), left: el('span', 'left'), pin: el('button', 'pr-icon-button pin'), pinned: false, hovered: false, asked: false };
       card.left.setAttribute('aria-hidden', 'true'); // or a screen reader would read out every second
       click(card.pin, () => {
         card.pinned = !card.pinned;
@@ -495,10 +475,7 @@ export default defineUnlistedScript(() => {
     }
 
     private showPin(card: Card) {
-      const offer = el('span', 'offer');
-      offer.innerHTML = PIN;
-      offer.append(card.pinned ? 'Pinned' : 'Pin');
-      card.pin.replaceChildren(card.left, offer);
+      card.pin.replaceChildren(card.left, el('span', 'offer', icon('pin'), card.pinned ? 'Pinned' : 'Pin'));
       card.pin.classList.toggle('on', card.pinned);
       card.pin.title = card.pinned ? 'Unpin: let this card go again' : 'Keep this card on screen';
       card.pin.setAttribute('aria-label', 'Pin this card');
@@ -525,49 +502,38 @@ export default defineUnlistedScript(() => {
 
     private fill(card: Card) {
       const { item } = card;
+      const { state } = item;
       const question = item.kind === 'question';
-      const done = item.state === 'done';
-      const head = el('div', 'head');
-      const failed = item.state === 'failed';
-      const verdict = failed ? (question ? "Couldn't answer this" : "Couldn't check this") : done && item.verdict ? VERDICT_LABEL[item.verdict] : '';
-      card.el.classList.toggle('failed', failed);
-      head.append(verdict ? el('span', failed ? 'verdict' : `verdict v-${item.verdict!.split(' ')[0]}`, verdict) : el('span', 'kind', question ? 'Question' : 'Claim'));
-      const x = el('button', 'x');
-      x.innerHTML = X;
-      x.setAttribute('aria-label', 'Dismiss');
-      click(x, () => {
+      const closing = state === 'done' || state === 'failed';
+      const act = () => {
+        if (!this.connect()) return;
+        card.asked = true;
+        this.post({ type: 'check', id: item.id });
+      };
+      const close = iconButton('x', 'Dismiss', (e) => {
+        if (!e.isTrusted) return;
         this.post({ type: 'dismiss', id: item.id });
         this.drop(card);
       });
-      head.append(card.pin, x);
-      const parts = [head, el('div', done || failed ? 'text old' : 'text', item.text)];
-      if (done) parts.push(el('div', 'answer', item.answer));
-      if (failed) parts.push(el('div', 'err', item.error || 'That did not work.'));
-      const foot = el('div', 'foot');
-      const progress = item.state === 'checking' ? el('span', '', question ? 'Looking up the answer…' : 'Checking…') : null;
-      if (progress) foot.append(el('span', 'dot wait'), progress);
-      else if (!done) {
-        const b = el('button', 'act', failed ? 'Try again' : question ? 'Answer' : 'Fact-check');
-        click(b, () => {
-          if (!this.connect()) return;
-          card.asked = true;
-          this.post({ type: 'check', id: item.id });
-        });
-        foot.append(b);
-      } else if (item.source) {
-        const a = el('a', '') as HTMLAnchorElement;
-        a.href = item.source;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = new URL(item.source).host.replace(/^www\./, '');
-        a.addEventListener('click', (e) => e.stopPropagation());
-        foot.append(a);
-      }
-      if (foot.childNodes.length) parts.push(foot);
-      card.el.replaceChildren(...parts);
+      const busy = question ? 'Looking up the answer…' : 'Checking…';
+      card.el.classList.toggle('pr-bad', state === 'failed');
+      fillCard(card.el, {
+        ...itemLook(item),
+        controls: [el('div', 'tools', card.pin, close)],
+        // what was said steps back once there is a result
+        about: closing ? item.text : undefined,
+        text: state === 'done' ? item.answer : state === 'failed' ? item.error || 'That did not work.' : item.text,
+        busy: state === 'checking' ? busy : undefined,
+        actions: state === 'new' || state === 'failed' ? [{ label: state === 'failed' ? 'Try again' : question ? 'Answer' : 'Fact-check', onClick: (e) => e.isTrusted && act() }] : [],
+        link: state === 'done' && item.source ? { url: item.source } : undefined,
+      });
       this.fade(card);
       clearTimeout(card.slow);
-      if (progress) card.slow = setTimeout(() => (progress.textContent = 'Still working on it…'), SLOW_S * 1000);
+      if (state === 'checking')
+        card.slow = setTimeout(() => {
+          const words = card.el.querySelector('.pr-spinner + span');
+          if (words) words.textContent = 'Still working on it…';
+        }, SLOW_S * 1000);
       this.fit();
     }
 
@@ -576,13 +542,13 @@ export default defineUnlistedScript(() => {
       const b = this.button;
       b.replaceChildren();
       if (this.state === 'off') {
-        b.innerHTML = EAR;
-        b.append('Listen');
+        b.append(icon('ear'), 'Listen');
         b.title = 'Find claims and questions in this video';
       } else {
         b.append(el('span', `dot${this.problem || this.deaf ? ' bad' : this.state === 'starting' ? ' wait' : ''}`), this.state === 'starting' ? 'Starting…' : this.deaf ? 'No sound' : 'Listening');
         b.title = this.problem || (this.deaf ? 'No sound is coming from this video. Click to stop listening' : 'Click to stop listening');
       }
+      b.classList.toggle('pr-on', this.state !== 'off');
       b.setAttribute('aria-pressed', String(this.state !== 'off'));
       this.place();
     }
@@ -681,7 +647,10 @@ export default defineUnlistedScript(() => {
       const r = v.getBoundingClientRect();
       if (r.width >= MIN_W && r.height >= MIN_H) videos.set(v, new VideoUi(v));
     }
-    if (videos.size && !host.isConnected) raise();
+    if (videos.size && !host.isConnected) {
+      repaint();
+      raise();
+    }
     settle();
     for (const ui of videos.values()) {
       ui.maybeAuto();
@@ -713,6 +682,7 @@ export default defineUnlistedScript(() => {
     const s = await sendToExtension<PageSettings | null>({ type: 'listen:get' });
     if (!alive) return;
     settings = s && 'corner' in s ? s : null;
+    if (videos.size) repaint();
     scan();
   }
   const onStorage = (changes: Record<string, unknown>, area: string) => {
@@ -732,6 +702,7 @@ export default defineUnlistedScript(() => {
     window.removeEventListener('scroll', layout, true);
     window.removeEventListener('resize', layout);
     document.removeEventListener('fullscreenchange', onFullscreen);
+    scheme.removeEventListener('change', repaint);
     if (extensionAlive()) browser.storage.onChanged.removeListener(onStorage);
   }
 
@@ -740,5 +711,7 @@ export default defineUnlistedScript(() => {
   window.addEventListener('resize', layout);
   document.addEventListener('fullscreenchange', onFullscreen);
   browser.storage.onChanged.addListener(onStorage);
+  const scheme = matchMedia('(prefers-color-scheme: dark)');
+  scheme.addEventListener('change', repaint);
   void refresh();
 });

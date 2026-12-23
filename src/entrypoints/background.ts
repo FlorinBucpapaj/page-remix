@@ -29,6 +29,7 @@ import { jsHeapBytes, meter } from '@/lib/usage';
 import { setupVoice } from '@/lib/voice/background';
 import { setupListen } from '@/lib/listen/background';
 import type { PageSettings } from '@/lib/listen/protocol';
+import { lookOf } from '@/kit/theme';
 import { urlMatches } from '@/core/patch';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -272,8 +273,9 @@ export default defineBackground(() => {
     try { pageOrigin = new URL(page).origin; } catch { /* no tab url */ }
     const on = (await modsForOrigin(pageOrigin)).some((im) => Object.values(im.mod.patches ?? {}).some((p) => p.type === 'listen' && urlMatches(p, page)));
     if (!on) return null;
-    const { listen: l } = await getPrefs();
-    return { show: l.show, corner: l.corner, cardSeconds: l.cardSeconds, pictures: l.picture !== 'never', auto: l.start === 'auto' || l.autoSites.includes(new URL(pageOrigin).host) };
+    const prefs = await getPrefs();
+    const l = prefs.listen;
+    return { look: lookOf(prefs), show: l.show, corner: l.corner, cardSeconds: l.cardSeconds, pictures: l.picture !== 'never', auto: l.start === 'auto' || l.autoSites.includes(new URL(pageOrigin).host) };
   }
 
   /** Voice input was just turned on: add the mic to pages that are already open. */
