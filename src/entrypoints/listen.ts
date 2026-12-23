@@ -43,6 +43,8 @@ svg { width: 14px; height: 14px; display: block; flex: none; }
 .listen { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: rgba(24,24,27,.86);
   border: 1px solid rgba(255,255,255,.12); font-weight: 600; font-size: 12px; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
 .listen.show { opacity: 1; visibility: visible; }
+/* where the page can't follow the pointer, the button's own corner notices it */
+.listen.sense { visibility: visible; }
 .listen:hover { background: rgba(39,39,42,.96); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; animation: pulse 1.6s ease-in-out infinite; }
 .dot.wait { background: #a1a1aa; }
@@ -101,6 +103,35 @@ function sameSpot(a: HTMLVideoElement, b: HTMLVideoElement): boolean {
   const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
   const both = Math.max(0, Math.min(p.right, q.right) - Math.max(p.left, q.left)) * Math.max(0, Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top));
   return both > 0.6 * (p.width * p.height + q.width * q.height - both);
+}
+
+/**
+ * A clip that only decorates the page, like the background of Kick's reward window. Those can have a
+ * sound track, but the site mutes them and hides them from screen readers, or loops them without
+ * offering picture-in-picture. Unmuted, it counts as a real video.
+ */
+function decorative(v: HTMLVideoElement): boolean {
+  return v.muted && !v.controls && (v.getAttribute('aria-hidden') === 'true' || (v.loop && v.disablePictureInPicture));
+}
+
+/** It played for a while without any sound in it, not even silence: an animation without a sound track. */
+function soundless(v: HTMLVideoElement): boolean {
+  const { webkitAudioDecodedByteCount: audio, webkitVideoDecodedByteCount: picture } = v as HTMLVideoElement & { webkitAudioDecodedByteCount?: number; webkitVideoDecodedByteCount?: number };
+  return audio === 0 && !!picture && v.played.length > 0 && v.played.end(0) - v.played.start(0) > 2;
+}
+
+/**
+ * What lies over the middle of this video. 'window': a window or dimmed layer of the site, so something
+ * fixed to the screen that isn't the player. 'frame': another page inside the player, like a Twitch
+ * extension; it keeps the pointer's movements to itself.
+ */
+function whatCovers(v: HTMLVideoElement, own: Element): 'window' | 'frame' | null {
+  const r = v.getBoundingClientRect();
+  const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
+  const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
+  const top = document.elementsFromPoint(x, y).find((e) => e !== own) ?? null;
+  for (let n = top; n && !n.contains(v); n = n.parentElement) if (getComputedStyle(n).position === 'fixed') return 'window';
+  return top?.tagName === 'IFRAME' ? 'frame' : null;
 }
 
 function el(tag: string, cls: string, text = ''): HTMLElement {
@@ -177,12 +208,15 @@ export default defineUnlistedScript(() => {
     private away = 0;
     /** stopped by the user: don't start this one by itself again */
     private declined = false;
-    /** another video in the same place has the button */
+    /** another video in the same place has the button, or there is nothing to hear in this one */
     covered = false;
+    /** what the site shows over the video */
+    under: 'window' | 'frame' | null = null;
 
     constructor(public video: HTMLVideoElement) {
       [this.sound, this.pictures] = this.attach(video);
       click(this.button, () => {
+        if (!this.button.classList.contains('show')) return; // a tap on a button nobody can see
         if (this.state === 'off') this.start();
         else {
           this.declined = true;
@@ -231,7 +265,7 @@ export default defineUnlistedScript(() => {
     get claim(): number {
       const v = this.video;
       const loaded = v.readyState > 0 || v.networkState === HTMLMediaElement.NETWORK_IDLE || v.networkState === HTMLMediaElement.NETWORK_LOADING;
-      return (this.listening ? 16 : 0) + (this.cards.length ? 8 : 0) + (loaded ? 1 + (v.paused ? 0 : 4) + (v.muted ? 0 : 2) : 0);
+      return (this.listening ? 16 : 0) + (this.cards.length ? 8 : 0) + (loaded && !decorative(v) && !soundless(v) ? 1 + (v.paused ? 0 : 4) + (v.muted ? 0 : 2) : 0);
     }
 
     private onPlay = () => {
@@ -595,7 +629,8 @@ export default defineUnlistedScript(() => {
       this.ui.classList.toggle('bottom', bottom);
       this.ui.classList.toggle('right', right);
       const over = pointer.x >= box.l && pointer.x <= box.r && pointer.y >= box.t && pointer.y <= box.b && Date.now() - pointer.at < BUTTON_MS;
-      this.button.classList.toggle('show', over || this.state !== 'off' || !!this.note || beside);
+      this.button.classList.toggle('show', this.state !== 'off' || !!this.note || (this.under !== 'window' && (over || beside)));
+      this.button.classList.toggle('sense', this.under === 'frame');
     }
 
     remove() {
@@ -616,7 +651,7 @@ export default defineUnlistedScript(() => {
   function settle() {
     for (const ui of [...videos.values()]) {
       if (!ui.listening || !ui.video.paused) continue;
-      const next = [...videos.values()].find((o) => !o.listening && !o.video.paused && (!o.video.muted || ui.video.muted) && sameSpot(o.video, ui.video));
+      const next = [...videos.values()].find((o) => !o.listening && !o.video.paused && !decorative(o.video) && (!o.video.muted || ui.video.muted) && sameSpot(o.video, ui.video));
       if (!next) continue;
       videos.delete(ui.video);
       next.remove();
@@ -628,6 +663,7 @@ export default defineUnlistedScript(() => {
     const kept: VideoUi[] = [];
     for (const ui of all.sort((a, b) => claims.get(b)! - claims.get(a)!)) {
       ui.covered = !claims.get(ui) || kept.some((k) => sameSpot(k.video, ui.video));
+      ui.under = !ui.covered && !ui.listening && ui.visible ? whatCovers(ui.video, host) : null;
       if (!ui.covered) kept.push(ui);
     }
   }

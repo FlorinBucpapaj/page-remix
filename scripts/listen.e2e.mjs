@@ -111,6 +111,26 @@ try {
     const button = box(p).getByRole('button', { name: 'Listen' }).filter({ visible: true });
     await button.waitFor({ timeout: 5000 });
     assert.equal(await button.count(), 1, 'one button, though there are two players');
+    if (n === 'space') {
+      // like Kick's reward window: a decorative clip (with sound, but muted) in a window over the page
+      await p.evaluate(() => {
+        const w = document.createElement('div');
+        w.id = 'reward';
+        w.style.cssText = 'position:fixed;inset:0;background:#000c';
+        w.innerHTML = '<video src="/everest.wav" autoplay loop muted aria-hidden="true" style="width:500px;height:300px;margin:60px"></video>';
+        document.body.append(w);
+      });
+      const shown = box(p).locator('.listen.show').filter({ visible: true });
+      await p.mouse.move(310, 210);
+      for (let i = 0; i < 25 && (await shown.count()); i++) await p.waitForTimeout(100);
+      await p.waitForTimeout(1200); // by now the clip was noticed too
+      await p.mouse.move(300, 200);
+      await p.waitForTimeout(200);
+      assert.equal(await shown.count(), 0, 'no button on the decorative clip, nor on the video behind the window');
+      await p.evaluate(() => document.querySelector('#reward').remove());
+      await p.waitForTimeout(1100);
+      await p.mouse.move(300, 201);
+    }
     await button.click();
     await p.evaluate(() => void document.querySelector('video').play());
   }

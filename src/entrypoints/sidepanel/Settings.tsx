@@ -353,6 +353,7 @@ function ResourceUse({
           ) : (
             listen && <div>{navigator.userAgent.includes('Windows NT') ? 'Measuring the companion…' : 'The companion can only be measured on Windows.'}</div>
           )}
+          {load && !listen?.videos && <div>Kept ready for 2 minutes after you stop, so starting again is quick. Then it closes and frees the memory.</div>}
           {aiUse.map(([key, u]) => (
             <div key={key}>{aiLine(key, u)}</div>
           ))}
