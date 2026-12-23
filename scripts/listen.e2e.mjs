@@ -27,6 +27,7 @@ const SPEECH = {
   // played later in the first video's player
   ocean: 'The Pacific Ocean covers about one third of the surface of the Earth. Thank you all for watching today.',
   // noticing that takes a few seconds, so nothing important is said first
+  everest: 'Hello everyone and welcome back. I hope you are all having a lovely day today. Mount Everest is eight thousand eight hundred metres tall. Thank you all for watching today.',
   tower: 'Hello everyone and welcome back to the channel. I hope you are all having a lovely day today. Let us get started. The Eiffel Tower in Paris is three hundred and thirty metres tall. Thank you all for watching today.',
 };
 const ps = Object.entries(SPEECH).map(([n, t]) => `$s.SetOutputToWaveFile('${path.join(dir, n)}.wav'); $s.Speak('${t}');`).join(' ');
@@ -38,7 +39,7 @@ const server = http.createServer((q, r) => {
   if (q.url.endsWith('.wav')) return r.writeHead(200, { 'content-type': 'audio/wav' }).end(readFileSync(path.join(dir, `${name}.wav`)));
   // a strict page: nothing the extension does may depend on the page's own policy
   r.writeHead(200, { 'content-type': 'text/html', 'content-security-policy': "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'" });
-  r.end(`<title>${name}</title><style>body{margin:0;background:#ddd}video{background:#223;width:760px;height:428px;display:block}</style><div id="player"><video src="/${name}.wav" controls muted></video></div>`);
+  r.end(`<title>${name}</title><style>body{margin:0;background:#ddd}#player{position:relative}video{background:#223;width:760px;height:428px;display:block}#spare{position:absolute;inset:0;opacity:0;pointer-events:none}</style><div id="player"><video src="/${name}.wav" controls muted></video><video id="spare" muted></video></div>`);
 }).listen(0, '127.0.0.1');
 await new Promise((ok) => server.once('listening', ok));
 const base = `http://localhost:${server.address().port}`;
@@ -88,7 +89,11 @@ try {
     await p.bringToFront();
     await box(p).waitFor({ state: 'attached', timeout: 8000 });
     await p.mouse.move(300, 200);
-    await box(p).getByRole('button', { name: 'Listen' }).click();
+    // like Kick, the page has an empty second player on top of the real one
+    const button = box(p).getByRole('button', { name: 'Listen' }).filter({ visible: true });
+    await button.waitFor({ timeout: 5000 });
+    assert.equal(await button.count(), 1, 'one button, though there are two players');
+    await button.click();
     await p.evaluate(() => void document.querySelector('video').play());
   }
   step('listening to both');
@@ -198,6 +203,17 @@ try {
   await first.mouse.move(100, 600);
   await card(/Australia/i).waitFor({ state: 'detached', timeout: 8000 });
   step('a pinned card keeps its place, and goes once it is unpinned');
+
+  // the site plays on in its second player: listening goes along
+  await first.evaluate(() => {
+    document.querySelector('video').pause();
+    const v = document.querySelector('#spare');
+    v.src = '/everest.wav';
+    return v.play();
+  });
+  await until('a claim from the second player', () => has('space', 'claim', /Everest/i));
+  assert.equal(await box(first).locator('.listen').filter({ visible: true }).count(), 1, 'one button for both players');
+  step('follows the site to another player in the same place');
 
   // stopping and turning the mod off
   await box(first).getByRole('button', { name: 'Listening' }).click();

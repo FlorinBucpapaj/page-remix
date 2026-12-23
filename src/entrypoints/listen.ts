@@ -88,6 +88,13 @@ interface Card {
 /** Sites like Twitch and YouTube change the address without loading a new page. */
 const pageId = () => location.pathname + (location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : '');
 
+/** Whether two videos fill the same place on the page: players keep a second one for ads and for switching. */
+function sameSpot(a: HTMLVideoElement, b: HTMLVideoElement): boolean {
+  const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+  const both = Math.max(0, Math.min(p.right, q.right) - Math.max(p.left, q.left)) * Math.max(0, Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top));
+  return both > 0.6 * (p.width * p.height + q.width * q.height - both);
+}
+
 function el(tag: string, cls: string, text = ''): HTMLElement {
   const n = document.createElement(tag);
   n.className = cls;
@@ -156,16 +163,15 @@ export default defineUnlistedScript(() => {
     private pictures: VideoPictures;
     /** the video's details, as last sent */
     private about = '';
+    /** seconds since the address changed while the same video played on */
+    private away = 0;
     /** stopped by the user: don't start this one by itself again */
     private declined = false;
+    /** another video in the same place has the button */
+    covered = false;
 
-    constructor(readonly video: HTMLVideoElement) {
-      this.pictures = new VideoPictures(video);
-      this.sound = new VideoSound(
-        video,
-        (pcm, flush) => this.post({ type: 'audio', pcm, flush }),
-        (message) => this.stop(message),
-      );
+    constructor(public video: HTMLVideoElement) {
+      [this.sound, this.pictures] = this.attach(video);
       click(this.button, () => {
         if (this.state === 'off') this.start();
         else {
@@ -176,9 +182,45 @@ export default defineUnlistedScript(() => {
       this.ui.append(this.button);
       root.append(this.ui);
       this.render();
+    }
+
+    private attach(video: HTMLVideoElement): [VideoSound, VideoPictures] {
       for (const t of ['playing', 'loadeddata'] as const) video.addEventListener(t, this.onPlay);
       for (const t of ['pause', 'seeking'] as const) video.addEventListener(t, this.onBreak);
       video.addEventListener('emptied', this.onSwap);
+      const sound = new VideoSound(
+        video,
+        (pcm, flush) => this.post({ type: 'audio', pcm, flush }),
+        (message) => this.stop(message),
+      );
+      return [sound, new VideoPictures(video)];
+    }
+
+    private detach() {
+      for (const t of ['playing', 'loadeddata'] as const) this.video.removeEventListener(t, this.onPlay);
+      for (const t of ['pause', 'seeking'] as const) this.video.removeEventListener(t, this.onBreak);
+      this.video.removeEventListener('emptied', this.onSwap);
+    }
+
+    /** The site plays on in another video in the same place (an ad ended, say): listening goes along. */
+    moveTo(video: HTMLVideoElement) {
+      this.detach();
+      this.sound.swapped();
+      this.video = video;
+      [this.sound, this.pictures] = this.attach(video);
+      this.swapped = true;
+      this.onPlay();
+    }
+
+    get listening(): boolean {
+      return this.state !== 'off';
+    }
+
+    /** Which of the videos in one place gets the button: the one in use, else the one that plays. 0: nothing to hear in it. */
+    get claim(): number {
+      const v = this.video;
+      const loaded = v.readyState > 0 || v.networkState === HTMLMediaElement.NETWORK_IDLE || v.networkState === HTMLMediaElement.NETWORK_LOADING;
+      return (this.listening ? 16 : 0) + (this.cards.length ? 8 : 0) + (loaded ? 1 + (v.paused ? 0 : 4) + (v.muted ? 0 : 2) : 0);
     }
 
     private onPlay = () => {
@@ -219,8 +261,13 @@ export default defineUnlistedScript(() => {
       this.render();
     }
 
-    /** Tells the background what is playing, when that changed. */
+    /**
+     * Tells the background what is playing, when that changed. Sites change the address and title
+     * a moment before the player follows; the last words still belong to the old video.
+     */
     private describe() {
+      this.away = this.page === pageId() ? 0 : this.away + 1;
+      if (this.away && this.away < 10) return;
       const about = aboutVideo();
       const key = JSON.stringify(about);
       if (key === this.about) return;
@@ -299,7 +346,7 @@ export default defineUnlistedScript(() => {
     /** Starts by itself where the user asked for that. */
     maybeAuto() {
       const v = this.video;
-      if (this.state !== 'off' || this.declined || !settings?.auto) return;
+      if (this.state !== 'off' || this.declined || this.covered || !settings?.auto) return;
       if (v.paused || v.muted || !v.volume || v.currentTime < AUTO_AFTER_S || v.getBoundingClientRect().width < AUTO_MIN_W) return;
       this.start();
       // it can't be heard (protected, or no sound): don't try every second
@@ -482,7 +529,7 @@ export default defineUnlistedScript(() => {
     }
 
     place() {
-      const show = !!settings && this.visible;
+      const show = !!settings && !this.covered && this.visible;
       this.ui.hidden = !show;
       if (!show || !settings) return;
       const r = this.video.getBoundingClientRect();
@@ -528,14 +575,32 @@ export default defineUnlistedScript(() => {
       clearTimeout(this.noteTimer);
       for (const c of this.cards) clearInterval(c.timer);
       this.ui.remove();
-      for (const t of ['playing', 'loadeddata'] as const) this.video.removeEventListener(t, this.onPlay);
-      for (const t of ['pause', 'seeking'] as const) this.video.removeEventListener(t, this.onBreak);
-      this.video.removeEventListener('emptied', this.onSwap);
+      this.detach();
     }
   }
 
   // ------------------------------------------------------------ all videos of this page
   const videos = new Map<HTMLVideoElement, VideoUi>();
+
+  /** One button per place, on the video that is really playing there. */
+  function settle() {
+    for (const ui of [...videos.values()]) {
+      if (!ui.listening || !ui.video.paused) continue;
+      const next = [...videos.values()].find((o) => !o.listening && !o.video.paused && (!o.video.muted || ui.video.muted) && sameSpot(o.video, ui.video));
+      if (!next) continue;
+      videos.delete(ui.video);
+      next.remove();
+      ui.moveTo(next.video);
+      videos.set(ui.video, ui);
+    }
+    const all = [...videos.values()];
+    const claims = new Map(all.map((ui) => [ui, ui.claim]));
+    const kept: VideoUi[] = [];
+    for (const ui of all.sort((a, b) => claims.get(b)! - claims.get(a)!)) {
+      ui.covered = !claims.get(ui) || kept.some((k) => sameSpot(k.video, ui.video));
+      if (!ui.covered) kept.push(ui);
+    }
+  }
 
   function scan() {
     if (!extensionAlive()) return teardown();
@@ -551,6 +616,7 @@ export default defineUnlistedScript(() => {
       if (r.width >= MIN_W && r.height >= MIN_H) videos.set(v, new VideoUi(v));
     }
     if (videos.size && !host.isConnected) raise();
+    settle();
     for (const ui of videos.values()) {
       ui.maybeAuto();
       ui.checkSound();
