@@ -36,7 +36,7 @@ for automatic process detection. See [resource measurements](docs/resource-estim
 
 ```bash
 npm run zip                 # the extension, for Load unpacked
-npm run companion:package   # dist/companion/PageRemixCompanion.exe
+npm run companion:package   # dist/companion/PageRemixCompanion.exe (on Linux: PageRemixCompanion)
 ```
 
 They unzip the extension and load it as above. For the optional companion they double-click
@@ -45,11 +45,27 @@ make it about 170 MB), installs for their user only (no
 admin rights) to `%LOCALAPPDATA%\PageRemix\Companion` (and removes an older
 `%LOCALAPPDATA%\SiteMods` install), registers itself with
 Chrome, Edge and Brave, and checks for a logged-in Codex or Claude Code. They
-can remove it from Settings → Apps. For Ask AI they need one of those CLIs, logged
+can remove it from Settings → Apps. The [releases page](https://github.com/FlorinBucpapaj/page-remix/releases/latest)
+has it ready-made. For Ask AI they need one of those CLIs, logged
 in with their own account. The exe isn't code-signed yet (see
 [Code signing](#code-signing-and-verifying-downloads)), so Windows SmartScreen
 asks once (More info → Run anyway). Email services block `.exe` attachments, so
 share it through a file link.
+
+**Linux (x64):** the releases page has `PageRemixCompanion-linux-x64.tar.gz`. In a terminal:
+
+```bash
+tar -xzf PageRemixCompanion-linux-x64.tar.gz && ./PageRemixCompanion
+```
+
+It installs to `~/.local/share/page-remix/companion`, without root, and registers
+itself with Chrome, Edge, Brave and Chromium. Remove it with
+`~/.local/share/page-remix/companion/PageRemixCompanion --uninstall`. To find
+`claude` and `codex` when the browser was started from the desktop, it asks your
+login shell for its `PATH` (`companion/shell-path.mjs`), so installs through nvm
+work. Memory, CPU and GPU readings of the companion are Windows only. Browsers
+installed as a Snap or Flatpak are sandboxed and may not be able to start it.
+There is no macOS release.
 
 The browsers allow only the extension ids listed in `EXTENSION_IDS`
 (`companion/register.mjs`): the unpacked build and the Chrome Web Store. Add the
@@ -535,12 +551,14 @@ every release can be checked:
   repository, never on a personal computer. Releases are made only by the
   maintainer, [Florin Bucpapaj](https://github.com/FlorinBucpapaj), by pushing a
   version tag.
-- **SHA-256 hash:** each release includes `PageRemixCompanion.exe.sha256`.
-  Compare it with `Get-FileHash .\PageRemixCompanion.exe -Algorithm SHA256` in
+- **SHA-256 hash:** each release includes a `.sha256` file for each download.
+  On Linux: `sha256sum -c PageRemixCompanion-linux-x64.tar.gz.sha256`. On Windows:
+  compare it with `Get-FileHash .\PageRemixCompanion.exe -Algorithm SHA256` in
   PowerShell.
 - **Build attestation:** GitHub records which repository, workflow and commit
   built the file. Check it with
-  `gh attestation verify PageRemixCompanion.exe --repo FlorinBucpapaj/page-remix`.
+  `gh attestation verify PageRemixCompanion.exe --repo FlorinBucpapaj/page-remix`
+  (or the `.tar.gz` for Linux).
 - Privacy: this program will not transfer any information to other networked
   systems unless specifically requested by the user or the person installing or
   operating it. See the [privacy policy](https://florinbucpapaj.github.io/page-remix/privacy.html).

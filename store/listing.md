@@ -34,10 +34,10 @@ READY-MADE MODS (install in one click, turn each part on or off)
 • Hacker News: skip paywalled sites and job ads, preview comments on hover, read without comments, and a reading report.
 • LinkedIn: hide promoted posts and upsells, and keep a private log of jobs you looked at.
 • Wikipedia, Reddit, X, Kick, and mods that work on every site, such as total watch time across video sites.
-• Live fact-check (early version, English, Windows): listens to a video and shows the claims and questions in it, to check or answer with your own AI. Needs the companion app and a one-time download of a speech model (733 MB).
+• Live fact-check (early version, English): listens to a video and shows the claims and questions in it, to check or answer with your own AI. Needs the companion app and a one-time download of a speech model (733 MB).
 
 BUILD YOUR OWN WITH AI (OPTIONAL)
-Describe what you want in the side panel. Ask AI uses the AI you already pay for, Claude Code or Codex with your ChatGPT plan, through a small optional Windows companion app. The AI studies the site and builds a mod that then runs without AI.
+Describe what you want in the side panel. Ask AI uses the AI you already pay for, Claude Code or Codex with your ChatGPT plan, through a small optional companion app for Windows and Linux. The AI studies the site and builds a mod that then runs without AI.
 
 PRIVATE BY DESIGN
 • No account, no analytics, no ads, no server of ours.
@@ -112,7 +112,7 @@ Certify all three:
 
 ## Notes for reviewers (if asked)
 
-Everything works with no login. To test: open https://www.twitch.tv, open the Page Remix side panel, go to Gallery, install "Twitch: live previews and a Clip button", allow access to twitch.tv, reload, then hover a channel in the left sidebar. Ask AI needs the optional Windows companion and a Claude Code or Codex login. It isn't needed to review the core features.
+Everything works with no login. To test: open https://www.twitch.tv, open the Page Remix side panel, go to Gallery, install "Twitch: live previews and a Clip button", allow access to twitch.tv, reload, then hover a channel in the left sidebar. Ask AI needs the optional companion (Windows or Linux) and a Claude Code or Codex login. It isn't needed to review the core features.
 
 ## Releasing an update
 

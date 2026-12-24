@@ -10,6 +10,8 @@
  *   PageRemixCompanion.exe --mcp              started by the agent CLI: browser tools
  *   PageRemixCompanion.exe --speech-worker    started by the host: runs the local speech model
  *
+ * On Linux it is called PageRemixCompanion and is run from a terminal.
+ *
  * Installs for the current user only: no admin rights, nothing outside the
  * user's own folders and HKCU.
  */

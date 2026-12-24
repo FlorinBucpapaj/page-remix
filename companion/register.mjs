@@ -59,7 +59,7 @@ export function register({ hostPath, manifestDir, ids }) {
   for (const name of NAMES) {
     const manifest = {
       name, // the browser refuses a manifest whose name isn't the one asked for
-      description: 'Page Remix companion for local AI chat, voice input and Windows memory readings',
+      description: 'Page Remix companion for local AI chat, voice input and memory readings',
       path: hostPath,
       type: 'stdio',
       allowed_origins,
