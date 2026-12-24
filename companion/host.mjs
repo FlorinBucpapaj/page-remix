@@ -36,6 +36,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startMemory } from './memory.mjs';
+import { useShellPath } from './shell-path.mjs';
 import { createUsage } from './usage.mjs';
 import { createListener, listenInfo } from './listen.mjs';
 import { handleSpeech, handleSpeechDownload, request, speechInfo, startWorker, stopWorker } from './speech.mjs';
@@ -154,6 +155,7 @@ async function codexModels() {
 }
 
 export async function detect() {
+  await useShellPath();
   return Promise.all(
     Object.entries(AGENTS).map(async ([id, a]) => {
       const v = await run(a.cmd, ['--version']);
@@ -352,6 +354,8 @@ async function chat(msg) {
   fs.mkdirSync(WORKDIR, { recursive: true });
 
   send({ type: 'status', id, text: `Starting ${a.name}…` });
+  await useShellPath();
+  if (msg.cancelled) return send({ type: 'error', id, message: 'Stopped.' });
   const temp = [];
   const bridge = tools ? await openBridge(id, tools) : null;
   const extra = { bridge, images: [], mcpConfig: null };
@@ -425,7 +429,7 @@ async function chat(msg) {
   }
 }
 
-const listener = createListener({ send, shellArgs, kill, workdir: WORKDIR, worker: { start: startWorker, request } });
+const listener = createListener({ send, shellArgs, kill, workdir: WORKDIR, ready: useShellPath, worker: { start: startWorker, request } });
 
 const usage = createUsage(send);
 

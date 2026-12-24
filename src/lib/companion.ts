@@ -9,6 +9,14 @@ import { browser, type Browser } from 'wxt/browser';
 
 export const COMPANION_HOST = 'dev.pageremix.companion';
 export const LEGACY_COMPANION_HOST = 'dev.sitemods.companion';
+export const COMPANION_URL = 'https://github.com/FlorinBucpapaj/page-remix/releases/latest';
+export const LINUX_COMPANION = 'PageRemixCompanion-linux-x64.tar.gz';
+
+/** Which ready-made companion fits the browser's computer, or null. */
+export function companionOs(ua: string): 'windows' | 'linux' | null {
+  if (ua.includes('Windows NT')) return 'windows';
+  return /Linux x86_64/.test(ua) ? 'linux' : null;
+}
 
 type Port = Browser.runtime.Port;
 type MessageFn = (m: any, port: Port) => void;

@@ -229,7 +229,7 @@ function ResourceUse({
           ? 'The Windows companion measures private memory for the Page Remix process. Website tabs are excluded.'
           : proc?.cpu != null || proc?.memory != null
           ? 'Chrome Task Manager reports the Page Remix process. Scripts running in website tabs are estimated separately.'
-          : 'For process CPU and memory, open the browser task manager (Shift + Esc on Windows).'}
+          : 'For process CPU and memory, open the browser task manager (Shift + Esc).'}
       </p>
       <div className="metrics">
         <Metric name={proc?.cpu != null ? 'Process CPU' : estimate != null ? 'Est. CPU' : 'Script activity'} value={formatPercent(plus(cpu, load?.cpu) ?? usage?.cpu.total)} pin={pin('cpu')}>

@@ -169,16 +169,19 @@ export function sweep(workdir, olderThanMs = 5 * 60_000) {
 }
 
 /**
- * @param deps shellArgs, kill, workdir: from host.mjs; worker: {start, request} from speech.mjs;
+ * @param deps shellArgs, kill, workdir: from host.mjs; ready: waits until the CLIs can be found; worker: {start, request} from speech.mjs;
  *   ask, fetch, decide: replaced in tests
  */
-export function createListener({ send, shellArgs, kill, workdir, worker, ask, fetch: doFetch = globalThis.fetch, decide = askDecision, now = Date.now }) {
+export function createListener({ send, shellArgs, kill, workdir, worker, ready = async () => {}, ask, fetch: doFetch = globalThis.fetch, decide = askDecision, now = Date.now }) {
   /** running CLI calls: child -> what it is for */
   const children = new Map();
   /** removes the files of a running call */
   const cleaners = new Set();
   sweep(workdir);
-  const askCli = ask ?? ((opts) => runOnce(opts));
+  const askCli = ask ?? (async (opts) => {
+    await ready();
+    return runOnce(opts);
+  });
 
   function runOnce({ agent, model, effort, web, system, prompt, picture, owner, purpose, timeoutMs = 60_000 }) {
     return new Promise((resolve, reject) => {

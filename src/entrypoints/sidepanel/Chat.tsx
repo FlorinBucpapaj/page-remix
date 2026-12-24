@@ -93,7 +93,7 @@ import { InstallPreview } from './InstallPreview';
 import { Markdown } from './Markdown';
 import { useSlashMenu, type SlashCommand } from './SlashMenu';
 import { useDictation } from './Dictation';
-import { connectCompanion } from '@/lib/companion';
+import { COMPANION_URL, companionOs, connectCompanion, LINUX_COMPANION } from '@/lib/companion';
 import { DEFAULT_PREFS, ModelPicker, ModeMenu, resolvePick, type Agent, type AiPrefs, type Pick } from './ModelPicker';
 import { useEndpointChoice } from './panels';
 import { formatDuration, historyStep, hostOf, timeAgo, type HistoryNav } from './util';
@@ -2169,6 +2169,31 @@ function ModProposal({
 
 // ---------------------------------------------------------------- setup
 
+/** How to get the companion on this computer. */
+function CompanionInstall() {
+  const releases = (
+    <a href={COMPANION_URL} target="_blank" rel="noreferrer">
+      releases page
+    </a>
+  );
+  const os = companionOs(navigator.userAgent);
+  if (os === 'windows')
+    return (
+      <>
+        Download <strong>PageRemixCompanion.exe</strong> from the {releases} and double-click it (no admin rights needed).
+      </>
+    );
+  if (os === 'linux')
+    return (
+      <>
+        Download <strong>{LINUX_COMPANION}</strong> from the {releases}. In a terminal, in the folder with the download, run{' '}
+        <code>tar -xzf {LINUX_COMPANION} &amp;&amp; ./PageRemixCompanion</code> (no root needed). Browsers installed as a Snap or Flatpak may
+        not be able to start it.
+      </>
+    );
+  return <>There is no ready-made companion for this system yet, only for Windows and Linux (x64).</>;
+}
+
 function CompanionSetup({ error, onRetry }: { error?: string; onRetry: () => void }) {
   return (
     <div className="stack">
@@ -2181,8 +2206,7 @@ function CompanionSetup({ error, onRetry }: { error?: string; onRetry: () => voi
         </p>
         <ol className="small">
           <li>
-            Double-click <strong>PageRemixCompanion.exe</strong> to install the companion (no admin rights needed). Working from the
-            source code? Run <code>npm run companion:install</code> instead.
+            <CompanionInstall /> Working from the source code? Run <code>npm run companion:install</code> instead.
           </li>
           <li>
             Make sure you're logged in: <code>codex login</code> (or <code>claude</code>)

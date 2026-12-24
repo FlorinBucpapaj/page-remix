@@ -1,6 +1,7 @@
-# Builds PageRemixCompanion.exe from source on a GitHub-hosted runner and
-# attaches it to the GitHub release for a v* tag, together with a SHA-256 hash
-# file and a GitHub build-provenance attestation, so users can verify that the
+# Builds the companion for Windows (PageRemixCompanion.exe) and Linux x64 (a
+# .tar.gz, which keeps it executable) from source on GitHub-hosted runners and
+# attaches both to the GitHub release for a v* tag, together with SHA-256 hash
+# files and a GitHub build-provenance attestation, so users can verify that the
 # download came from this workflow (see site/code-signing.html#verify).
 #
 # Code signing: SignPath Foundation declined the project on 2026-12-20 (too
@@ -25,7 +26,16 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - os: windows
+            runner: windows-latest
+            file: PageRemixCompanion.exe
+          - os: linux
+            runner: ubuntu-latest
+            file: PageRemixCompanion-linux-x64.tar.gz
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,19 +48,23 @@ jobs:
 
       - run: npm test
 
-      - name: Build PageRemixCompanion.exe
+      - name: Build the companion
         run: npm run companion:package
+
+      - name: Pack it for Linux
+        if: matrix.os == 'linux'
+        run: tar -czf dist/companion/${{ matrix.file }} -C dist/companion PageRemixCompanion
 
       - name: Upload unsigned build
         id: upload-unsigned
         uses: actions/upload-artifact@v4
         with:
-          name: PageRemixCompanion-unsigned
-          path: dist/companion/PageRemixCompanion.exe
+          name: unsigned-${{ matrix.os }}
+          path: dist/companion/${{ matrix.file }}
           if-no-files-found: error
 
       - name: Sign with SignPath
-        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        if: ${{ matrix.os == 'windows' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -66,25 +80,47 @@ jobs:
         shell: bash
         run: |
           mkdir -p release
-          if [ -f signed/PageRemixCompanion.exe ]; then
-            cp signed/PageRemixCompanion.exe release/
+          if [ -f "signed/${{ matrix.file }}" ]; then
+            cp "signed/${{ matrix.file }}" release/
           else
-            cp dist/companion/PageRemixCompanion.exe release/
+            cp "dist/companion/${{ matrix.file }}" release/
           fi
           cd release
-          sha256sum PageRemixCompanion.exe > PageRemixCompanion.exe.sha256
-          cat PageRemixCompanion.exe.sha256
+          sha256sum "${{ matrix.file }}" > "${{ matrix.file }}.sha256"
+          cat "${{ matrix.file }}.sha256"
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
-          subject-path: release/PageRemixCompanion.exe
+          subject-path: release/${{ matrix.file }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}
+          path: release/
+          if-no-files-found: error
+
+  # One job makes the release, once both builds are there.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
 
       - name: Attach to the release
-        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "PageRemixCompanion.exe is not code-signed yet, so Windows SmartScreen may warn once (More info → Run anyway). Verify your download with the .sha256 file or \`gh attestation verify PageRemixCompanion.exe --repo $GITHUB_REPOSITORY\`: https://florinbucpapaj.github.io/page-remix/code-signing.html#verify"
-          gh release upload "$GITHUB_REF_NAME" release/PageRemixCompanion.exe release/PageRemixCompanion.exe.sha256 --clobber
+          notes="**Windows:** download PageRemixCompanion.exe and double-click it. It is not code-signed yet, so Windows SmartScreen may warn once (More info → Run anyway).
+
+          **Linux (x64):** download PageRemixCompanion-linux-x64.tar.gz, then run \`tar -xzf PageRemixCompanion-linux-x64.tar.gz && ./PageRemixCompanion\` in a terminal.
+
+          Verify your download with its .sha256 file or \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`: https://florinbucpapaj.github.io/page-remix/code-signing.html#verify"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "$notes"
+          gh release upload "$GITHUB_REF_NAME" release/* --clobber

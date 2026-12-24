@@ -17,10 +17,10 @@
   <div class="box">
     <p><b>Current status:</b> <code>PageRemixCompanion.exe</code> is not code-signed yet. Every release is built by GitHub Actions from this public repository, and you can check that the file you downloaded is exactly that build (see <a href="#verify">Verify your download</a>).</p>
   </div>
-  <p class="updated">Updated 20 December 2026. The project will apply for a free open-source signing certificate again once it is better known.</p>
+  <p class="updated">Updated 24 December 2026. The project will apply for a free open-source signing certificate again once it is better known.</p>
 
   <h2>What gets built and released</h2>
-  <p>Only <code>PageRemixCompanion.exe</code>, the optional Windows app that connects the Page Remix extension to the AI program you are logged in to. It is built by <a href="https://github.com/FlorinBucpapaj/page-remix/actions">GitHub Actions</a> from the source code in <a href="https://github.com/FlorinBucpapaj/page-remix">this repository</a>, using the workflow in <code>.github/workflows/companion.yml</code>. Nothing built on a personal computer is released. Each file carries the product name "Page Remix Companion" and the release version.</p>
+  <p>The Page Remix Companion, the optional app that connects the Page Remix extension to the AI program you are logged in to: <code>PageRemixCompanion.exe</code> for Windows and <code>PageRemixCompanion-linux-x64.tar.gz</code> for Linux. Both are built by <a href="https://github.com/FlorinBucpapaj/page-remix/actions">GitHub Actions</a> from the source code in <a href="https://github.com/FlorinBucpapaj/page-remix">this repository</a>, using the workflow in <code>.github/workflows/companion.yml</code>. Nothing built on a personal computer is released. Each file carries the product name "Page Remix Companion" and the release version.</p>
 
   <h2 id="smartscreen">Why Windows warns you</h2>
   <p>Windows SmartScreen shows "Windows protected your PC" for programs that are unsigned or that few people have downloaded yet. It is not saying the file is harmful, only that Windows doesn't know it. If you downloaded the file from the <a href="https://github.com/FlorinBucpapaj/page-remix/releases">releases page</a> and checked it as shown below, click <b>More info</b>, then <b>Run anyway</b>. Windows asks only once.</p>
@@ -29,12 +29,15 @@
   <h2 id="verify">Verify your download</h2>
   <p>Each release has two ways to check the file. You only need one.</p>
   <h3>1. Compare the SHA-256 hash</h3>
-  <p>Every release includes <code>PageRemixCompanion.exe.sha256</code>, written by the same build. In PowerShell, in the folder where you saved the exe, run:</p>
+  <p>Every release includes a <code>.sha256</code> file for each download, written by the same build. On Windows, in PowerShell, in the folder where you saved the exe, run:</p>
   <div class="scroll"><pre><code>Get-FileHash .\PageRemixCompanion.exe -Algorithm SHA256</code></pre></div>
   <p>The <code>Hash</code> it prints must match the value in the <code>.sha256</code> file (upper or lower case doesn't matter). If they differ, don't run the file.</p>
+  <p>On Linux, with both files in the same folder, this must print <code>OK</code>:</p>
+  <div class="scroll"><pre><code>sha256sum -c PageRemixCompanion-linux-x64.tar.gz.sha256</code></pre></div>
   <h3>2. Check the build attestation (stronger)</h3>
   <p>GitHub records a signed attestation saying which repository, workflow and commit produced each file. With the <a href="https://cli.github.com">GitHub CLI</a> installed, run:</p>
   <div class="scroll"><pre><code>gh attestation verify PageRemixCompanion.exe --repo FlorinBucpapaj/page-remix</code></pre></div>
+  <p>For Linux, use <code>PageRemixCompanion-linux-x64.tar.gz</code> instead.</p>
   <p>"Verification succeeded" means the file was built by this repository's GitHub Actions workflow and hasn't been changed since. You can also see every attestation on the repository's <a href="https://github.com/FlorinBucpapaj/page-remix/attestations">Attestations page</a>.</p>
 
   <h2>Team roles</h2>
@@ -52,6 +55,7 @@
 
   <h2>Installing and removing</h2>
   <p>The Companion installs for your Windows user only, without admin rights, into <code>%LOCALAPPDATA%\PageRemix\Companion</code>. It registers itself with Chrome, Edge and Brave so that only the Page Remix extension can start it, and it says so while it installs. Remove it any time from Windows Settings → Apps → Page Remix Companion.</p>
+  <p>On Linux it installs for your user only, without root, into <code>~/.local/share/page-remix/companion</code>, and registers itself with Chrome, Edge, Brave and Chromium. Remove it with <code>~/.local/share/page-remix/companion/PageRemixCompanion --uninstall</code>.</p>
 </main>
 <footer>Page Remix · <a href="https://github.com/FlorinBucpapaj/page-remix">Source code</a> · <a href="privacy.html">Privacy policy</a></footer>
 </body>
