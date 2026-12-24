@@ -5,6 +5,9 @@ the websites you use, keeping them, and sharing them. An AI agent helps
 *build* a mod. Running it needs no AI, no account and no server: everything
 stays in your browser.
 
+**Free and open source, with no ads and no tracking.** If you find it useful, you can
+[♥ sponsor its development](https://github.com/sponsors/FlorinBucpapaj), once or monthly.
+
 Prototype status (December 2026): starter mods for Twitch, YouTube, Google Search, Amazon, LinkedIn, Wikipedia, GitHub, Hacker News, Reddit, X and Kick;
 page changes (hover previews, added buttons, hidden elements); add-ons;
 conflict choices; gallery search; sharing with a permission preview; a "Learn"
@@ -49,8 +52,9 @@ asks once (More info → Run anyway). Email services block `.exe` attachments, s
 share it through a file link.
 
 The browsers allow only the extension ids listed in `EXTENSION_IDS`
-(`companion/register.mjs`). Add the Chrome Web Store and Edge Add-ons ids there
-once they're assigned, then rebuild. Installing the exe replaces a dev
+(`companion/register.mjs`): the unpacked build and the Chrome Web Store. Add the
+Edge Add-ons id there once it's assigned, then rebuild. It registers under the old
+name `dev.sitemods.companion` too, because extension 0.2.0 only asks for that one. Installing the exe replaces a dev
 `companion:install` on the same computer. Run that again to switch back.
 
 | Starter mod | How it works | Notes |
