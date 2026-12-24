@@ -393,7 +393,40 @@ The e2e build pre-grants the test sites, because automation can't click
 Chrome's permission dialog, and stops learning after 15 responses so the
 automatic stop can be tested. Screenshots go to `test-results/e2e/`.
 
-## Store promo video
+## Demo video
+
+The current demo is `store/video/page-remix-demo.mp4` (4K, 60 fps, 73 seconds;
+`page-remix-demo-1080p.mp4` is a smaller copy, and `-v1` and `-v2` are
+earlier cuts). Every page, panel and AI reply in it
+is a capture of the real extension in a logged-out Edge profile. The cut-outs are the
+page's own elements, measured with the mod off and on. The files are in
+`scripts/promo/`:
+
+```bash
+npm run build:e2e
+npx tsx scripts/promo/hide-takes.ts youtube github   # page with the mod off and on
+npx tsx scripts/promo/hn-take.ts                     # hover preview
+npx tsx scripts/promo/twitch-take.ts hover           # live preview, recorded in motion
+npx tsx scripts/promo/twitch-take.ts themes          # the AI-made themes mod in scripts/promo/mods/
+npx tsx scripts/promo/twitch-take.ts panel
+python scripts/promo/voice-line.py kokoro.onnx voices.bin test-results/promo/voice.wav   # the spoken line
+npx tsx scripts/promo/voice-take.ts dictate          # real dictation (needs the companion and its speech model)
+npx tsx scripts/promo/voice-take.ts twitch           # then again with: amazon
+npx tsx scripts/promo/report-take.ts                 # reads Wikipedia for 9 minutes
+npx tsx scripts/promo/ask-take.ts                    # one real Ask AI run (needs the companion)
+npx tsx scripts/promo/type-take.ts
+npx tsx scripts/promo/wiki-take.ts                   # after ask-take: uses the mod it made
+python scripts/promo/music.py mix.wav test-results/promo/voice.wav   # original score (needs numpy and scipy)
+npm run store:demo -- --scale 2 --audio mix.wav
+```
+
+Captures go to `test-results/promo/`. `film.js` holds the edit, timed in beats, and
+`--stills 6.95,60` renders single moments. Sites change, so check new captures before
+publishing. The spoken line is a synthetic voice (Kokoro-82M, Apache-2.0). The player's
+loading time in the Twitch preview is cut out. The site logos come from Simple Icons.
+The typeface is Bricolage Grotesque (`store/video/fonts/`, SIL OFL 1.1).
+
+## Earlier promo video
 
 With Microsoft Edge and FFmpeg (including libx264) installed, run `npm ci`,
 `npm run build:e2e`, then `npm run store:video`. Set `FFMPEG` to the executable

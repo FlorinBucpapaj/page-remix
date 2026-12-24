@@ -24,6 +24,7 @@
     "registry:bundle": "node scripts/registry-bundle.mjs",
     "store:assets": "tsx scripts/store-assets.ts",
     "store:video": "tsx scripts/store-video.ts",
+    "store:demo": "tsx scripts/promo/film.ts",
     "store:music": "tsx scripts/store-music-cuts.ts",
     "zip:store": "node scripts/zip-store.mjs"
   },
