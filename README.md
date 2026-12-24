@@ -5,6 +5,9 @@ the websites you use, keeping them, and sharing them. An AI agent helps
 *build* a mod. Running it needs no AI, no account and no server: everything
 stays in your browser.
 
+**Free and open source, with no ads and no tracking.** If you find it useful, you can
+[♥ sponsor its development](https://github.com/sponsors/FlorinBucpapaj), once or monthly.
+
 Prototype status (December 2026): starter mods for Twitch, YouTube, Google Search, Amazon, LinkedIn, Wikipedia, GitHub, Hacker News, Reddit, X and Kick;
 page changes (hover previews, added buttons, hidden elements); add-ons;
 conflict choices; gallery search; sharing with a permission preview; a "Learn"
