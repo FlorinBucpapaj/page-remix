@@ -5,7 +5,9 @@ the websites you use, keeping them, and sharing them. An AI agent helps
 *build* a mod. Running it needs no AI, no account and no server: everything
 stays in your browser.
 
-**[Watch the 1:23 demo](https://florinbucpapaj.github.io/page-remix/#demo)** · [Download in 4K](https://github.com/FlorinBucpapaj/page-remix/releases/download/demo-penguins/page-remix-demo-penguins.mp4)
+**[▶ Watch the Page Remix demo (1:23 · 1080p)](https://florinbucpapaj.github.io/page-remix/#demo)**
+
+[![Watch Page Remix hide YouTube Shorts and more](store/video/page-remix-demo-poster.png)](https://florinbucpapaj.github.io/page-remix/#demo)
 
 **Free and open source, with no ads and no tracking.** If you find it useful, you can
 [♥ sponsor its development](https://github.com/sponsors/FlorinBucpapaj), once or monthly.
@@ -422,8 +424,8 @@ automatic stop can be tested. Screenshots go to `test-results/e2e/`.
 
 ## Demo video
 
-The [penguin demo](https://github.com/FlorinBucpapaj/page-remix/releases/tag/demo-penguins)
-is available in 1080p and 4K at 60 fps. Include the [penguin footage credit](store/video/CREDITS.md)
+The [demo](https://florinbucpapaj.github.io/page-remix/#demo) plays in 1080p at 60 fps with optional English captions.
+Include the [penguin footage credit](store/video/CREDITS.md)
 when sharing it. To preview the website locally, copy `page-remix-demo-penguins-1080p.mp4`
 and `page-remix-demo-poster.png` from `store/video/` into `site/`. The Pages workflow
 fetches the 1080p release asset and copies the poster at deploy time.
