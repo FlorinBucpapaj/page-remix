@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -305,7 +305,9 @@ describe('what a check is told', () => {
     for (const f of ['listen-0a1b2c3d.jpg', 'listen-0a1b2c3d.txt', 'listen-notes.txt', 'other.jpg']) writeFileSync(path.join(dir, f), '');
     sweep(dir);
     expect(readdirSync(dir)).toHaveLength(4); // a call that is still running
-    sweep(dir, 0);
+    const old = new Date(Date.now() - 10 * 60_000);
+    for (const f of readdirSync(dir)) utimesSync(path.join(dir, f), old, old);
+    sweep(dir);
     expect(readdirSync(dir).sort()).toEqual(['listen-notes.txt', 'other.jpg']);
     rmSync(dir, { recursive: true });
     expect(() => sweep(dir)).not.toThrow();
