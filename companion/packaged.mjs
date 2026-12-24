@@ -65,9 +65,10 @@ async function install() {
   console.log(`Page Remix Companion ${VERSION}
 
 It connects the Page Remix side panel to the AI you're logged in to on this
-computer (Claude Code or Codex), and turns your voice into text for voice
-input, on this computer. It sends nothing anywhere by itself: your messages go
-to that AI only when you use Ask AI, and your voice never leaves the computer.
+computer (Claude Code or Codex), and turns speech into text on this computer,
+for voice input and Live fact-check. It sends data only for the features you
+use: your messages when you use Ask AI, and what is said in a video, as text,
+while Live fact-check listens to it. Sound never leaves the computer.
 Privacy policy: ${PRIVACY_URL}
 `);
 

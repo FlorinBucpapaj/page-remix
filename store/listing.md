@@ -34,13 +34,14 @@ READY-MADE MODS (install in one click, turn each part on or off)
 • Hacker News: skip paywalled sites and job ads, preview comments on hover, read without comments, and a reading report.
 • LinkedIn: hide promoted posts and upsells, and keep a private log of jobs you looked at.
 • Wikipedia, Reddit, X, Kick, and mods that work on every site, such as total watch time across video sites.
+• Live fact-check (early version, English, Windows): listens to a video and shows the claims and questions in it, to check or answer with your own AI. Needs the companion app and a speech model that currently comes with the free T3 Code app.
 
 BUILD YOUR OWN WITH AI (OPTIONAL)
 Describe what you want in the side panel. Ask AI uses the AI you already pay for, Claude Code or Codex with your ChatGPT plan, through a small optional Windows companion app. The AI studies the site and builds a mod that then runs without AI.
 
 PRIVATE BY DESIGN
 • No account, no analytics, no ads, no server of ours.
-• Mods and everything they collect stay on your device.
+• Mods and everything they collect stay on your device. Only the AI features send data, to the AI service you choose: Ask AI when you send a message, and Live fact-check the transcript of a video while you have it listening.
 • Mods are mostly plain data. A mod that runs code shows you its code and runs only after you approve it.
 • Site access is asked for per site, only when a mod needs it.
 • Open source (Apache-2.0): https://github.com/FlorinBucpapaj/page-remix
@@ -71,7 +72,7 @@ Page Remix lets people customize the websites they choose with "mods": page chan
 - **activeTab:** Lets the user give the side panel access to the current tab (for example to attach a screenshot) without granting site access permanently.
 - **alarms:** Stops a "Learn" recording at the user's time limit and deletes old recordings on schedule.
 - **notifications:** Tells the user when a recording stopped at its limit.
-- **nativeMessaging:** Talks to the optional Page Remix Companion app, which connects the side panel to the AI program the user is logged in to (Claude Code or Codex). Nothing happens unless the user installs the companion.
+- **nativeMessaging:** Talks to the optional Page Remix Companion app, which connects the side panel to the AI program the user is logged in to (Claude Code or Codex), and turns speech into text on the computer for voice input and Live fact-check. Nothing happens unless the user installs the companion.
 - **favicon:** Shows site icons next to the user's saved chats, read from the browser's own icon cache, with no request to the site.
 - **Host permissions (optional, requested at runtime):** Site access is not granted at install. It is requested for each site when the user installs a mod for that site. Access to all sites is requested only for mods meant for every site, or to take a screenshot when the user attaches one to an AI chat.
 - **processes (optional):** Shows Page Remix's own CPU and memory use in Settings where the browser offers this API.
@@ -86,14 +87,16 @@ The Gallery downloads a list of community mods (index.json) and, when the user p
 
 - GET https://florinbucpapaj.github.io/page-remix-mods/index.json (at most daily, or when the user presses Refresh) and GET .../mods/<id>.sitemod.json when the user picks a mod. No cookies, no referrer, nothing sent. Works through CORS, without host permissions.
 - "Submit to the library" opens a github.com tab with the mod's definition in the address; nothing is sent until the user proposes the change on GitHub.
+- Live fact-check has no requests of its own in the extension: the Companion passes the transcript to the user's own Claude Code or Codex login, or to https://api.typesafe.ai with the user's own API key, whichever the user chose.
 
 ### Data usage
 
 Check only what applies:
-- **Website content:** Yes. Mods read pages the user allowed in order to change them or build reports, and Ask AI sends page content to the AI the user chose, only when the user asks. From the first version with Live fact-check: while the user has it listening to a video, the transcript (never the sound) goes to the AI service the user chose, and a picture of the video only if the user turns that on.
+- **Website content:** Yes. Mods read pages the user allowed in order to change them or build reports, and Ask AI sends page content to the AI the user chose, only when the user asks. While the user has Live fact-check listening to a video, the transcript (never the sound) goes to the AI service the user chose, and a picture of the video only if the user turns that on.
 - **User activity:** Yes. For example, watch time on Twitch, collected locally for the user's own report.
 - **Web history:** Yes. Watch-time reports record which channels or pages were open and for how long, kept locally.
-- Everything else (personal info, health, financial, authentication, personal communications, location): No.
+- **Authentication information:** Yes, only for people who choose TypeSafe in Live fact-check: they type their own TypeSafe API key, which the Companion saves on their computer and sends only to TypeSafe.
+- Everything else (personal info, health, financial, personal communications, location): No.
 
 Certify all three:
 - I do not sell or transfer user data to third parties, outside of the approved use cases.
