@@ -14,10 +14,10 @@
 </header>
 <main>
   <h1>Privacy policy</h1>
-  <p class="updated">Effective 20 December 2026. Covers the Page Remix browser extension and the optional Page Remix Companion app.</p>
+  <p class="updated">Effective 24 December 2026. Covers the Page Remix browser extension and the optional Page Remix Companion app.</p>
 
   <div class="box">
-    <p><b>In short:</b> Page Remix has no accounts, no analytics, no ads and no server of its own. Your mods and everything they collect stay in your browser. Data leaves your device only when you ask for it: when a mod reads a site you allowed, when you chat with an AI through Ask AI, or when you choose to share something. The Gallery downloads the public list of community mods from GitHub; nothing about you is sent with it.</p>
+    <p><b>In short:</b> Page Remix has no accounts, no analytics, no ads and no server of its own. Your mods and everything they collect stay in your browser. Data leaves your device only when you ask for it: when a mod reads a site you allowed, when you chat with an AI through Ask AI, when you have a video fact-checked, or when you choose to share something. The Gallery downloads the public list of community mods from GitHub; nothing about you is sent with it.</p>
   </div>
 
   <p>Page Remix is an open-source project (Apache-2.0) maintained by Florin Bucpapaj. You can read every line of the code that handles your data on <a href="https://github.com/FlorinBucpapaj/page-remix">GitHub</a>.</p>
@@ -29,7 +29,8 @@
     <li><b>Data your mods collect</b>, such as the time you spend watching Twitch channels, and the reports built from it.</li>
     <li><b>Learn recordings</b>: when you press Learn, the extension records the data responses a site loads in that tab, so a mod can be built from them. Recording stops by itself (by default after 30 minutes, 2,000 responses or 50 MB), and recordings are deleted after the number of days you set in Settings (7 by default). Headers that look like secrets (such as authorization tokens) are split off when recorded and are never exported.</li>
     <li><b>Ask AI chats</b>: the 20 most recent chats, with the site they were about and that site's icon, taken from the browser's own icon cache.</li>
-    <li><b>Resource readings</b>: CPU, memory and storage figures for Page Remix itself, kept in memory while Settings is open.</li>
+    <li><b>Resource readings</b>: CPU, memory and storage figures for Page Remix itself, kept in memory while Settings is open, and running totals of the AI calls and tokens used.</li>
+    <li><b>Live fact-check results</b>: for each tab, the last few words heard and up to 100 claims and questions with their answers, the sentences around them and the video's title and channel. They are kept in the browser's temporary session storage, and deleted when you close the tab or the browser.</li>
   </ul>
   <p>Removing the extension deletes all of this. You can also remove single mods, chats and recordings inside the extension.</p>
 
@@ -48,13 +49,23 @@
   </ul>
   <p>The AI also writes your chat titles, through the same program. Anthropic and OpenAI handle this data under their own terms and privacy policies: <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a>. In the default "Ask first" mode, Page Remix asks you before the AI acts in your tab. "Read only" and "Chat only" modes limit what it can do.</p>
 
-  <h3>3. When you share a mod</h3>
+  <h3 id="live-fact-check">3. To the AI you choose, when you use Live fact-check</h3>
+  <p>Live fact-check is an optional mod for videos, in versions after 0.2.0. It is off until you turn it on and allow access to all websites, and it needs the Companion app. It listens to a video only after you click <b>Listen</b> on it, or by itself if you choose that in its settings, for all sites or for single ones.</p>
+  <p><b>The sound stays on your computer.</b> The Companion turns the video's sound into text with a speech model on your computer. The sound and the full transcript are never saved to disk. Your microphone is not used. The text is then used in two steps:</p>
+  <ul>
+    <li><b>Finding claims and questions.</b> While you listen, what is said in the video is sent as text, a few sentences at a time, to the service you chose in the settings: <b>Claude</b> (the default) or <b>ChatGPT</b>, through your own login, or <b>TypeSafe</b>, with your own API key. If you choose a model that runs on your computer, this step sends nothing.</li>
+    <li><b>Checking and answering.</b> The claim or question goes to Claude (the default) or ChatGPT, through your own login, with up to 10 sentences said before and after it, and the video's title, channel, category, website and publishing date where known. The AI may search the web for the answer; you can turn that off. Claims are sent only when you click <b>Fact-check</b>, unless you turn on automatic checks. <b>Questions are answered automatically by default</b>, up to an hourly limit; you can turn that off.</li>
+  </ul>
+  <p>A picture from the video is sent with a check only if you turn that on. It is off by default. While it is on, small pictures of the last two minutes of the video are kept in memory, and the one that is sent may be stored briefly on your computer during the check.</p>
+  <p>If people in a video say personal things, those words are part of the text that is sent, so don't use Live fact-check on private videos or calls you wouldn't want to share with the AI service. These services handle the data under their own terms and privacy policies: <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a>, <a href="https://typesafe.ai/legal/privacy-policy">TypeSafe</a>.</p>
+
+  <h3>4. When you share a mod</h3>
   <p>Share codes and mod files contain only the mod's definition, never the data it collected, your cookies or your settings. They go only where you send them. If you press <b>Submit to the library</b>, Page Remix opens GitHub in a new tab with the mod's definition filled in (or downloads the file for you to upload). Nothing is sent until you propose the change on GitHub, under your own GitHub account; the mod then becomes public in the <a href="https://github.com/FlorinBucpapaj/page-remix-mods">community library</a>, under GitHub's terms.</p>
 
-  <h3>4. When you open the Gallery</h3>
+  <h3>5. When you open the Gallery</h3>
   <p>The Gallery's community section downloads the public list of mods (<code>index.json</code>) from the community library, hosted on GitHub Pages at <code>florinbucpapaj.github.io</code>, at most once a day unless you press Refresh. When you pick a community mod, it downloads that mod's file from the same place. These are plain downloads: no cookies, no account and nothing about you or your mods is sent. Like any website, GitHub sees your IP address and keeps standard server logs (see <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>). Community mods contain no code: mods that run code are only linked, for you to read and import yourself.</p>
 
-  <h3>4. If you remove the extension</h3>
+  <h3>6. If you remove the extension</h3>
   <p>The browser opens a short, optional "why did you leave?" page on this website. Its address includes only the Page Remix version and your browser family, such as "Edge", nothing that identifies you. If you choose to answer, your answer is stored in a Google Form (see <a href="https://policies.google.com/privacy">Google's privacy policy</a>). This website is hosted on GitHub Pages, which keeps standard server logs (see <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>).</p>
 
   <h2>What we never do</h2>
@@ -67,7 +78,7 @@
   <p>Page Remix's use of data complies with the <a href="https://developer.chrome.com/docs/webstore/program-policies/policies">Chrome Web Store User Data Policy</a>, including its Limited Use requirements.</p>
 
   <h2>The Companion app</h2>
-  <p>The Companion is an optional Windows program that connects the extension to your AI program. It runs only on your computer and opens no network ports. Only the Page Remix extension can start it. It runs the AI program in an empty working folder (<code>%USERPROFILE%\.page-remix\agent</code>, or <code>%USERPROFILE%\.sitemods\agent</code> for older installs), where it briefly stores images you attach to a chat. On Windows it also measures the memory used by Page Remix's browser process, and that reading stays on your computer. It sends nothing anywhere by itself. You can remove it from Windows Settings → Apps → Page Remix Companion, which also deletes that folder.</p>
+  <p>The Companion is an optional Windows program that connects the extension to your AI program. It runs only on your computer and accepts no connections from other computers. The one network port it can open is for the optional local decision model of Live fact-check: that model runs as a small server that only programs on your own computer can reach, protected by a random key, and only while it is needed. Only the Page Remix extension can start it. It runs the AI program in an empty working folder (<code>%USERPROFILE%\.page-remix\agent</code>, or <code>%USERPROFILE%\.sitemods\agent</code> for older installs), where it briefly stores images you attach to a chat, and the instructions and any picture for a Live fact-check. On Windows it also measures the memory used by Page Remix's browser process, and that reading stays on your computer. It sends data only for the features you use: to your AI program, and to TypeSafe if you choose it for Live fact-check. Your TypeSafe API key is saved in a file on your computer (<code>%USERPROFILE%\.page-remix\typesafe-key</code>), not in the browser. You can remove the Companion from Windows Settings → Apps → Page Remix Companion, which also deletes its working folder. A saved TypeSafe key, and a local decision model you installed yourself, stay in <code>%USERPROFILE%\.page-remix</code> until you delete them; you can also remove the key in the mod's settings.</p>
 
   <h2>Voice input</h2>
   <p>Voice input is optional and needs the Companion app. While you record (after you click the mic or press its shortcut), Page Remix sends the microphone audio to the Companion, which turns it into text with speech models on your computer. Page Remix does not save or upload the audio. Websites can read and process dictated text as it appears in their fields, just like typed text. Esc removes the preview when possible but cannot recall text a site has already received. In Ask AI, dictated text follows the same rules as typed chat messages when you send them. The microphone is used only while you record, and your browser shows its recording indicator then.</p>

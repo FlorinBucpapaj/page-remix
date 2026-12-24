@@ -90,7 +90,7 @@ The Gallery downloads a list of community mods (index.json) and, when the user p
 ### Data usage
 
 Check only what applies:
-- **Website content:** Yes. Mods read pages the user allowed in order to change them or build reports, and Ask AI sends page content to the AI the user chose, only when the user asks.
+- **Website content:** Yes. Mods read pages the user allowed in order to change them or build reports, and Ask AI sends page content to the AI the user chose, only when the user asks. From the first version with Live fact-check: while the user has it listening to a video, the transcript (never the sound) goes to the AI service the user chose, and a picture of the video only if the user turns that on.
 - **User activity:** Yes. For example, watch time on Twitch, collected locally for the user's own report.
 - **Web history:** Yes. Watch-time reports record which channels or pages were open and for how long, kept locally.
 - Everything else (personal info, health, financial, authentication, personal communications, location): No.
