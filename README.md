@@ -49,8 +49,9 @@ asks once (More info → Run anyway). Email services block `.exe` attachments, s
 share it through a file link.
 
 The browsers allow only the extension ids listed in `EXTENSION_IDS`
-(`companion/register.mjs`). Add the Chrome Web Store and Edge Add-ons ids there
-once they're assigned, then rebuild. Installing the exe replaces a dev
+(`companion/register.mjs`): the unpacked build and the Chrome Web Store. Add the
+Edge Add-ons id there once it's assigned, then rebuild. It registers under the old
+name `dev.sitemods.companion` too, because extension 0.2.0 only asks for that one. Installing the exe replaces a dev
 `companion:install` on the same computer. Run that again to switch back.
 
 | Starter mod | How it works | Notes |
