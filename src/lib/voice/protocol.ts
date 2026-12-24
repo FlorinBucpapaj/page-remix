@@ -47,6 +47,8 @@ export function errorText(e: VoiceError): string {
       return 'Voice input needs the Page Remix companion app. Set it up from Ask AI.';
     case 'companion-old':
       return 'Update the Page Remix companion app to use voice input.';
+    case 'model':
+      return 'The speech model isn’t downloaded yet. Get it in Page Remix: Settings → Voice input.';
     case 'mic-permission':
       return 'Allow the microphone for Page Remix first.';
     case 'no-mic':

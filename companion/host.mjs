@@ -25,6 +25,7 @@
  *   -> {type:'memoryNext'} after each resize or when the next reading is due
  *   -> {type:'usage'}: what the host and everything it started use, see usage.mjs
  *   -> {type:'listenStart' | 'listenAudio' | 'listenCheck' | …}: live fact-check, see listen.mjs
+ *   -> {type:'speechDownload' | 'speechDownloadCancel'}: gets the speech model, see speech-download.mjs
  *   -> {type:'speechStart' | 'speechAudio' | 'speechStop' | 'speechCancel', id, ...}: voice input, see speech.mjs
  */
 import { spawn, execFile } from 'node:child_process';
@@ -37,7 +38,7 @@ import { fileURLToPath } from 'node:url';
 import { startMemory } from './memory.mjs';
 import { createUsage } from './usage.mjs';
 import { createListener, listenInfo } from './listen.mjs';
-import { handleSpeech, request, speechInfo, startWorker, stopWorker } from './speech.mjs';
+import { handleSpeech, handleSpeechDownload, request, speechInfo, startWorker, stopWorker } from './speech.mjs';
 
 const VERSION = 4;
 // The agent's (empty) working folder. Builds from before the Page Remix name used
@@ -445,6 +446,9 @@ async function handle(msg) {
     case 'speechStop':
     case 'speechCancel':
       return handleSpeech(msg, send);
+    case 'speechDownload':
+    case 'speechDownloadCancel':
+      return handleSpeechDownload(msg, send);
     case 'chat':
       chats.set(msg.id, msg);
       return chat(msg);

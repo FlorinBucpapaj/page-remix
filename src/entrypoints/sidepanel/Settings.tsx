@@ -17,6 +17,7 @@ import {
 import { formatBytes, formatCount, formatPercent, resetTraffic, type AiUse } from '@/lib/usage';
 import { memoryMeter, plus } from './processUsage';
 import { Section, Segments } from './Section';
+import { SpeechModel } from './SpeechModel';
 import { openMicSetup } from '@/lib/voice/client';
 import { connectCompanion } from '@/lib/companion';
 import { browserName, openExtensionDetails, useScriptsStatus } from './Scripts';
@@ -507,13 +508,15 @@ function CodeSection({ prefs, setPrefs, installed }: { prefs: Prefs; setPrefs: (
 
 // ---------------------------------------------------------------- site access
 
-type VoiceStatus = { state: 'checking' } | { state: 'missing' } | { state: 'old' } | { state: 'ready'; available: boolean; reason?: string; model?: string; cleanup?: boolean };
+type VoiceStatus = { state: 'checking' } | { state: 'missing' } | { state: 'old' } | { state: 'ready'; available: boolean; reason?: string; model?: string; cleanup?: boolean; download?: number };
 
 /** Asks the companion whether it can run the speech model, and the browser whether the microphone is allowed. */
 export function useVoiceStatus() {
   const [status, setStatus] = useState<VoiceStatus>({ state: 'checking' });
   const [mic, setMic] = useState<PermissionState | 'unknown'>('unknown');
   const [micName, setMicName] = useState('');
+  /** goes up when the companion should be asked again */
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     if (mic !== 'granted') return;
     // voice input records from the computer's default microphone (names are readable once it's allowed)
@@ -559,12 +562,12 @@ export function useVoiceStatus() {
       port?.disconnect();
       perm?.removeEventListener('change', update);
     };
-  }, []);
-  return { status, mic, micName };
+  }, [asked]);
+  return { status, mic, micName, refresh: () => setAsked((n) => n + 1) };
 }
 
 function VoiceSection({ prefs, setPrefs }: { prefs: Prefs; setPrefs: (p: PrefsPatch) => void }) {
-  const { status, mic, micName } = useVoiceStatus();
+  const { status, mic, micName, refresh } = useVoiceStatus();
   const [note, setNote] = useState('');
   const toggle = async (on: boolean) => {
     setNote('');
@@ -587,7 +590,7 @@ function VoiceSection({ prefs, setPrefs }: { prefs: Prefs; setPrefs: (p: PrefsPa
           : status.available
             ? `${status.model}, running on this computer.`
             : status.reason === 'model'
-              ? `Speech model not found. Download ${status.model} in T3 Code's voice settings.`
+              ? 'The speech model isn’t downloaded yet.'
               : 'This companion has no speech engine. Install the latest companion again.';
   const ready = status.state === 'ready' && status.available;
   return (
@@ -604,6 +607,7 @@ function VoiceSection({ prefs, setPrefs }: { prefs: Prefs; setPrefs: (p: PrefsPa
       <p className="small set-hint">
         <span className={`set-live${ready ? ' on' : ''}`}>{ready ? 'Ready.' : 'Not ready:'}</span> {engine}
       </p>
+      {status.state === 'ready' && status.reason === 'model' && <SpeechModel size={status.download} onDone={refresh} />}
       {ready && (
         <p className="small muted set-hint">
           {status.state === 'ready' && status.cleanup
