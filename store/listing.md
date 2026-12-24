@@ -4,6 +4,10 @@ Copy these fields into the Chrome Web Store dashboard and Edge Partner Center.
 Edit this file, then paste again, to change the listing later. Screenshots come
 from `npm run build:e2e && npm run store:assets` (output in `store/assets/`).
 
+Use the [penguin demo](https://florinbucpapaj.github.io/page-remix/#demo) for the video.
+The [original downloads](https://github.com/FlorinBucpapaj/page-remix/releases/tag/demo-penguins)
+include 1080p and 4K. Include the [footage credit](video/CREDITS.md) in the upload description.
+
 ## Name (max 75 characters)
 
 Page Remix: Twitch Previews, Watch Stats & Site Mods

@@ -5,6 +5,8 @@ the websites you use, keeping them, and sharing them. An AI agent helps
 *build* a mod. Running it needs no AI, no account and no server: everything
 stays in your browser.
 
+**[Watch the 1:23 demo](https://florinbucpapaj.github.io/page-remix/#demo)** · [Download in 4K](https://github.com/FlorinBucpapaj/page-remix/releases/download/demo-penguins/page-remix-demo-penguins.mp4)
+
 **Free and open source, with no ads and no tracking.** If you find it useful, you can
 [♥ sponsor its development](https://github.com/sponsors/FlorinBucpapaj), once or monthly.
 
@@ -420,9 +422,15 @@ automatic stop can be tested. Screenshots go to `test-results/e2e/`.
 
 ## Demo video
 
-The current demo is `store/video/page-remix-demo.mp4` (4K, 60 fps, 73 seconds;
-`page-remix-demo-1080p.mp4` is a smaller copy, and `-v1` and `-v2` are
-earlier cuts). Every page, panel and AI reply in it
+The [penguin demo](https://github.com/FlorinBucpapaj/page-remix/releases/tag/demo-penguins)
+is available in 1080p and 4K at 60 fps. Include the [penguin footage credit](store/video/CREDITS.md)
+when sharing it. To preview the website locally, copy `page-remix-demo-penguins-1080p.mp4`
+and `page-remix-demo-poster.png` from `store/video/` into `site/`. The Pages workflow
+fetches the 1080p release asset and copies the poster at deploy time.
+
+### Production notes
+
+Every page, panel and AI reply in it
 is a capture of the real extension in a logged-out Edge profile. The cut-outs are the
 page's own elements, measured with the mod off and on. The files are in
 `scripts/promo/`:

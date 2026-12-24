@@ -26,6 +26,10 @@ h3 { font-size: 18px; margin: 22px 0 4px; }
 p, li { max-width: 68ch; }
 a { color: var(--brand); text-underline-offset: 3px; }
 .lead { font-size: 19px; color: var(--soft); }
+#demo { margin: 24px 0; scroll-margin-top: 20px; }
+#demo video { display: block; width: 100%; height: auto; border-radius: 10px; background: #000; }
+#demo figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; margin-top: 10px; font-size: 16px; }
+#demo small { color: var(--soft); line-height: 1.45; }
 .updated { color: var(--soft); font-size: 15px; }
 .box { background: var(--panel); border-radius: 8px; padding: 14px 18px; margin: 16px 0; }
 .box p:last-child { margin-bottom: 0; }

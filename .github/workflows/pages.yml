@@ -5,7 +5,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'store/video/page-remix-demo-poster.png', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare demo for streaming
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download demo-penguins --pattern page-remix-demo-penguins-1080p.mp4 --dir site
+          echo "7b5d483078b3264ac8b22cfaa24e0234784506fff96dd02d0d78a9e55d5b9fe1  site/page-remix-demo-penguins-1080p.mp4" | sha256sum --check
+          cp store/video/page-remix-demo-poster.png site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
