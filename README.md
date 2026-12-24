@@ -5,9 +5,9 @@ the websites you use, keeping them, and sharing them. An AI agent helps
 *build* a mod. Running it needs no AI, no account and no server: everything
 stays in your browser.
 
-**[▶ Watch the Page Remix demo (1:23 · 1080p)](https://florinbucpapaj.github.io/page-remix/#demo)**
+**[▶ Watch the full Page Remix demo (1:23 · 1080p)](https://florinbucpapaj.github.io/page-remix/#demo)**
 
-[![Watch Page Remix hide YouTube Shorts and more](store/video/page-remix-demo-poster.png)](https://florinbucpapaj.github.io/page-remix/#demo)
+[![Turning on Page Remix hides the Shorts shelf in YouTube search results. Watch the full demo.](store/video/demo-preview.gif)](https://florinbucpapaj.github.io/page-remix/#demo)
 
 **Free and open source, with no ads and no tracking.** If you find it useful, you can
 [♥ sponsor its development](https://github.com/sponsors/FlorinBucpapaj), once or monthly.
