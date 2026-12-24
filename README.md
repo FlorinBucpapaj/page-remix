@@ -226,12 +226,17 @@ only* mode and never ask for approval):
 
 A mic button in Ask AI, and (Settings → Voice input) in text boxes on every
 site. Click it or press Ctrl+Shift+D (hold to talk, or tap to start and stop);
-Esc discards. It works like T3 Code's voice input and uses the same local
-models, from `~/.t3/userdata/speech` (or `~/.page-remix/speech`): Parakeet
-0.6B (English) with Silero VAD for speech, streamed so words appear as you
-talk, and T3's small cleanup tagger, which removes filler words, false starts
-and self-corrections (`companion/cleanup.mjs`). Without the cleanup model, a
-word list removes "um" and "uh". An offscreen page records the microphone, so
+Esc discards. It works like T3 Code's voice input, with local models:
+[Parakeet Unified English 0.6B](https://huggingface.co/nvidia/parakeet-unified-en-0.6b)
+by NVIDIA (CC BY 4.0) with [Silero VAD](https://github.com/snakers4/silero-vad)
+(MIT), both converted by [handy-computer](https://huggingface.co/handy-computer),
+streamed so words appear as you talk. Settings → Voice input (or Live fact-check's
+panel) downloads them once, 733 MB, from Hugging Face to `~/.page-remix/speech`:
+fixed versions with checked SHA-256, and an interrupted download continues
+(`companion/speech-download.mjs`). If T3 Code already has them in
+`~/.t3/userdata/speech`, nothing is downloaded, and T3's small cleanup tagger
+also removes filler words, false starts and self-corrections
+(`companion/cleanup.mjs`). Without it, a word list removes "um" and "uh". An offscreen page records the microphone, so
 the browser asks for it once for the extension, not per site. The companion
 runs the models in a separate process (`companion/speech-worker.mjs`) with
 `transcribe-cpp` and `onnxruntime-node`; the packaged exe carries them and

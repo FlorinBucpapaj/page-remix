@@ -2,9 +2,10 @@
  * Voice input for the companion: runs speech-worker.mjs and turns the
  * extension's speech messages into worker requests.
  *
- * Models: the ones T3 Code downloads for its voice input (Parakeet 0.6B,
- * English, plus Silero VAD, plus its filler-word cleanup model). Only this
- * default model is supported for now. Also looked for in ~/.page-remix/speech.
+ * Models: Parakeet 0.6B (English) and Silero VAD, downloaded to
+ * ~/.page-remix/speech when the user asks (speech-download.mjs), or the ones
+ * T3 Code already downloaded for its voice input, with its filler-word cleanup
+ * model. Only this speech model is supported for now.
  *
  * Engine: transcribe-cpp and onnxruntime-node, from the repo's node_modules
  * (dev install) or from the "speech" folder the packaged companion unpacks
@@ -24,6 +25,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { downloadSize, downloadSpeech } from './speech-download.mjs';
 
 const PACKAGED = !!globalThis.__pageRemixPackaged;
 // import.meta.url isn't available in the packaged build (and isn't needed there)
@@ -31,7 +33,7 @@ const HERE = PACKAGED ? path.dirname(process.execPath) : path.dirname(fileURLToP
 /** where node_modules with the speech engines are */
 const RUNTIME = PACKAGED ? path.join(HERE, 'speech') : path.join(HERE, '..');
 const T3_SPEECH = path.join(process.env.T3CODE_HOME ?? path.join(os.homedir(), '.t3'), 'userdata', 'speech');
-const OWN_SPEECH = path.join(os.homedir(), '.page-remix', 'speech');
+export const OWN_SPEECH = path.join(os.homedir(), '.page-remix', 'speech');
 const CLEANUP_FILES = ['cleanup_tagger_v3.int8.onnx', 'tokenizer.json', 'runtime.json'];
 export const SPEECH_MODEL = {
   name: 'Parakeet 0.6B (English)',
@@ -71,7 +73,7 @@ function engineInstalled() {
 export function speechInfo() {
   const cleanup = !!cleanupDir();
   if (!engineInstalled()) return { available: false, reason: 'engine', model: SPEECH_MODEL.name, cleanup };
-  if (!modelPaths()) return { available: false, reason: 'model', model: SPEECH_MODEL.name, cleanup };
+  if (!modelPaths()) return { available: false, reason: 'model', model: SPEECH_MODEL.name, cleanup, download: downloadSize() };
   return { available: true, model: SPEECH_MODEL.name, cleanup };
 }
 
@@ -121,7 +123,7 @@ export function startWorker() {
   const paths = modelPaths();
   if (!engineInstalled())
     return Promise.reject(new Failure('engine', 'The speech engine is missing from this companion. Install the companion again.'));
-  if (!paths) return Promise.reject(new Failure('model', `Speech model not found. Download "${SPEECH_MODEL.name}" in T3 Code's voice settings.`));
+  if (!paths) return Promise.reject(new Failure('model', 'The speech model isn’t downloaded yet. Get it in Page Remix: Settings → Voice input.'));
   stderrTail = '';
   // stdout must stay closed: the host's stdout is the browser's message channel.
   const opts = { stdio: ['ignore', 'ignore', 'pipe', 'ipc'], serialization: 'advanced', windowsHide: true };
@@ -160,6 +162,26 @@ export function stopWorker(error = new Failure('engine', 'The speech engine stop
   waiting?.reject(error);
   waiting = null;
   if (w && w.exitCode === null) w.kill('SIGKILL');
+}
+
+// ------------------------------------------------------------ getting the model
+
+/** the download that is running, if any */
+let download = null;
+
+export async function handleSpeechDownload(msg, send) {
+  if (msg.type === 'speechDownloadCancel') return download?.abort();
+  if (download) return;
+  const mine = (download = new AbortController());
+  const tell = (m) => send({ type: 'speechDownload', ...m });
+  try {
+    await downloadSpeech({ dir: OWN_SPEECH, signal: mine.signal, onProgress: (received, total) => tell({ event: 'progress', received, total }) });
+    tell({ event: 'done', speech: speechInfo() });
+  } catch (e) {
+    tell(mine.signal.aborted ? { event: 'stopped' } : { event: 'error', message: String(e?.message ?? e) });
+  } finally {
+    download = null;
+  }
 }
 
 // ------------------------------------------------------------ recordings

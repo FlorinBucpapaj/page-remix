@@ -29,6 +29,7 @@ import {
 import { jsHeapBytes, meter } from '@/lib/usage';
 import { setupVoice } from '@/lib/voice/background';
 import { setupListen } from '@/lib/listen/background';
+import { setupSpeechDownload } from '@/lib/speechDownload';
 import type { PageSettings } from '@/lib/listen/protocol';
 import { lookOf } from '@/kit/theme';
 import { urlMatches } from '@/core/patch';
@@ -41,6 +42,7 @@ type Sender = Browser.runtime.MessageSender;
 
 export default defineBackground(() => {
   setupVoice();
+  const speechDownload = setupSpeechDownload();
   const listen = setupListen(async (sender) => !!(await listenFor(sender)));
   const init = async () => {
     await browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
@@ -255,6 +257,13 @@ export default defineBackground(() => {
         return { ok: true };
       case 'listen:clear':
         if (!sender.tab) await listen.clear(Number(msg.tabId));
+        return { ok: true };
+      case 'speech:download':
+      case 'speech:cancel':
+        // only the extension's own pages, never a website's content script
+        if (!sender.url?.startsWith(browser.runtime.getURL('/'))) return { ok: false };
+        if (msg.type === 'speech:download') speechDownload.start();
+        else speechDownload.cancel();
         return { ok: true };
       case 'voice:enabled':
         return voiceEnabled();

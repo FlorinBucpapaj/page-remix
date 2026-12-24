@@ -10,6 +10,7 @@ import { usePrefs, type ActiveTab } from './hooks';
 import { IconChevronDown } from './icons';
 import { effortLabel, type Agent } from './ModelPicker';
 import { Section, Segments } from './Section';
+import { SpeechModel } from './SpeechModel';
 import { timeAgo } from './util';
 import './listenpanel.css';
 
@@ -17,7 +18,7 @@ type AgentId = 'claude' | 'codex';
 interface Companion {
   state: 'checking' | 'missing' | 'old' | 'ready';
   agents: Agent[];
-  speech?: { available: boolean; reason?: string; model?: string };
+  speech?: { available: boolean; reason?: string; model?: string; download?: number };
   listen?: { local: boolean; decision?: string | null; jevKey: 'saved' | 'environment' | null };
 }
 
@@ -43,7 +44,7 @@ function useCompanion() {
       p.disconnect();
     };
   }, []);
-  return { ...c, saveKey: (key: string) => port?.postMessage({ type: 'listenKey', key }) };
+  return { ...c, refresh: () => port?.postMessage({ type: 'hello' }), saveKey: (key: string) => port?.postMessage({ type: 'listenKey', key }) };
 }
 
 function useTabListen(tabId: number | undefined): TabListen | null {
@@ -223,16 +224,15 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
       ? 'Live fact-check needs the Page Remix companion app. Set it up from Ask AI.'
       : companion.state === 'old'
         ? 'Update the companion app to use live fact-check.'
-        : companion.state === 'ready' && !companion.speech?.available
-          ? companion.speech?.reason === 'model'
-            ? `Speech model not found. Download ${companion.speech.model} in T3 Code's voice settings.`
-            : 'This companion has no speech engine. Install the latest companion again.'
+        : companion.state === 'ready' && !companion.speech?.available && companion.speech?.reason !== 'model'
+          ? 'This companion has no speech engine. Install the latest companion again.'
           : '';
 
   const local = companion.state === 'ready' ? companion.listen : null;
   return (
     <div className="listen-panel">
       {trouble && <p className="warn small">{trouble}</p>}
+      {companion.state === 'ready' && companion.speech?.reason === 'model' && <SpeechModel size={companion.speech.download} onDone={companion.refresh} />}
 
       <Section
         title="Heard in this tab"

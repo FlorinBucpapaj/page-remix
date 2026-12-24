@@ -21,6 +21,8 @@ import readline from 'node:readline';
 import { getAsset } from 'node:sea';
 import { detect, startHost } from './host.mjs';
 import { startMcp } from './mcp.mjs';
+import { removeSpeechDownloads } from './speech-download.mjs';
+import { OWN_SPEECH } from './speech.mjs';
 import { startSpeechWorker } from './speech-worker.mjs';
 import { EXTENSION_IDS, checkId, register, unregister } from './register.mjs';
 
@@ -68,7 +70,8 @@ It connects the Page Remix side panel to the AI you're logged in to on this
 computer (Claude Code or Codex), and turns speech into text on this computer,
 for voice input and Live fact-check. It sends data only for the features you
 use: your messages when you use Ask AI, and what is said in a video, as text,
-while Live fact-check listens to it. Sound never leaves the computer.
+while Live fact-check listens to it. Sound never leaves the computer. The
+speech model is downloaded from Hugging Face only when you ask for it.
 Privacy policy: ${PRIVACY_URL}
 `);
 
@@ -151,6 +154,7 @@ async function uninstall() {
   unregister({ manifestDir: INSTALL_DIR });
   if (isWin) try { reg('delete', UNINSTALL_KEY, '/f'); } catch {}
   for (const d of AGENT_DIRS) fs.rmSync(d, { recursive: true, force: true });
+  removeSpeechDownloads(OWN_SPEECH);
   const runningInstalled = samePath(process.execPath, INSTALLED_EXE);
   const removeParentIfEmpty = () => {
     try { fs.rmdirSync(path.dirname(INSTALL_DIR)); } catch {}

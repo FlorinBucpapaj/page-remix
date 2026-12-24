@@ -34,7 +34,7 @@ READY-MADE MODS (install in one click, turn each part on or off)
 • Hacker News: skip paywalled sites and job ads, preview comments on hover, read without comments, and a reading report.
 • LinkedIn: hide promoted posts and upsells, and keep a private log of jobs you looked at.
 • Wikipedia, Reddit, X, Kick, and mods that work on every site, such as total watch time across video sites.
-• Live fact-check (early version, English, Windows): listens to a video and shows the claims and questions in it, to check or answer with your own AI. Needs the companion app and a speech model that currently comes with the free T3 Code app.
+• Live fact-check (early version, English, Windows): listens to a video and shows the claims and questions in it, to check or answer with your own AI. Needs the companion app and a one-time download of a speech model (733 MB).
 
 BUILD YOUR OWN WITH AI (OPTIONAL)
 Describe what you want in the side panel. Ask AI uses the AI you already pay for, Claude Code or Codex with your ChatGPT plan, through a small optional Windows companion app. The AI studies the site and builds a mod that then runs without AI.
@@ -87,6 +87,7 @@ The Gallery downloads a list of community mods (index.json) and, when the user p
 
 - GET https://florinbucpapaj.github.io/page-remix-mods/index.json (at most daily, or when the user presses Refresh) and GET .../mods/<id>.sitemod.json when the user picks a mod. No cookies, no referrer, nothing sent. Works through CORS, without host permissions.
 - "Submit to the library" opens a github.com tab with the mod's definition in the address; nothing is sent until the user proposes the change on GitHub.
+- The extension downloads no models itself. When the user presses Download, the Companion fetches the speech model's data files (not code) from huggingface.co, at fixed versions with checked SHA-256.
 - Live fact-check has no requests of its own in the extension: the Companion passes the transcript to the user's own Claude Code or Codex login, or to https://api.typesafe.ai with the user's own API key, whichever the user chose.
 
 ### Data usage
