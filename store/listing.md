@@ -75,7 +75,7 @@ Page Remix lets people customize the websites they choose with "mods": page chan
 - **nativeMessaging:** Talks to the optional Page Remix Companion app, which connects the side panel to the AI program the user is logged in to (Claude Code or Codex), and turns speech into text on the computer for voice input and Live fact-check. Nothing happens unless the user installs the companion.
 - **favicon:** Shows site icons next to the user's saved chats, read from the browser's own icon cache, with no request to the site.
 - **Host permissions (optional, requested at runtime):** Site access is not granted at install. It is requested for each site when the user installs a mod for that site. Access to all sites is requested only for mods meant for every site, or to take a screenshot when the user attaches one to an AI chat.
-- **processes (optional):** Shows Page Remix's own CPU and memory use in Settings where the browser offers this API.
+- **offscreen:** Voice input: records the microphone in an offscreen page only while the user dictates, after they click the mic or press its shortcut. The sound goes to the optional companion app on the user's computer, which turns it into text. It is not saved or uploaded.
 
 ### Remote code
 
