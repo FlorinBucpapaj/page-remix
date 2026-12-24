@@ -83,10 +83,12 @@ once they're assigned, then rebuild. Installing the exe replaces a dev
 
 ## Global mods
 
-Open **Gallery → Global**. Review the all-websites permission before
-installing. Reload existing pages to apply changes. New HTTP and HTTPS pages
-pick them up automatically wherever the browser allows extensions. Manage
-them under **This site → All websites** and revoke access in Settings.
+Fresh installs include all bundled global mods, paused by default. Turn them on
+under **This site → All websites** and allow access to all websites when prompted.
+Enable **Total watch time** to use its **Watch time by website** add-on.
+Reload existing pages to apply changes. New HTTP and HTTPS pages pick them up
+automatically wherever the browser allows extensions. You can revoke access in
+Settings or reinstall removed mods from **Gallery → Global**.
 
 - **Total watch time** estimates video playback on visible pages every 10 seconds.
   Autoplay counts. Videos inside frames are excluded. Multiple visible windows

@@ -121,6 +121,10 @@ function InstalledCard({
     setBusy(true);
     setError('');
     try {
+      if (!im.enabled && isGlobal(im.mod)) {
+        const granted = await browser.permissions.request({ origins: [GLOBAL_PATTERN] }).catch(() => false);
+        if (!granted) return setError('Allow access to all websites to enable this mod.');
+      }
       await saveInstalled({ ...im, enabled: !im.enabled });
       requestRefresh(siteOrigins(im.mod));
     } catch (e) {
@@ -291,7 +295,7 @@ export function SitePanel({
       {globalMods.length > 0 && (
         <details className="mod-group installed-group" open>
           <summary><IconGlobe />All websites <span>{globalMods.reduce((n, im) => n + 1 + addonsOf(im.mod.id).length, 0)}</span><IconChevronDown /></summary>
-          <GlobalAccess />
+          {all.some(im => im.enabled && isGlobal(im.mod)) && <GlobalAccess />}
           {globalMods.map(im => card(im))}
         </details>
       )}

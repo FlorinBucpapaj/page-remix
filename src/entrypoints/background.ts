@@ -17,6 +17,7 @@ import {
   getLearnLimits,
   getPrefs,
   getResolutions,
+  installGlobalStarters,
   onStorageChanged,
   setLearning,
   setPageConflicts,
@@ -78,13 +79,16 @@ export default defineBackground(() => {
     await browser.action.setBadgeBackgroundColor({ color: '#5b4bdb' }).catch(() => {});
     await browser.action.setTitle({ title: 'Page Remix was updated. Click to open it.' }).catch(() => {});
   }
-  browser.runtime.onInstalled.addListener(({ reason }) => {
+  browser.runtime.onInstalled.addListener(async ({ reason }) => {
+    if (reason === 'install') {
+      await installGlobalStarters().catch((e) => console.warn('Could not install global mods', e));
+    }
     if (reason === 'update') {
       void browser.storage.local.set({ refreshAfterUpdate: true });
       void markUpdated().catch((e) => console.warn('Could not mark the update', e));
     }
     void browser.storage.session.remove('pendingUpdate');
-    void init();
+    await init();
   });
   browser.runtime.onStartup.addListener(init);
 

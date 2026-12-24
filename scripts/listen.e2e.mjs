@@ -83,7 +83,12 @@ try {
   }
   const ids = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await sw.evaluate(async (u) => (await chrome.tabs.query({ url: u }))[0].id, `${base}/${n}`)])));
 
-  // install from the gallery
+  // Exercise gallery reinstallation and its AI disclosure after removal.
+  await sw.evaluate(async () => {
+    const { mods } = await chrome.storage.local.get('mods');
+    delete mods['global-live-fact-check'];
+    await chrome.storage.local.set({ mods });
+  });
   const panel = await context.newPage();
   panel.setDefaultTimeout(8000);
   panel.on('pageerror', (e) => console.error('panel error', e.message));

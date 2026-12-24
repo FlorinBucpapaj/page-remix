@@ -2,6 +2,7 @@
 import { browser } from 'wxt/browser';
 import type { Conflict, Resolutions } from '@/core/conflicts';
 import { starterMods } from './starters';
+import { isGlobal } from '@/core/scope';
 import type { Mod } from '@/core/schema';
 
 export interface LearnLimits {
@@ -199,6 +200,16 @@ export async function getInstalled(): Promise<Record<string, InstalledMod>> {
     if (update) twitch.mod = update;
   }
   return installed;
+}
+
+/** Fresh installs only. Removing a bundled mod must survive extension updates. */
+export async function installGlobalStarters() {
+  const all = await getInstalled();
+  const installedAt = Date.now();
+  for (const mod of starterMods) {
+    if (isGlobal(mod)) all[mod.id] ??= { mod, installedAt, enabled: false, inputs: {}, from: 'starter' };
+  }
+  await browser.storage.local.set({ [KEYS.mods]: all });
 }
 
 export async function saveInstalled(m: InstalledMod) {

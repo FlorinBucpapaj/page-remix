@@ -40,19 +40,15 @@ try {
   panel.on('pageerror', console.error);
   await panel.goto(`chrome-extension://${new URL(sw.url()).host}/sidepanel.html?tabId=${id}`);
   const click = name => panel.getByRole('button', {name, exact:true}).click();
-  async function install(name) {
-    await panel.getByRole('tab', {name:'Gallery'}).click();
-    await click('Global');
-    assert.equal(await panel.locator('.mod-card').count(), 4);
-    await panel.locator('.mod-card').filter({has:panel.getByText(name, {exact:true})}).click();
-    await panel.locator('.warn').getByText('All websites',{exact:true}).waitFor();
-    await click('Install');
-    await click('Open report');
-    await click('Back to list');
+  await panel.getByRole('switch', {name:'Live fact-check', checked:false}).waitFor();
+  const initial = await sw.evaluate(async () => (await chrome.storage.local.get('mods')).mods);
+  assert.equal(Object.keys(initial).length, 4);
+  assert.ok(Object.values(initial).every(m => m.from === 'starter' && !m.enabled && m.mod.sites.includes('*://*/*')));
+  assert.deepEqual(await sw.evaluate(() => chrome.scripting.getRegisteredContentScripts()), []);
+  for (const name of ['Total watch time', 'Watch time by website', 'Hide ads and newsletter pop-ups']) {
+    await panel.getByRole('switch', {name, exact:true, checked:false}).click();
+    await panel.getByRole('switch', {name, exact:true, checked:true}).waitFor();
   }
-  await install('Total watch time');
-  await install('Watch time by website');
-  await install('Hide ads and newsletter pop-ups');
   assert.equal(await panel.locator('.addon-branch').count(), 1);
   assert.ok(await panel.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth));
   await sw.evaluate(async () => {
