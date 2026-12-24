@@ -1,0 +1,101 @@
+.listen-aside {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.listen-panel .set-body > p:first-child {
+  margin: 0;
+}
+.listen-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+}
+.listen-panel .set-hint + .toggle {
+  margin-top: 8px;
+}
+.listen-list p {
+  margin-bottom: 0;
+}
+.listen-more {
+  width: 100%;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.listen-pair {
+  display: flex;
+  gap: 24px;
+}
+.listen-choices {
+  display: grid;
+  margin: 10px 0;
+  border-block: 1px solid var(--border);
+}
+.listen-choices label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 7px 0;
+  cursor: pointer;
+}
+.listen-choices label + label {
+  border-top: 1px solid var(--border);
+}
+.listen-choices label.off {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.listen-choices input[type='radio'] {
+  width: auto;
+  padding: 0;
+  margin: 3px 0 0;
+  flex: none;
+}
+.listen-choice {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  column-gap: 8px;
+}
+.listen-hint {
+  grid-column: 1 / -1;
+}
+.listen-group {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.listen-panel .set-grid .set-hint {
+  margin-top: 0;
+}
+.listen-key {
+  margin-top: 10px;
+}
+.listen-key .row {
+  gap: 6px;
+}
+.listen-key input[type='password'] {
+  flex: 1;
+  min-width: 0;
+}
+.listen-panel select {
+  max-width: 66%;
+}
+@media (max-width: 340px) {
+  .listen-panel select:not(.listen-short) {
+    max-width: 74%;
+  }
+  .listen-panel .listen-short {
+    max-width: 60%;
+  }
+}
+.listen-foot {
+  margin: 14px 0 0;
+}

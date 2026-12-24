@@ -44,3 +44,21 @@ export function formatValue(v: Primitive | undefined, format: ValueFormat = 'tex
       return typeof v === 'number' ? v.toLocaleString() : String(v);
   }
 }
+
+/** room for labels under a chart in a narrow side panel, and about how wide a character is */
+const AXIS_PX = 270;
+const CHAR_PX = 5.6;
+
+/** Labels under a column chart: short dates, and only as many as fit next to each other ('' for the others). */
+export function axisLabels(values: (Primitive | undefined)[], format: ValueFormat = 'text'): string[] {
+  const all = values.map((v) => {
+    const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+    if (day) return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    const month = /^(\d{4})-(\d{2})$/.exec(String(v));
+    if (month) return new Date(Number(month[1]), Number(month[2]) - 1, 1).toLocaleDateString(undefined, { month: 'short', year: '2-digit' });
+    return formatValue(v, format);
+  });
+  const widest = Math.max(1, ...all.map((l) => l.length)) * CHAR_PX + 8;
+  const every = Math.max(1, Math.ceil((all.length * widest) / AXIS_PX));
+  return all.map((l, i) => (i % every === 0 ? l : ''));
+}

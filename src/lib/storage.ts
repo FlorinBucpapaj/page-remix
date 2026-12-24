@@ -2,6 +2,7 @@
 import { browser } from 'wxt/browser';
 import type { Conflict, Resolutions } from '@/core/conflicts';
 import { starterMods } from './starters';
+import { isGlobal } from '@/core/scope';
 import type { Mod } from '@/core/schema';
 
 export interface LearnLimits {
@@ -53,6 +54,59 @@ export interface InstalledMod {
   approvedCode?: string;
 }
 
+/** Live fact-check: settings of mods with a `listen` change. */
+export interface ListenPrefs {
+  /** what picks claims and questions out of the transcript */
+  detector: 'claude' | 'codex' | 'jev' | 'local' | 'decision';
+  /** model of the Claude or ChatGPT login used for picking (null: the default small one) */
+  pickModel: { claude: string | null; codex: string | null };
+  /** seconds of speech collected before a subscription model is asked */
+  everySeconds: number;
+  /** 'button': starts when you click Listen; 'auto': starts by itself on every site */
+  start: 'button' | 'auto';
+  /** hosts where it starts by itself even with 'button' */
+  autoSites: string[];
+  /** where items appear; the side panel always lists them */
+  show: 'over' | 'beside' | 'panel';
+  corner: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+  /** seconds a card stays; 0 keeps it until dismissed */
+  cardSeconds: number;
+  claims: boolean;
+  questions: boolean;
+  /** answer questions / check claims without a click */
+  autoAnswer: boolean;
+  autoCheck: boolean;
+  /** automatic answers and checks per hour, for all videos together */
+  autoPerHour: number;
+  /** model that checks and answers (null: the default for the agent) */
+  checker: { agent: 'claude' | 'codex'; model: string | null; effort: string | null };
+  /** let it search the web */
+  web: boolean;
+  /** send a picture of the video along: 'pointing' only when the words mean something on the screen */
+  picture: 'never' | 'pointing' | 'always';
+}
+
+export const LISTEN_RANGES = { everySeconds: [10, 120], cardSeconds: [0, 120], autoPerHour: [1, 200] } as const satisfies Record<string, readonly [number, number]>;
+
+export const DEFAULT_LISTEN: ListenPrefs = {
+  detector: 'claude',
+  pickModel: { claude: null, codex: null },
+  everySeconds: 20,
+  start: 'button',
+  autoSites: [],
+  show: 'over',
+  corner: 'top-right',
+  cardSeconds: 10,
+  claims: true,
+  questions: true,
+  autoAnswer: true,
+  autoCheck: false,
+  autoPerHour: 30,
+  checker: { agent: 'claude', model: null, effort: null },
+  web: true,
+  picture: 'never',
+};
+
 export interface Prefs {
   matchSiteStyle: boolean;
   /** Used when site matching is off or the page has no readable theme. */
@@ -66,6 +120,7 @@ export interface Prefs {
   allowScripts: boolean;
   /** a mic button in text boxes on every site (needs access to all sites and the companion) */
   voiceEverywhere: boolean;
+  listen: ListenPrefs;
 }
 
 export const KEEP_CHATS_OPTIONS = [10, 20, 50, 100];
@@ -78,11 +133,37 @@ export const DEFAULT_PREFS: Prefs = {
   keepChats: 20,
   allowScripts: false,
   voiceEverywhere: false,
+  listen: DEFAULT_LISTEN,
 };
 
-function clamp(n: unknown, [lo, hi]: [number, number], fallback: number) {
+function clamp(n: unknown, [lo, hi]: readonly [number, number], fallback: number) {
   const v = Math.round(Number(n));
   return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
+}
+
+function normalizeListen(r: Partial<ListenPrefs> = {}): ListenPrefs {
+  const d = DEFAULT_LISTEN;
+  const one = <T extends string>(v: unknown, options: readonly T[], fallback: T) => (options.includes(v as T) ? (v as T) : fallback);
+  const flag = (k: 'claims' | 'questions' | 'autoAnswer' | 'autoCheck' | 'web') => (typeof r[k] === 'boolean' ? r[k] : d[k]);
+  const name = (v: unknown) => (typeof v === 'string' && /^[A-Za-z0-9._:-]{1,80}$/.test(v) ? v : null);
+  return {
+    detector: one(r.detector, ['claude', 'codex', 'jev', 'local', 'decision'], d.detector),
+    pickModel: { claude: name(r.pickModel?.claude), codex: name(r.pickModel?.codex) },
+    everySeconds: clamp(r.everySeconds, LISTEN_RANGES.everySeconds, d.everySeconds),
+    start: one(r.start, ['button', 'auto'], d.start),
+    autoSites: Array.isArray(r.autoSites) ? r.autoSites.filter((s) => typeof s === 'string').slice(0, 200) : [],
+    show: one(r.show, ['over', 'beside', 'panel'], d.show),
+    corner: one(r.corner, ['top-left', 'top-right', 'bottom-left', 'bottom-right'], d.corner),
+    cardSeconds: clamp(r.cardSeconds, LISTEN_RANGES.cardSeconds, d.cardSeconds),
+    claims: flag('claims'),
+    questions: flag('questions'),
+    autoAnswer: flag('autoAnswer'),
+    autoCheck: flag('autoCheck'),
+    autoPerHour: clamp(r.autoPerHour, LISTEN_RANGES.autoPerHour, d.autoPerHour),
+    checker: { agent: one(r.checker?.agent, ['claude', 'codex'], d.checker.agent), model: name(r.checker?.model), effort: name(r.checker?.effort) },
+    web: flag('web'),
+    picture: one(r.picture, ['never', 'pointing', 'always'], d.picture),
+  };
 }
 
 /** Fills in defaults and keeps values in range (stored prefs may come from older versions). */
@@ -98,6 +179,7 @@ export function normalizePrefs(raw: Partial<Prefs> | undefined): Prefs {
     keepChats: KEEP_CHATS_OPTIONS.includes(Number(r.keepChats)) ? Number(r.keepChats) : DEFAULT_PREFS.keepChats,
     allowScripts: r.allowScripts === true,
     voiceEverywhere: r.voiceEverywhere === true,
+    listen: normalizeListen(r.listen),
   };
 }
 
@@ -118,6 +200,16 @@ export async function getInstalled(): Promise<Record<string, InstalledMod>> {
     if (update) twitch.mod = update;
   }
   return installed;
+}
+
+/** Fresh installs only. Removing a bundled mod must survive extension updates. */
+export async function installGlobalStarters() {
+  const all = await getInstalled();
+  const installedAt = Date.now();
+  for (const mod of starterMods) {
+    if (isGlobal(mod)) all[mod.id] ??= { mod, installedAt, enabled: false, inputs: {}, from: 'starter' };
+  }
+  await browser.storage.local.set({ [KEYS.mods]: all });
 }
 
 export async function saveInstalled(m: InstalledMod) {
@@ -205,9 +297,10 @@ export async function getPrefs(): Promise<Prefs> {
   return normalizePrefs(r[KEYS.prefs] as Partial<Prefs> | undefined);
 }
 
-export type PrefsPatch = Partial<Omit<Prefs, 'meters' | 'learn'>> & {
+export type PrefsPatch = Partial<Omit<Prefs, 'meters' | 'learn' | 'listen'>> & {
   meters?: Partial<Prefs['meters']>;
   learn?: Partial<LearnLimits>;
+  listen?: Partial<ListenPrefs>;
 };
 
 export async function setPrefs(p: PrefsPatch) {
@@ -218,6 +311,7 @@ export async function setPrefs(p: PrefsPatch) {
       ...p,
       meters: { ...cur.meters, ...p.meters },
       learn: { ...cur.learn, ...p.learn },
+      listen: { ...cur.listen, ...p.listen },
     }),
   });
 }

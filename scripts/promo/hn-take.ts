@@ -1,0 +1,24 @@
+/** Hacker News: hover a comment count, read the thread in place. */
+import { launch, openPanel, install, save, sleep } from './browser';
+const { ctx, sw, site } = await launch(1040, 1000, 3);
+await site.goto('https://news.ycombinator.com/front?day=' + (process.env.PROMO_DAY || '2022-07-12'), { waitUntil: 'load' });
+const panel = await openPanel(ctx, sw, site);
+await install(panel, 'skip paywalls');
+await Promise.all([site.waitForEvent('load'), panel.getByRole('button', { name: 'Refresh', exact: true }).click()]);
+await panel.getByRole('tab', { name: 'This site' }).click();
+await sleep(1500);
+await site.bringToFront();
+const titles = await site.locator('.titleline').allInnerTexts();
+console.log(titles.slice(0, 14).join('\n'));
+const row = Number(process.env.PROMO_ROW || 3);
+const link = site.locator('a[href^="item?id="]').filter({ hasText: /comments/ }).nth(row);
+save('hn-off.png', await site.screenshot());
+save('hn-panel-on.png', await panel.screenshot());
+const box = await link.boundingBox();
+await link.hover();
+const peek = site.locator('[data-sitemod-patch][style*="fixed"]');
+await peek.waitFor();
+await sleep(4500);
+save('hn-on.png', await site.screenshot());
+save('hn.json', { link: box, peek: await peek.boundingBox(), toggle: await panel.getByRole('switch').first().boundingBox() });
+await ctx.close();

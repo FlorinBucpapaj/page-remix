@@ -12,7 +12,7 @@ import { processAPI, watchProcess, type ProcessUsage } from './processUsage';
 import { watchWindowsMemory } from './windowsMemory';
 import type { Prefs } from '@/lib/storage';
 import { db } from '@/lib/db';
-import { getTraffic, jsHeapBytes, type PageUsage, type ScriptUsage, type Traffic } from '@/lib/usage';
+import { getTraffic, jsHeapBytes, type ListenLoad, type PageUsage, type ScriptUsage, type Traffic } from '@/lib/usage';
 
 export interface PageRow {
   tabId: number;
@@ -34,6 +34,8 @@ export interface LiveUsage {
   /** bytes on disk: the extension's database and storage.local */
   storage: number | null;
   traffic: Traffic | null;
+  /** live fact-check in the companion: null when it isn't running, load null when it can't be measured */
+  listen: { videos: number; load: ListenLoad | null } | null;
 }
 
 const SAMPLE_MS = 2000;
@@ -189,7 +191,7 @@ export function useLiveUsage(expanded: boolean, meters: Prefs['meters']): LiveUs
       // Every call has its own time limit: a sleeping tab or a busy background
       // must not hold up the whole reading.
       const bgRaw = !cpu && !memory ? null : (await withTimeout(browser.runtime.sendMessage({ type: 'usage:bg' }), CALL_MS)) as
-        | { now?: unknown; timeOrigin?: number; busyMs?: unknown; heap?: unknown }
+        | { now?: unknown; timeOrigin?: number; busyMs?: unknown; heap?: unknown; listen?: LiveUsage['listen'] }
         | null;
       // an older background (before an extension restart) answers with an error instead
       const bg =
@@ -249,6 +251,7 @@ export function useLiveUsage(expanded: boolean, meters: Prefs['meters']): LiveUs
         cpu: { total: parts.length ? parts.reduce((a, b) => a + b, 0) : null, sidebar: sidebarCpu, background: bgCpu, pages },
         storage,
         traffic,
+        listen: bgRaw?.listen ?? null,
       });
     };
 

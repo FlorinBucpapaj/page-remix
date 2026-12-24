@@ -8,7 +8,8 @@
  * - The agent runs in an empty folder. Its only tools are the browser tools the
  *   side panel offers (see mcp.mjs); the panel runs them in your tab, and asks
  *   you first unless you chose "Act without asking".
- * - No network server, no ports. Tool calls travel over a private local pipe
+ * - No network server and no ports, except that live fact-check can run a local
+ *   model server for this computer only (decision.mjs). Tool calls travel over a private local pipe
  *   with a random name and token that live only as long as one reply.
  *
  * Protocol (JSON, Chrome's 4-byte length prefix):
@@ -22,6 +23,8 @@
  *   -> {type:'memoryStart'} (dedicated port, Windows only)
  *        <- {type:'memoryProbe', bytes} or {type:'memory', bytes}
  *   -> {type:'memoryNext'} after each resize or when the next reading is due
+ *   -> {type:'usage'}: what the host and everything it started use, see usage.mjs
+ *   -> {type:'listenStart' | 'listenAudio' | 'listenCheck' | …}: live fact-check, see listen.mjs
  *   -> {type:'speechStart' | 'speechAudio' | 'speechStop' | 'speechCancel', id, ...}: voice input, see speech.mjs
  */
 import { spawn, execFile } from 'node:child_process';
@@ -32,9 +35,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startMemory } from './memory.mjs';
-import { handleSpeech, speechInfo, stopWorker } from './speech.mjs';
+import { createUsage } from './usage.mjs';
+import { createListener, listenInfo } from './listen.mjs';
+import { handleSpeech, request, speechInfo, startWorker, stopWorker } from './speech.mjs';
 
-const VERSION = 3;
+const VERSION = 4;
 // The agent's (empty) working folder. Builds from before the Page Remix name used
 // ~/.sitemods/agent; keep using it where it exists, because Claude Code finds
 // earlier chats by their folder, so Ask AI can still continue them.
@@ -78,7 +83,9 @@ export function startHost(mcp) {
   // 'close' or an error depending on how the browser closed it.
   const quit = () => {
     memory?.stop();
+    usage.stop();
     stopWorker();
+    listener.quit();
     for (const c of running.values()) kill(c);
     process.exit(0);
   };
@@ -417,15 +424,22 @@ async function chat(msg) {
   }
 }
 
+const listener = createListener({ send, shellArgs, kill, workdir: WORKDIR, worker: { start: startWorker, request } });
+
+const usage = createUsage(send);
+
 async function handle(msg) {
+  if (typeof msg?.type === 'string' && msg.type.startsWith('listen')) return listener.handle(msg);
   switch (msg?.type) {
+    case 'usage':
+      return usage.read();
     case 'memoryStart':
       if (!memory) memory = startMemory(send);
       return;
     case 'memoryNext':
       return memory?.next();
     case 'hello':
-      return send({ type: 'hello', version: VERSION, agents: msg.speechOnly ? [] : await detect(), speech: speechInfo() });
+      return send({ type: 'hello', version: VERSION, agents: msg.speechOnly ? [] : await detect(), speech: speechInfo(), listen: listenInfo() });
     case 'speechStart':
     case 'speechAudio':
     case 'speechStop':

@@ -12,6 +12,8 @@
  *  - Data: decompressed response bytes from mods and AI fetches
  *    (counted here, kept in storage.local until reset).
  *  - GPU: not exposed to extensions at all.
+ *  - Live fact-check: the companion measures itself and what it started (Windows),
+ *    and passes on the token counts Claude and Codex report.
  */
 import { browser } from 'wxt/browser';
 
@@ -94,6 +96,16 @@ export interface Traffic {
   bodyBytes?: true;
   mods: { requests: number; bytes: number };
   ai: { requests: number; bytes: number };
+  /** calls to an AI by live fact-check, by `<agent>:<purpose>` */
+  listen?: Record<string, AiUse>;
+}
+export interface AiUse {
+  calls: number;
+  /** tokens read, also from the provider's cache, and written */
+  input: number;
+  output: number;
+  /** calls that didn't say how many tokens they used */
+  unknown: number;
 }
 const TRAFFIC_KEY = 'usageTraffic';
 const emptyTraffic = (): Traffic => ({ since: Date.now(), bodyBytes: true, mods: { requests: 0, bytes: 0 }, ai: { requests: 0, bytes: 0 } });
@@ -120,6 +132,29 @@ export function recordTraffic(kind: TrafficKind, bytes: number) {
   }).catch(() => {});
 }
 
+/** One AI call of live fact-check. Tokens are null when they weren't reported. */
+export function recordListenUse(agent: string, purpose: string, input: number | null, output: number | null) {
+  return updateTraffic(async () => {
+    const t = await getTraffic();
+    const u = ((t.listen ??= {})[`${agent}:${purpose}`] ??= { calls: 0, input: 0, output: 0, unknown: 0 });
+    u.calls++;
+    if (input == null || output == null) u.unknown++;
+    u.input += input ?? 0;
+    u.output += output ?? 0;
+    await browser.storage.local.set({ [TRAFFIC_KEY]: t });
+  }).catch(() => {});
+}
+
+/** What the companion uses for live fact-check: the speech model, a local AI and the Claude or Codex runs. */
+export interface ListenLoad {
+  /** percent of one core */
+  cpu: number;
+  /** private bytes */
+  memory: number;
+  gpu: number | null;
+  gpuMemory: number | null;
+}
+
 export async function resetTraffic() {
   await updateTraffic(() => browser.storage.local.set({ [TRAFFIC_KEY]: emptyTraffic() }));
 }
@@ -132,6 +167,11 @@ export function formatBytes(n: number | null | undefined): string {
   if (n < 1_000_000) return `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)} KB`;
   if (n < 1_000_000_000) return `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0)} MB`;
   return `${(n / 1_000_000_000).toFixed(2)} GB`;
+}
+
+export function formatCount(n: number): string {
+  if (n < 1000) return String(n);
+  return n < 1_000_000 ? `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}k` : `${(n / 1_000_000).toFixed(n < 10_000_000 ? 1 : 0)}M`;
 }
 
 export function formatPercent(p: number | null | undefined): string {

@@ -113,7 +113,7 @@ function up(el: Element, n = 0): Element | null {
 /** Elements a patch touches right now (for conflict detection). */
 function touched(a: Active): Element[] {
   const p = a.patch;
-  if (p.type === 'script') return []; // never sent here (see background patchesFor)
+  if (p.type === 'script' || p.type === 'listen') return []; // never sent here (see background patchesFor)
   if (p.type === 'button') {
     return queryAll(p.anchor.selector)
       .map((el) => up(el, p.anchor.up))

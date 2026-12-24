@@ -57,6 +57,12 @@ function cleanupDir() {
   return dirs.find((d) => d && CLEANUP_FILES.every((f) => fs.existsSync(path.join(d, f))));
 }
 
+/** The local claim detector's folder for live fact-check, or undefined. */
+export function claimsDir() {
+  const dirs = [process.env.PAGE_REMIX_SPEECH_DIR && path.join(process.env.PAGE_REMIX_SPEECH_DIR, 'claims'), path.join(OWN_SPEECH, 'claims')];
+  return dirs.find((d) => d && ['claims.int8.onnx', 'tokenizer.json'].every((f) => fs.existsSync(path.join(d, f))));
+}
+
 function engineInstalled() {
   return ['transcribe-cpp', 'onnxruntime-node'].every((p) => fs.existsSync(path.join(RUNTIME, 'node_modules', p, 'package.json')));
 }
@@ -84,7 +90,7 @@ let stderrTail = '';
 // A hung native call must not block every subsequent recording.
 const REQUEST_TIMEOUT_MS = 120_000;
 
-function request(msg) {
+export function request(msg) {
   return new Promise((resolve, reject) => {
     if (!worker) return reject(new Failure('engine', 'The speech engine stopped.'));
     if (waiting) return reject(new Error('The speech engine is busy.'));
@@ -110,7 +116,7 @@ function request(msg) {
   });
 }
 
-function startWorker() {
+export function startWorker() {
   if (ready) return ready;
   const paths = modelPaths();
   if (!engineInstalled())

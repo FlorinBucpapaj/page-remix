@@ -1,0 +1,31 @@
+/** Reinstall the mod Ask AI made in ask-take.ts and measure the page around it. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { launch, openPanel, save, sleep, takes } from './browser';
+import { pick, measure } from './pieces';
+const stored = JSON.parse(fs.readFileSync(path.join(takes, 'ask-storage.json'), 'utf8'));
+const { ctx, sw, site } = await launch(1040, 1000, 3);
+await sw.evaluate(async mods => (globalThis as any).chrome.storage.local.set({ mods }), stored.mods);
+await site.goto('https://en.wikipedia.org/wiki/Honey', { waitUntil: 'load' });
+const panel = await openPanel(ctx, sw, site);
+await panel.getByRole('tab', { name: 'This site' }).click();
+await site.reload({ waitUntil: 'load' });
+await sleep(2500);
+const toggle = panel.getByRole('switch').first(), dismiss = panel.getByRole('button', { name: 'Dismiss' });
+const set = async (on: boolean, name: string) => {
+  if (await toggle.getAttribute('aria-checked') !== String(on)) await toggle.click();
+  await sleep(900);
+  if (await dismiss.isVisible()) await dismiss.click();
+  await site.evaluate('scrollTo(0,0)');
+  await sleep(600);
+  save(`wiki-${name}.png`, await site.screenshot());
+  save(`wiki-panel-${name}.png`, await panel.screenshot());
+  return measure(site, '#firstHeading, #bodyContent');
+};
+await pick(site, 'header.vector-header, #left-navigation, #right-navigation, sup.reference, #bodyContent figure, #bodyContent .thumb, #bodyContent .infobox, #bodyContent table, .mw-indicators, #p-lang-btn, .vector-page-titlebar-toc, .mw-heading');
+const off = await set(false, 'off');
+const on = await set(true, 'on');
+const kinds = await site.evaluate(`__pieces.map(e => e.tagName + '#' + e.id + '.' + e.className)`);
+save('wiki.json', { off, on, kinds, toggle: await toggle.boundingBox() });
+console.log(off.blocks.filter((b, i) => b && !on.blocks[i]).length, 'removed,', Object.keys(off.words).length, 'words');
+await ctx.close();

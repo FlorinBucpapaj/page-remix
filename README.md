@@ -87,10 +87,12 @@ name `dev.sitemods.companion` too, because extension 0.2.0 only asks for that on
 
 ## Global mods
 
-Open **Gallery → Global**. Review the all-websites permission before
-installing. Reload existing pages to apply changes. New HTTP and HTTPS pages
-pick them up automatically wherever the browser allows extensions. Manage
-them under **This site → All websites** and revoke access in Settings.
+Fresh installs include all bundled global mods, paused by default. Turn them on
+under **This site → All websites** and allow access to all websites when prompted.
+Enable **Total watch time** to use its **Watch time by website** add-on.
+Reload existing pages to apply changes. New HTTP and HTTPS pages pick them up
+automatically wherever the browser allows extensions. You can revoke access in
+Settings or reinstall removed mods from **Gallery → Global**.
 
 - **Total watch time** estimates video playback on visible pages every 10 seconds.
   Autoplay counts. Videos inside frames are excluded. Multiple visible windows
@@ -98,6 +100,79 @@ them under **This site → All websites** and revoke access in Settings.
 - **Watch time by website** adds a breakdown to that report using the same history.
 - **Hide ads and newsletter pop-ups** hides matching page elements. It leaves
   network requests and new windows alone.
+- **Live fact-check** listens to a video and shows the claims and questions in it.
+  See below.
+
+### Live fact-check
+
+Move the pointer over a video and click **Listen**. Claims and questions from what
+is said appear as cards over the video: **Fact-check** or **Answer** sends one to
+your Claude or ChatGPT login (with web search), and the verdict, a short answer and
+a source come back. Each video has its own session, so two streams never mix. The
+side panel lists everything heard in the tab and has the settings: start by itself
+(everywhere or per site), which model finds and which one answers, automatic
+answers with an hourly limit, and where and how long cards show (10 seconds unless
+changed; hover over the countdown on a card to pin it).
+
+A check sends the claim, up to 10 sentences before and after it (as of the moment
+you click), today's date and the video's title, channel and category. **Send a
+picture** adds the video as it looked when the words were said: never (default),
+only for words like "this one here", or always. It costs about 1,000 to 2,500 tokens.
+
+Claude Haiku checks and answers by default. On 8 claims with web search it was as
+accurate as GPT-6 Luna and faster: a median of 9 seconds against 14.
+
+When a check fails, the card says why (signed out, plan limit reached, no
+connection, ...) and stays until you try again or dismiss it. If the model refuses
+or its reply can't be read, it is asked once more with swearing masked. Swearing is
+not masked before that: in 28 test checks with ordinary, crude and hateful wording,
+Haiku and Luna gave a usable reply every time.
+
+Settings → Resource use includes listening: what the companion uses for it (CPU,
+RAM and GPU, on Windows), the script in each tab, and the AI calls and tokens for
+finding and checking.
+
+How it works: `src/entrypoints/listen.ts` reads the video's sound (also when it's
+muted), the companion cuts it at pauses and transcribes it with the voice input
+model (`companion/speech-worker.mjs`), and a detector picks from the sentences
+(`companion/listen.mjs`). The sound stays on the computer and nothing is saved to
+disk.
+
+The detectors, measured on 240 sentences from four videos and a script that were
+labelled before any model saw them (55 claims, 10 questions). Cutoffs were chosen on
+a different set of 308 sentences. Treat differences of a few points as noise:
+
+| Detector | Picks that were right | Claims found | Time | Transcript goes to |
+|---|---|---|---|---|
+| TypeSafe Jev 1.16 | 94% | 91% | 0.6 s a batch | TypeSafe, your API key |
+| Local decision model (d3-mini 4B) | 98% | 89% | 0.3 s a sentence | nobody |
+| Claude Haiku 5.5 | 94% | 80% | 1.6 s a batch | Anthropic, your plan |
+| Local small claim model | 87% | 82% | 20 ms a sentence | nobody |
+
+GPT-6 Luna scored like Haiku on the first set but took 8.5 s a batch.
+
+Sixteen open decision models that llama.cpp can serve were compared for the local
+option. d3-flash 9B (98%, 85%) and Nemotron 3.5 Decision 8B (96%, 85%) were about as
+good as d3-mini but larger and slower; models under 1 GB were much worse. They are
+asked one question per sentence (`decisionRequest`): the three-question version that
+suits Jev made them worse.
+
+**Local models are not downloaded automatically.** The decision model needs a
+[llama.cpp](https://github.com/ggml-org/llama.cpp/releases) build in
+`~/.page-remix/decision/llama` and one GGUF file next to it in
+`~/.page-remix/decision`, for example Q4_K_M from
+[ggml-org/vllm-d3-mini-GGUF](https://huggingface.co/ggml-org/vllm-d3-mini-GGUF)
+(Apache-2.0). The companion starts it only while videos are being listened to, on a
+random port that only this computer can reach and that needs a random key. The small
+claim model is [mdeberta-v3-base_claim-detection](https://huggingface.co/Nithiwat/mdeberta-v3-base_claim-detection)
+(MIT) converted to int8 ONNX: `claims.int8.onnx` and `tokenizer.json` in
+`~/.page-remix/speech/claims`.
+
+Limits: English only (other languages are noticed and skipped). Copy-protected
+videos and videos a site loads from another domain without permission can't be
+heard. If only the bare video element is fullscreen, cards show but can't be
+clicked; YouTube and Twitch are fine. Test: `npm run build:e2e`, then
+`node scripts/listen.e2e.mjs`.
 
 ## Ask AI
 
@@ -169,7 +244,8 @@ Esc cannot recall text a site has already received.
 
 Ask AI uses the agent CLI you're already logged in to on this computer: `codex`
 (your ChatGPT plan) or `claude` (Claude Code). The companion
-(`companion/host.mjs`) is a native messaging host: no server and no ports, and
+(`companion/host.mjs`) is a native messaging host: no server and no ports (only the
+optional local decision model of Live fact-check uses one, closed to other computers), and
 only this extension can start it. It runs the agent in an empty folder: Claude
 Code with no built-in tools, Codex in its read-only sandbox. The browser tools
 above are served by `companion/mcp.mjs`
@@ -196,6 +272,8 @@ src/entrypoints/
   sidepanel/          the UI: reports, Ask AI, gallery, import, learn
 mods/          starter mods (*.sitemod.json)
 docs/          mod-format.md: the format reference (also given to the AI)
+               mod-design.md: how a mod looks in the extension (also given to the AI)
+skills/        page-remix-mods: both guides as a skill for Claude Code and Codex
 companion/     native messaging host for Ask AI, and its installer
 scripts/       learn.ts (recording → mod), validate-mods.ts, e2e.ts, make-icons.ts
 ```
@@ -204,6 +282,17 @@ A **mod** is a JSON document with no code: *sources* (where data comes from),
 *datasets* (transform pipelines), a *view* (KPIs, bars, columns, tables) and
 *patches* (changes to the site's page). The exception is the opt-in `script`
 patch (see the safety model below). See [docs/mod-format.md](docs/mod-format.md).
+
+Every mod's page in the side panel is drawn from the same parts (`Section.tsx`,
+`ReportView.tsx`), and [docs/mod-design.md](docs/mod-design.md) says how to choose a
+name, icon, sections and words so a new mod looks like the others. Ask AI gets this
+guide with every new chat, and `test_mod` and `npm run validate` point out what
+doesn't follow it. It is advice: the user's wishes come first, and what a mod
+changes on the website is free. The colours are in `src/kit/theme.css`.
+
+To make mods with Claude Code or Codex outside the extension, copy
+`skills/page-remix-mods` into `~/.claude/skills` or `~/.codex/skills`. After editing
+one of the two guides, run `node scripts/sync-skill.mjs`.
 
 ### Add-ons and conflicts
 
@@ -308,7 +397,40 @@ The e2e build pre-grants the test sites, because automation can't click
 Chrome's permission dialog, and stops learning after 15 responses so the
 automatic stop can be tested. Screenshots go to `test-results/e2e/`.
 
-## Store promo video
+## Demo video
+
+The current demo is `store/video/page-remix-demo.mp4` (4K, 60 fps, 73 seconds;
+`page-remix-demo-1080p.mp4` is a smaller copy, and `-v1` and `-v2` are
+earlier cuts). Every page, panel and AI reply in it
+is a capture of the real extension in a logged-out Edge profile. The cut-outs are the
+page's own elements, measured with the mod off and on. The files are in
+`scripts/promo/`:
+
+```bash
+npm run build:e2e
+npx tsx scripts/promo/hide-takes.ts youtube github   # page with the mod off and on
+npx tsx scripts/promo/hn-take.ts                     # hover preview
+npx tsx scripts/promo/twitch-take.ts hover           # live preview, recorded in motion
+npx tsx scripts/promo/twitch-take.ts themes          # the AI-made themes mod in scripts/promo/mods/
+npx tsx scripts/promo/twitch-take.ts panel
+python scripts/promo/voice-line.py kokoro.onnx voices.bin test-results/promo/voice.wav   # the spoken line
+npx tsx scripts/promo/voice-take.ts dictate          # real dictation (needs the companion and its speech model)
+npx tsx scripts/promo/voice-take.ts twitch           # then again with: amazon
+npx tsx scripts/promo/report-take.ts                 # reads Wikipedia for 9 minutes
+npx tsx scripts/promo/ask-take.ts                    # one real Ask AI run (needs the companion)
+npx tsx scripts/promo/type-take.ts
+npx tsx scripts/promo/wiki-take.ts                   # after ask-take: uses the mod it made
+python scripts/promo/music.py mix.wav test-results/promo/voice.wav   # original score (needs numpy and scipy)
+npm run store:demo -- --scale 2 --audio mix.wav
+```
+
+Captures go to `test-results/promo/`. `film.js` holds the edit, timed in beats, and
+`--stills 6.95,60` renders single moments. Sites change, so check new captures before
+publishing. The spoken line is a synthetic voice (Kokoro-82M, Apache-2.0). The player's
+loading time in the Twitch preview is cut out. The site logos come from Simple Icons.
+The typeface is Bricolage Grotesque (`store/video/fonts/`, SIL OFL 1.1).
+
+## Earlier promo video
 
 With Microsoft Edge and FFmpeg (including libx264) installed, run `npm ci`,
 `npm run build:e2e`, then `npm run store:video`. Set `FFMPEG` to the executable

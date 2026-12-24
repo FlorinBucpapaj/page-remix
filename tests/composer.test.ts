@@ -65,7 +65,7 @@ describe('handoff and questions', async () => {
   });
 
   it('tells a new agent about the earlier chat and ask_user', () => {
-    const base = { site: 'https://x.com', agentName: 'Codex', formatDoc: '', exampleMod: '{}', recording: null, page: null, installed: [], available: [] };
+    const base = { site: 'https://x.com', agentName: 'Codex', formatDoc: '', designDoc: '', exampleMod: '{}', recording: null, page: null, installed: [], available: [] };
     const p = buildChatPrompt({ ...base, tools: 'none', askUser: true, earlier: 'User: hi' }, 'go on');
     expect(p).toContain('# Earlier in this chat');
     expect(p).toContain('Your only tools are ask_user and the extension tools');
@@ -125,7 +125,7 @@ describe('plans', async () => {
   });
 
   it('tells the agent to plan only when it has browser tools', () => {
-    const base = { site: 'https://x.com', agentName: 'Codex', formatDoc: '', exampleMod: '{}', recording: null, page: null, installed: [], available: [] };
+    const base = { site: 'https://x.com', agentName: 'Codex', formatDoc: '', designDoc: '', exampleMod: '{}', recording: null, page: null, installed: [], available: [] };
     expect(buildChatPrompt({ ...base, tools: 'act', askUser: true }, 'x')).toContain('update_plan');
     expect(buildChatPrompt({ ...base, tools: 'none', askUser: true }, 'x')).not.toContain('update_plan');
     expect(buildChatPrompt({ ...base, tools: 'act' }, 'x')).not.toContain('update_plan');

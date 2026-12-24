@@ -1,0 +1,22 @@
+{
+  "voice": "am_michael",
+  "speed": 1.06,
+  "tail": 6.5,
+  "lines": [
+    { "kind": "chat", "text": "Hey everybody, welcome back. I've got my coffee, I've got my blanket, and I slept maybe four hours last night.", "pause": 0.5 },
+    { "kind": "claim", "truth": false, "short": "13 billion stars in the Milky Way", "text": "So, the Milky Way has about thirteen billion stars in it.", "pause": 0.45, "match": "milky|billion" },
+    { "kind": "chat", "text": "Which honestly makes me feel tiny.", "pause": 0.5 },
+    { "kind": "question", "short": "How fast does the space station fly?", "text": "How fast does the space station fly, anyway?", "pause": 0.4, "match": "how fast|station" },
+    { "kind": "claim", "truth": false, "short": "Great Wall visible from the Moon", "text": "And you can see the Great Wall of China from the Moon, with your own eyes.", "pause": 0.4, "match": "great wall|china" },
+    { "kind": "chat", "text": "How cool is that?", "pause": 0.5 },
+    { "kind": "chat", "text": "I think this is prettier than any ocean I've ever been to.", "pause": 0.5 },
+    { "kind": "claim", "truth": true, "short": "Sunlight takes 8 minutes to reach Earth", "text": "Light from the Sun takes about eight minutes to reach the Earth.", "pause": 0.5, "match": "eight|8 min|light from the sun|sunlight" },
+    { "kind": "chat", "text": "My brother got me a telescope last year, and it's still in the box.", "pause": 0.5 },
+    { "kind": "claim", "truth": true, "short": "A day on Venus outlasts its year", "text": "Oh, and a day on Venus is longer than a year on Venus.", "pause": 0.4, "match": "venus" },
+    { "kind": "chat", "text": "I told my mom that, and she just laughed at me.", "pause": 0.55 },
+    { "kind": "question", "short": "Tallest volcano in the solar system?", "text": "What's the tallest volcano in the solar system?", "pause": 0.55, "match": "volcano" },
+    { "kind": "claim", "truth": false, "short": "Lightning never strikes twice", "text": "Lightning never strikes the same place twice, by the way.", "pause": 0.5, "match": "lightning" },
+    { "kind": "chat", "text": "Okay, my neck hurts, I'm going to stretch for a second.", "pause": 0.4 },
+    { "kind": "chat", "text": "Thanks for hanging out tonight, you're the best.", "pause": 0 }
+  ]
+}

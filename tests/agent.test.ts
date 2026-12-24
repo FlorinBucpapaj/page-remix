@@ -160,7 +160,7 @@ describe('test_mod', () => {
 });
 
 describe('chat prompt', () => {
-  const base = { site: 'https://x.com', agentName: 'Claude', formatDoc: '', exampleMod: '{}', recording: null, page: null, installed: [], available: [] };
+  const base = { site: 'https://x.com', agentName: 'Claude', formatDoc: '', designDoc: '', exampleMod: '{}', recording: null, page: null, installed: [], available: [] };
   it('tells the agent about the data tools and to test mods first', () => {
     const p = buildChatPrompt({ ...base, tools: 'read' }, 'hi');
     expect(p).toContain('network_log, fetch_json, test_mod');

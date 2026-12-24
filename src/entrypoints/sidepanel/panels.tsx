@@ -26,9 +26,17 @@ import {
 import { ConflictCard } from './Conflicts';
 import { usePageConflicts, usePrefs, type ActiveTab } from './hooks';
 import {
-  IconBolt, IconBox, IconChart, IconCheck, IconChevronDown, IconCopy, IconDownload, IconEye,
-  IconGlobe, IconGrid, IconHistory, IconLayers, IconLink, IconPencil, IconPin, IconPlay, IconSpark, IconStar, IconStore,
+  IconBox,
+  IconCheck,
+  IconChevronDown,
+  IconCopy,
+  IconDownload,
+  IconGlobe,
+  IconGrid,
+  IconSpark,
+  IconStore,
 } from './icons';
+import { ModIcon } from './ModIcon';
 import { InstallPreview } from './InstallPreview';
 import { RequestRefresh } from './RefreshCard';
 import { RunsCodeBadge } from './Scripts';
@@ -36,16 +44,6 @@ import { downloadJson, hostOf, timeAgo } from './util';
 
 const modsForOrigin = (mods: Mod[], origin: string | null) =>
   origin ? mods.filter((m) => matchesOrigin(m, origin)) : [];
-
-const symbols = {
-  eye: IconEye, chart: IconChart, clock: IconHistory, layers: IconLayers, bolt: IconBolt, globe: IconGlobe,
-  star: IconStar, link: IconLink, play: IconPlay, pin: IconPin, pencil: IconPencil, grid: IconGrid,
-};
-
-function ModIcon({ name }: { name?: Mod['icon'] }) {
-  const Icon = name && Object.hasOwn(symbols, name) ? symbols[name] : IconBox;
-  return <span className="mod-symbol" data-icon={name ?? 'default'}><Icon size={19} strokeWidth={1.7} /></span>;
-}
 
 function SiteIcon({ active }: { active: ActiveTab }) {
   const [src, setSrc] = useState<string | null>(null);
@@ -123,6 +121,10 @@ function InstalledCard({
     setBusy(true);
     setError('');
     try {
+      if (!im.enabled && isGlobal(im.mod)) {
+        const granted = await browser.permissions.request({ origins: [GLOBAL_PATTERN] }).catch(() => false);
+        if (!granted) return setError('Allow access to all websites to enable this mod.');
+      }
       await saveInstalled({ ...im, enabled: !im.enabled });
       requestRefresh(siteOrigins(im.mod));
     } catch (e) {
@@ -293,7 +295,7 @@ export function SitePanel({
       {globalMods.length > 0 && (
         <details className="mod-group installed-group" open>
           <summary><IconGlobe />All websites <span>{globalMods.reduce((n, im) => n + 1 + addonsOf(im.mod.id).length, 0)}</span><IconChevronDown /></summary>
-          <GlobalAccess />
+          {all.some(im => im.enabled && isGlobal(im.mod)) && <GlobalAccess />}
           {globalMods.map(im => card(im))}
         </details>
       )}

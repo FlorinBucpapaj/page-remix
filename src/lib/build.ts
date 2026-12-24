@@ -13,7 +13,7 @@
  */
 import { browser } from 'wxt/browser';
 
-const RUNTIME_FILES = ['background.js', 'patcher.js', 'collector.js', 'recorder-main.js', 'recorder-bridge.js'];
+const RUNTIME_FILES = ['background.js', 'patcher.js', 'collector.js', 'recorder-main.js', 'recorder-bridge.js', 'listen.js'];
 
 async function read(path: string): Promise<string> {
   try {

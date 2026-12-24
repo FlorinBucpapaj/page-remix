@@ -7,6 +7,9 @@
 * **Process CPU** uses Chrome's process feed. Windows Chromium can also show **Est. CPU** using the calibration below. Other platforms fall back to tracked script activity.
 * The tab list shows partial script timings inside website renderers. Those processes include site work such as video and chat. Their totals are excluded from Page Remix's process measurements.
 
+* **Live fact-check** is measured by the companion on Windows: CPU time and private bytes of its native host and every process below it (speech model, local decision model, Claude and Codex runs), and their GPU use and dedicated GPU memory from Windows' own counters. The CPU and Private RAM totals include it, but not the JS heap, which is another kind of reading. The background's native host for listening is separate from the ones for chat, voice input and memory monitoring, so those aren't included.
+* **AI calls and tokens** of live fact-check are what Claude Code and Codex report for each call, including text read from the provider's cache and Claude's own web search calls. A call stopped halfway isn't counted. Calls to TypeSafe are counted without tokens. Ask AI chats aren't included.
+
 ## Windows process identity
 
 The native host starts a local Windows counter reader only when the memory meter is visible and Chrome has no usable memory reading. It looks for extension renderers launched by the same browser executable and parent process. It checks process creation times and retains the matched process handle for the session. No PID is requested, returned to the extension or saved.

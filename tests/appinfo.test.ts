@@ -111,7 +111,7 @@ describe('extension_info view', () => {
 });
 
 describe('prompt', () => {
-  const base = { site: 'https://www.twitch.tv', agentName: 'Claude', formatDoc: '', exampleMod: '{}', recording: null, page: null, installed: [], available: [] };
+  const base = { site: 'https://www.twitch.tv', agentName: 'Claude', formatDoc: '', designDoc: '', exampleMod: '{}', recording: null, page: null, installed: [], available: [] };
   it('describes the extension and its tools when the panel tools are offered', () => {
     const p = buildChatPrompt({ ...base, tools: 'act', askUser: true, otherSiteMods: 2 }, 'hi');
     expect(p).toContain('# About Page Remix');

@@ -9,6 +9,8 @@ export interface LearnInput {
   goal: string;
   recording: RecordingExport;
   formatDoc: string;
+  /** docs/mod-design.md: how a mod should look inside the extension */
+  designDoc: string;
   exampleMod: string;
   agentName: string;
 }
@@ -18,6 +20,8 @@ export function buildLearnPrompt(i: LearnInput): string {
 
 # Format reference
 ${i.formatDoc}
+
+${i.designDoc}
 
 # Example of a complete, valid mod
 ${i.exampleMod}
@@ -43,7 +47,7 @@ ${JSON.stringify(i.recording.endpoints, null, 1)}
 - For http sources keep limits modest: maxPages ≤ 10, delayMs ≥ 1000.
 - Prefer data from the recorded responses (http or captured sources) over collectors. Use a collector only when the data is not in any response, and only with selectors you can justify.
 - Only tell the user to press Refresh if the mod has http sources.
-- Make the report serve the goal: a "kpis" widget first, then bars/columns/tables. Short titles. "empty" texts should tell the user what to do to fill the widget.
+- Make the report serve the goal, and follow "How a mod looks in Page Remix" above for its name, icon and page.
 - id: lowercase-with-dashes. version "0.1.0". author "Generated with ${i.agentName}".`;
 }
 
@@ -80,6 +84,8 @@ export interface ChatContext {
   site: string;
   agentName: string;
   formatDoc: string;
+  /** docs/mod-design.md: how a mod should look inside the extension */
+  designDoc: string;
   exampleMod: string;
   /** Redacted recording (only the endpoints the user ticked), if any. */
   recording: RecordingExport | null;
@@ -150,10 +156,13 @@ ${about}
 - Page changes ("patches"): only use selectors you can see in the page outline${c.tools && c.tools !== 'none' ? ' or in page_snapshot / test_mod results' : ''}. Prefer stable attributes (data-*, aria-label, ids) over generated class names. The outline skips uninteresting wrapper elements, so never use the child combinator (>) or :nth-child; use descendant selectors (e.g. "section:has(a[data-x])"). Give several fallback selectors when unsure. Embedded content must come from the site or an origin listed in "embeds".
 - Scripts ("type": "script" patches) are the last resort: only when no declarative patch, source or collector can do it, and say so in your reply. Keep them short and readable (the user reviews every line), never minified, with no eval, no requests to other origins and nothing that reads passwords or cookies. ${c.scriptsAllowed ? 'This user allows mods that run code.' : 'This user has mods that run code turned off: if a script is the only way, explain why and tell them it needs Settings → Mods that run code.'}
 - Never put values that identify the user (ids, usernames, emails, tokens) in a mod.
+- Looks: every mod's name, icon and page in the side panel follow "How a mod looks in Page Remix" below, unless the user asks for something else. How a mod changes the website itself is up to the user and you.
 - id: lowercase-with-dashes. New mods: version "0.1.0", author "Generated with ${c.agentName}". Add a few "tags".
 
 # Format reference
 ${c.formatDoc}
+
+${c.designDoc}
 
 # Example of a complete mod
 ${c.exampleMod}

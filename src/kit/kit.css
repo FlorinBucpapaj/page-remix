@@ -1,0 +1,207 @@
+/*
+ * Cards and buttons shared by the side panel and what the extension draws on pages. Colours come from
+ * theme.css. On pages it lives in a shadow root, in an element with the class pr-root.
+ */
+.pr-root {
+  font: 400 13px/1.45 var(--font);
+  color: var(--fg);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.pr-root *,
+.pr-root *::before,
+.pr-root *::after {
+  box-sizing: border-box;
+}
+.pr-root [hidden] {
+  display: none !important;
+}
+
+.tone-accent {
+  --tone: var(--accent);
+}
+.tone-good {
+  --tone: var(--good);
+}
+.tone-bad {
+  --tone: var(--danger);
+}
+.tone-caution {
+  --tone: var(--caution);
+}
+.tone-quiet {
+  --tone: var(--muted);
+}
+
+.pr-card {
+  background: var(--card);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.pr-card.pr-bad {
+  border-color: color-mix(in srgb, var(--danger) 45%, var(--bg));
+}
+/* floating over a page */
+.pr-raised {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 24px rgb(0 0 0 / 0.28);
+}
+.pr-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+}
+/* the icon in its tinted square, as in the list of mods */
+.pr-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  color: var(--tone, var(--accent));
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.pr-tile svg {
+  width: 15px;
+  height: 15px;
+}
+.pr-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+.pr-title.pr-toned {
+  color: var(--tone);
+}
+.pr-quiet {
+  color: var(--muted);
+  font-size: 12px;
+}
+.pr-text {
+  margin-top: 6px;
+}
+.pr-text + .pr-text {
+  margin-top: 4px;
+}
+.pr-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pr-button {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--card);
+  color: var(--fg);
+  font: 500 13px/1.45 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pr-button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.pr-button.pr-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.pr-button.pr-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, var(--fg));
+}
+/* on, like the selected tab */
+.pr-button.pr-on {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 13%, var(--bg));
+}
+.pr-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pr-button svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.pr-icon-button {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--muted);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.pr-icon-button:hover {
+  color: var(--fg);
+  background: var(--track);
+}
+.pr-icon-button svg {
+  width: 14px;
+  height: 14px;
+}
+.pr-link {
+  color: var(--accent-text);
+  text-decoration: none;
+  pointer-events: auto;
+}
+.pr-link:hover {
+  text-decoration: underline;
+}
+.pr-button:focus-visible,
+.pr-icon-button:focus-visible,
+.pr-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pr-spinner {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: pr-spin 0.8s linear infinite;
+}
+@keyframes pr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.pr-enter {
+  animation: pr-enter 0.2s cubic-bezier(0.22, 0.8, 0.32, 1);
+}
+@keyframes pr-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pr-enter {
+    animation: none;
+  }
+  .pr-spinner {
+    animation-duration: 3s;
+  }
+}

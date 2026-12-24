@@ -59,6 +59,7 @@ import { readPageOutline, readSiteSession } from '@/lib/page';
 import { getSiteIcons, saveSiteIcon, saveSiteIconForTab } from '@/lib/siteIcons';
 import { starterMods } from '@/lib/starters';
 import type { InstalledMod } from '@/lib/storage';
+import designDoc from '../../../docs/mod-design.md?raw';
 import formatDoc from '../../../docs/mod-format.md?raw';
 import { usePrefs, type ActiveTab } from './hooks';
 import {
@@ -566,6 +567,7 @@ export function ChatPanel({
         site: origin!,
         agentName: agent!.name,
         formatDoc,
+        designDoc,
         exampleMod: JSON.stringify(example),
         recording,
         page,

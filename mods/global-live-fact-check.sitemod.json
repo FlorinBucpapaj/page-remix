@@ -1,0 +1,16 @@
+{
+  "format": "sitemod/1",
+  "id": "global-live-fact-check",
+  "name": "Live fact-check",
+  "icon": "bolt",
+  "version": "0.1.0",
+  "description": "Listens to a video while you watch, and shows the claims and questions in it so you can check or answer them with your own AI. English only. Needs the companion app.",
+  "tags": ["global", "video", "factcheck", "transcript", "ai"],
+  "sites": ["*://*/*"],
+  "setup": [
+    { "text": "Reload any open video page, move the pointer over the video and click Listen." }
+  ],
+  "patches": {
+    "listen": { "type": "listen", "label": "Listen button on videos" }
+  }
+}

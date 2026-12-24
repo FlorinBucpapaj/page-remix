@@ -12,7 +12,7 @@ import { IconGrid, IconImport, IconLearn, IconSettings, IconSite, IconSpark } fr
 import { SettingsPanel } from './Settings';
 import { useLiveUsage, type LiveUsage } from './useUsage';
 import { markPanelRender } from './panelTiming';
-import { memoryMeter } from './processUsage';
+import { memoryMeter, plus } from './processUsage';
 import { formatBytes, formatPercent } from '@/lib/usage';
 import type { MeterId, Prefs } from '@/lib/storage';
 
@@ -30,13 +30,18 @@ function Meters({ prefs, usage, onOpen }: { prefs: Prefs; usage: LiveUsage | nul
   const t = usage?.traffic;
   const proc = usage?.process;
   const memory = memoryMeter(proc?.memory, usage?.memory.total, usage?.windowsBytes);
+  const listen = usage?.listen?.load;
+  const also = listen ? ` · Includes live fact-check in the companion: CPU ${formatPercent(listen.cpu)}, RAM ${formatBytes(listen.memory)}` : '';
   const all: [MeterId, string, string, string][] = [
     proc?.cpu != null
-      ? ['cpu', 'CPU', formatPercent(proc.cpu), 'Chrome Task Manager · Page Remix process']
+      ? ['cpu', 'CPU', formatPercent(plus(proc.cpu, listen?.cpu)), 'Chrome Task Manager · Page Remix process' + also]
       : usage?.estimatedCPU != null
-      ? ['cpu', 'Est. CPU', formatPercent(usage.estimatedCPU), 'Estimated process CPU · excludes scripts running in tabs']
+      ? ['cpu', 'Est. CPU', formatPercent(plus(usage.estimatedCPU, listen?.cpu)), 'Estimated process CPU · excludes scripts running in tabs' + also]
       : ['cpu', 'Busy', formatPercent(usage?.cpu.total), 'Estimated script activity in Page Remix and your mods'],
-    ['memory', memory.short, formatBytes(memory.bytes), memory.hint],
+    // the JS heap is another kind of reading, so nothing is added to it
+    memory.source === 'heap'
+      ? ['memory', memory.short, formatBytes(memory.bytes), memory.hint]
+      : ['memory', memory.short, formatBytes(plus(memory.bytes, listen?.memory)), memory.hint + also],
     ['storage', 'Disk', formatBytes(usage?.storage), 'Stored on this device'],
     ['data', 'Fetch', formatBytes(t ? t.mods.bytes + t.ai.bytes : null), 'Response bodies read by mods and AI tools since reset'],
   ];
