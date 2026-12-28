@@ -187,6 +187,11 @@ export function App() {
     setTab('site');
   };
 
+  function openVoiceSettings() {
+    setTab('settings');
+    requestAnimationFrame(() => document.querySelector('.set-section[aria-label="Voice input"]')?.scrollIntoView());
+  }
+
   function selectTab(next: Tab) {
     setOpenId(null);
     setTab(next);
@@ -243,7 +248,7 @@ export function App() {
         ) : (
           <main>
             {tab === 'site' && (
-              <SitePanel key={active?.origin} active={active} installed={installed} onOpen={openMod} onBrowseGallery={() => setTab('gallery')} onCreate={() => setTab('ai')} />
+              <SitePanel key={active?.origin} active={active} installed={installed} onOpen={openMod} onBrowseGallery={() => setTab('gallery')} onCreate={() => setTab('ai')} onVoiceSettings={openVoiceSettings} />
             )}
             {tab === 'ai' && <ChatPanel active={active} installed={installed} onOpen={openMod} />}
             {tab === 'gallery' && <GalleryPanel active={active} installed={installed} onOpen={openMod} />}

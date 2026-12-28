@@ -244,9 +244,10 @@ only* mode and never ask for approval):
 
 ### Voice input
 
-A mic button in Ask AI, and (Settings → Voice input) in text boxes on every
-site. Click it or press Ctrl+Shift+D (hold to talk, or tap to start and stop);
-Esc discards. It works like T3 Code's voice input, with local models:
+A mic button in Ask AI, and in text boxes on every site once you turn it on under
+**This site → All websites** (or Settings → Voice input). Click it or press
+Ctrl+Shift+D (hold to talk, or tap to start and stop); Esc discards.
+It works like T3 Code's voice input, with local models:
 [Parakeet Unified English 0.6B](https://huggingface.co/nvidia/parakeet-unified-en-0.6b)
 by NVIDIA (CC BY 4.0) with [Silero VAD](https://github.com/snakers4/silero-vad)
 (MIT), both converted by [handy-computer](https://huggingface.co/handy-computer),

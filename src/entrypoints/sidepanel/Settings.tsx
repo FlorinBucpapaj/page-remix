@@ -18,6 +18,7 @@ import { formatBytes, formatCount, formatPercent, resetTraffic, type AiUse } fro
 import { memoryMeter, plus } from './processUsage';
 import { Section, Segments } from './Section';
 import { SpeechModel } from './SpeechModel';
+import { turnOnVoice } from './VoiceCard';
 import { openMicSetup } from '@/lib/voice/client';
 import { connectCompanion } from '@/lib/companion';
 import { browserName, openExtensionDetails, useScriptsStatus } from './Scripts';
@@ -572,12 +573,7 @@ function VoiceSection({ prefs, setPrefs }: { prefs: Prefs; setPrefs: (p: PrefsPa
   const toggle = async (on: boolean) => {
     setNote('');
     if (on) {
-      // must be the first await: the browser only asks during a click
-      const ok = await browser.permissions.request({ origins: ['*://*/*'] }).catch(() => false);
-      if (!ok) return setNote('Page Remix needs access to all sites to add the mic to their text boxes.');
-      await savePrefs({ voiceEverywhere: true });
-      await browser.runtime.sendMessage({ type: 'sync' }).catch(() => {});
-      await browser.runtime.sendMessage({ type: 'voice:inject' }).catch(() => {});
+      if (!(await turnOnVoice())) setNote('Page Remix needs access to all sites to add the mic to their text boxes.');
     } else setPrefs({ voiceEverywhere: false });
   };
   const engine =
