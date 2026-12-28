@@ -20,6 +20,8 @@ try {
   await tab.goto('https://example.com/');
   const long = 'Highlight pull requests waiting for my team’s review';
   const id = await sw.evaluate(async name => {
+    // a fresh install first saves the bundled global mods, which would overwrite these
+    while (!(await chrome.storage.local.get('mods')).mods) await new Promise(r => setTimeout(r, 50));
     const entry = (id, from, title, enabled, parent) => ({
       mod: {id, name:title, format:'sitemod/1', version:'0.1.0', sites:['https://example.com/*'],
         description:'Demo', sources:{}, datasets:{}, ...(id==='mine' ? {icon:'pin'} : {}), ...(parent ? {extends:parent} : {})}, enabled, inputs:{}, from, installedAt:1
@@ -36,7 +38,8 @@ try {
   p.setDefaultTimeout(5000);
   await p.goto(`chrome-extension://${new URL(sw.url()).host}/sidepanel.html?tabId=${id}`);
   const click = name => p.getByRole('button',{name, exact:true}).click();
-  const titles = p.locator('.installed-card .mod-title');
+  // voice input is always listed under All websites; these are the site's own mods
+  const titles = p.locator('.mod-group:has(.mod-filters) .installed-card .mod-title');
   await titles.first().waitFor();
   assert.equal(await p.title(), 'Page Remix');
   assert.ok(await p.locator('.brand img').evaluate(el => el.complete && el.naturalWidth > 0));
@@ -47,6 +50,28 @@ try {
   assert.equal(await p.locator('.installed-group .mod-divider').count(),1);
   assert.equal(await p.locator('.installed-group [data-icon=pin]').count(),1);
   assert.equal(await p.locator('.installed-group [data-icon=default]').count(),2);
+  // Voice input is there without any global mod installed, off until access is granted
+  const voice = p.getByRole('switch',{name:'Voice input'});
+  const voicePref = () => sw.evaluate(async () => !!(await chrome.storage.local.get('prefs')).prefs.voiceEverywhere);
+  assert.match(await p.locator('.mod-group:not(:has(.mod-filters)) summary').first().innerText(),/All websites\s*1/);
+  assert.equal(await voice.getAttribute('aria-checked'),'false');
+  // automation can't click the browser's permission dialog, so its answer is faked
+  await p.evaluate(() => { chrome.permissions.request = async () => false; });
+  await voice.click();
+  await p.getByText('Allow access to all websites to add the mic').waitFor();
+  assert.equal(await voicePref(),false);
+  await p.evaluate(() => { chrome.permissions.request = async () => true; });
+  await voice.click();
+  await p.locator('.mod-switch[aria-label="Voice input"][aria-checked=true]').waitFor();
+  assert.equal(await voicePref(),true);
+  await voice.click();
+  await p.locator('.mod-switch[aria-label="Voice input"][aria-checked=false]').waitFor();
+  assert.equal(await voicePref(),false);
+  if (process.env.SHOT) await p.screenshot({path:process.env.SHOT});
+  await click('Voice input');
+  await p.getByText('Mic button in text boxes on every site').waitFor();
+  assert.ok(await p.getByText('Mic button in text boxes on every site').evaluate(el => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+  await p.getByRole('tab',{name:'This site'}).click();
   await titles.first().hover();
   assert.ok(await p.getByRole('button',{name:'Copy share code'}).first().isVisible());
   assert.ok(await p.getByRole('button',{name:'Download mod file'}).first().isVisible());

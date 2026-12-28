@@ -40,6 +40,7 @@ import { ModIcon } from './ModIcon';
 import { InstallPreview } from './InstallPreview';
 import { RequestRefresh } from './RefreshCard';
 import { RunsCodeBadge } from './Scripts';
+import { VoiceCard } from './VoiceCard';
 import { downloadJson, hostOf, timeAgo } from './util';
 
 const modsForOrigin = (mods: Mod[], origin: string | null) =>
@@ -194,7 +195,7 @@ function GlobalAccess() {
   }, []);
   if (granted !== false) return null;
   return <div className="warn small">
-    Global mods need access to all HTTP and HTTPS websites.
+    Global mods and voice input need access to all HTTP and HTTPS websites.
     <button onClick={async () => {
       if (await browser.permissions.request({ origins: [GLOBAL_PATTERN] }).catch(() => false)) {
         await browser.runtime.sendMessage({ type: 'sync' });
@@ -212,13 +213,16 @@ export function SitePanel({
   onOpen,
   onBrowseGallery,
   onCreate,
+  onVoiceSettings,
 }: {
   active: ActiveTab | null;
   installed: Record<string, InstalledMod>;
   onOpen: (id: string) => void;
   onBrowseGallery: () => void;
   onCreate: () => void;
+  onVoiceSettings: () => void;
 }) {
+  const [prefs] = usePrefs();
   const [preview, setPreview] = useState<Mod | null>(null);
   const pageConflicts = usePageConflicts(active?.origin ?? null);
   const [filter, setFilter] = useState<'All' | 'Enabled' | 'Paused'>('All');
@@ -292,13 +296,12 @@ export function SitePanel({
           <button onClick={onCreate}><IconSpark />Create with AI</button>
         </div>
       ))}
-      {globalMods.length > 0 && (
-        <details className="mod-group installed-group" open>
-          <summary><IconGlobe />All websites <span>{globalMods.reduce((n, im) => n + 1 + addonsOf(im.mod.id).length, 0)}</span><IconChevronDown /></summary>
-          {all.some(im => im.enabled && isGlobal(im.mod)) && <GlobalAccess />}
-          {globalMods.map(im => card(im))}
-        </details>
-      )}
+      <details className="mod-group installed-group" open>
+        <summary><IconGlobe />All websites <span>{globalMods.reduce((n, im) => n + 1 + addonsOf(im.mod.id).length, 1)}</span><IconChevronDown /></summary>
+        {(prefs.voiceEverywhere || all.some(im => im.enabled && isGlobal(im.mod))) && <GlobalAccess />}
+        <VoiceCard on={prefs.voiceEverywhere} onOpen={onVoiceSettings} />
+        {globalMods.map(im => card(im))}
+      </details>
       {suggestions.length > 0 && (
         <details className="mod-group">
           <summary><IconStore />Available for this site <span>{suggestions.length}</span><IconChevronDown /></summary>
