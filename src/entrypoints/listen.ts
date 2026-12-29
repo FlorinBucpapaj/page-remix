@@ -81,6 +81,21 @@ interface Card {
 /** Sites like Twitch and YouTube change the address without loading a new page. */
 const pageId = () => location.pathname + (location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : '');
 
+/** Reddit nests its video inside web components. Limit the shadow search to players
+ * so the once-a-second scan doesn't walk every element in a long feed. */
+function* pageVideos(): Generator<HTMLVideoElement> {
+  yield* document.querySelectorAll('video');
+  function* inside(root: ShadowRoot): Generator<HTMLVideoElement> {
+    for (const child of root.querySelectorAll('*')) {
+      if (child instanceof HTMLVideoElement) yield child;
+      if (child.shadowRoot) yield* inside(child.shadowRoot);
+    }
+  }
+  for (const player of document.querySelectorAll('shreddit-player-2, shreddit-player, reddit-video-player')) {
+    if (player.shadowRoot) yield* inside(player.shadowRoot);
+  }
+}
+
 /** Whether two videos fill the same place on the page: players keep a second one for ads and for switching. */
 function sameSpot(a: HTMLVideoElement, b: HTMLVideoElement): boolean {
   const [p, q] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
@@ -113,7 +128,14 @@ function whatCovers(v: HTMLVideoElement, own: Element): 'window' | 'frame' | nul
   const x = (Math.max(0, r.left) + Math.min(innerWidth, r.right)) / 2;
   const y = (Math.max(0, r.top) + Math.min(innerHeight, r.bottom)) / 2;
   const top = document.elementsFromPoint(x, y).find((e) => e !== own) ?? null;
-  for (let n = top; n && !n.contains(v); n = n.parentElement) if (getComputedStyle(n).position === 'fixed') return 'window';
+  // Hit testing from the document sees the outer shadow host, even in a fixed player.
+  let player: Element = v;
+  let tree = player.getRootNode();
+  while (tree instanceof ShadowRoot) {
+    player = tree.host;
+    tree = player.getRootNode();
+  }
+  for (let n = top; n && !n.contains(player); n = n.parentElement) if (getComputedStyle(n).position === 'fixed') return 'window';
   return top?.tagName === 'IFRAME' ? 'frame' : null;
 }
 
@@ -146,7 +168,8 @@ export default defineUnlistedScript(() => {
    * them: there they show, but can't be clicked.
    */
   function raise() {
-    const full = document.fullscreenElement;
+    let full = document.fullscreenElement;
+    while (full?.shadowRoot?.fullscreenElement) full = full.shadowRoot.fullscreenElement;
     const parent = full && !/^(VIDEO|IFRAME|CANVAS|IMG)$/.test(full.tagName) ? full : document.documentElement;
     if (host.parentNode !== parent) parent.append(host);
     try {
@@ -642,7 +665,7 @@ export default defineUnlistedScript(() => {
         videos.delete(v);
       }
     if (!settings) return;
-    for (const v of document.querySelectorAll('video')) {
+    for (const v of pageVideos()) {
       if (videos.has(v)) continue;
       const r = v.getBoundingClientRect();
       if (r.width >= MIN_W && r.height >= MIN_H) videos.set(v, new VideoUi(v));

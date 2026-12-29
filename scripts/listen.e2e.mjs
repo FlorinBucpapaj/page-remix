@@ -57,7 +57,12 @@ const server = http.createServer((q, r) => {
   if (q.url.endsWith('.wav')) return r.writeHead(200, { 'content-type': 'audio/wav' }).end(readFileSync(path.join(dir, `${name}.wav`)));
   // a strict page: nothing the extension does may depend on the page's own policy
   r.writeHead(200, { 'content-type': 'text/html', 'content-security-policy': "default-src 'none'; media-src 'self'; style-src 'unsafe-inline'" });
-  r.end(`<title>${name}</title><style>body{margin:0;background:#ddd}#player{position:relative}video{background:#223;width:760px;height:428px;display:block}#spare{position:absolute;inset:0;opacity:0;pointer-events:none}</style><div id="player"><video src="/${name}.wav" controls muted></video><video id="spare" muted></video></div>`);
+  const player = `<style>body{margin:0;background:#ddd}#player{position:relative}video{background:#223;width:760px;height:428px;display:block}#spare{position:absolute;inset:0;opacity:0;pointer-events:none}</style><div id="player"><video src="/${name}.wav" controls muted></video><video id="spare" muted></video></div>`;
+  // The second page starts with both videos inside Reddit's fixed viewer, before the first scan.
+  const reddit = `<shreddit-player-2 style="position:fixed;inset:0"><template shadowrootmode="open">
+    <reddit-video-player><template shadowrootmode="open">${player}</template></reddit-video-player>
+  </template></shreddit-player-2>`;
+  r.end(`<title>${name}</title>${name === 'history' ? reddit : player}`);
 }).listen(0, '127.0.0.1');
 await new Promise((ok) => server.once('listening', ok));
 const base = `http://localhost:${server.address().port}`;
@@ -137,7 +142,7 @@ try {
       await p.mouse.move(300, 201);
     }
     await button.click();
-    await p.evaluate(() => void document.querySelector('video').play());
+    await p.locator('video').first().evaluate((v) => v.play());
   }
   step('listening to both');
   const state = (n) => sw.evaluate(async (k) => (await chrome.storage.session.get(k))[k], `listen:${ids[n]}`);
