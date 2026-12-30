@@ -141,7 +141,13 @@ try {
       await p.waitForTimeout(1100);
       await p.mouse.move(300, 201);
     }
-    await button.click();
+    if (n === 'history') {
+      // Fullscreen the Reddit host itself. Its shadow tree has no slot for overlays.
+      await p.locator('shreddit-player-2').evaluate((host) => host.requestFullscreen());
+      await p.waitForFunction(() => document.fullscreenElement !== null);
+      await p.mouse.move(301, 201);
+    }
+    await button.click({ timeout: 5000 });
     await p.locator('video').first().evaluate((v) => v.play());
   }
   step('listening to both');
@@ -166,6 +172,14 @@ try {
   assert.ok(![...a.items, ...b.items].some((i) => /pizza|song|microphone|watching/i.test(i.text)), 'small talk is left out');
   assert.equal(a.items[0].about?.title, 'space', 'items know which video they are from');
   step(`found: ${[...a.items, ...b.items].map((i) => `${i.kind} "${i.text}"`).join(', ')}`);
+
+  const reddit = pages.history;
+  const claim = box(reddit).locator('.card').filter({ hasText: /Great Wall|eight minutes/i }).first();
+  await claim.getByRole('button', { name: 'Dismiss' }).click({ timeout: 5000 });
+  await reddit.evaluate(() => document.exitFullscreen());
+  await reddit.waitForFunction(() => document.querySelector('[data-page-remix-listen]')?.parentNode === document.documentElement);
+  await box(reddit).getByRole('button', { name: 'Listening' }).waitFor({ timeout: 5000 });
+  step('Reddit fullscreen: started listening, dismissed a claim and kept listening after exit');
 
   const first = pages.space;
   await first.bringToFront();

@@ -170,7 +170,9 @@ export default defineUnlistedScript(() => {
   function raise() {
     let full = document.fullscreenElement;
     while (full?.shadowRoot?.fullscreenElement) full = full.shadowRoot.fullscreenElement;
-    const parent = full && !/^(VIDEO|IFRAME|CANVAS|IMG)$/.test(full.tagName) ? full : document.documentElement;
+    // Reddit can fullscreen the custom element itself. Without a default slot,
+    // children appended to its light DOM never render, even as popovers.
+    const parent = full && !/^(VIDEO|IFRAME|CANVAS|IMG)$/.test(full.tagName) ? full.shadowRoot ?? full : document.documentElement;
     if (host.parentNode !== parent) parent.append(host);
     try {
       if (host.matches(':popover-open')) host.hidePopover();
