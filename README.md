@@ -188,6 +188,22 @@ claim model is [mdeberta-v3-base_claim-detection](https://huggingface.co/Nithiwa
 (MIT) converted to int8 ONNX: `claims.int8.onnx` and `tokenizer.json` in
 `~/.page-remix/speech/claims`.
 
+A decision model that llama-server can't serve by itself can run in a worker of your own:
+describe it in `~/.page-remix/decision/worker.json` (format and protocol: top of
+`companion/decision.mjs`). It is used instead of the GGUF while its files exist. With
+`"preferred": true` it also finds the claims until you pick a detector in the panel; your
+pick always wins. `"claimCutoff"` replaces the cutoff chosen for d3-mini. Delete the file
+to go back.
+
+Every question costs the local decision model a full pass over the transcript part, so the
+companion asks only what it needs: nothing about claims or questions while they are turned
+off, and one question for a sentence that was said more than once in a batch (exactly the
+same text). The model still reads every sentence in order, and nothing is remembered between
+batches. While both kinds are off it isn't loaded or asked at all. What you turn on while it
+answers is asked about the same sentences too.
+`node scripts/benchmark-decision-calls.mjs [other companion folder]` counts the questions
+with a stand-in model, before and after a change.
+
 Limits: English only (other languages are noticed and skipped). Copy-protected
 videos and videos a site loads from another domain without permission can't be
 heard. If only the bare video element is fullscreen, cards show but can't be

@@ -44,6 +44,7 @@ export function companionOptions(p: ListenPrefs) {
   const agent = p.detector === 'claude' || p.detector === 'codex' ? p.detector : null;
   return {
     detector: p.detector,
+    chosen: p.detectorChosen,
     model: agent ? p.pickModel[agent] ?? PICK_DEFAULTS[agent] : null,
     effort: agent ? 'low' : null,
     everySeconds: p.everySeconds,

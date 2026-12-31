@@ -58,6 +58,8 @@ export interface InstalledMod {
 export interface ListenPrefs {
   /** what picks claims and questions out of the transcript */
   detector: 'claude' | 'codex' | 'jev' | 'local' | 'decision';
+  /** the user picked it. Until then, a local model the companion is set up to prefer is used instead. */
+  detectorChosen: boolean;
   /** model of the Claude or ChatGPT login used for picking (null: the default small one) */
   pickModel: { claude: string | null; codex: string | null };
   /** seconds of speech collected before a subscription model is asked */
@@ -90,6 +92,7 @@ export const LISTEN_RANGES = { everySeconds: [10, 120], cardSeconds: [0, 120], a
 
 export const DEFAULT_LISTEN: ListenPrefs = {
   detector: 'claude',
+  detectorChosen: false,
   pickModel: { claude: null, codex: null },
   everySeconds: 20,
   start: 'button',
@@ -148,6 +151,8 @@ function normalizeListen(r: Partial<ListenPrefs> = {}): ListenPrefs {
   const name = (v: unknown) => (typeof v === 'string' && /^[A-Za-z0-9._:-]{1,80}$/.test(v) ? v : null);
   return {
     detector: one(r.detector, ['claude', 'codex', 'jev', 'local', 'decision'], d.detector),
+    // older versions didn't note it: anything but the default was picked
+    detectorChosen: typeof r.detectorChosen === 'boolean' ? r.detectorChosen : one(r.detector, ['codex', 'jev', 'local', 'decision'], d.detector) !== d.detector,
     pickModel: { claude: name(r.pickModel?.claude), codex: name(r.pickModel?.codex) },
     everySeconds: clamp(r.everySeconds, LISTEN_RANGES.everySeconds, d.everySeconds),
     start: one(r.start, ['button', 'auto'], d.start),

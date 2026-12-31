@@ -10,7 +10,8 @@
  * are never written to disk.
  *
  * Protocol (on the same native port as everything else):
- *   -> {type:'listenStart', id, options: {detector, model, effort, everySeconds, claims, questions}}
+ *   -> {type:'listenStart', id, options: {detector, chosen, model, effort, everySeconds, claims, questions}}
+ *        chosen: false when the user never picked a detector: a preferred local model is used then (decision.mjs)
  *        <- {type:'listen', id, event:'ready'}
  *   -> {type:'listenOptions', id, options}         change them while listening
  *   -> {type:'listenAudio', id, pcm, flush?}       pcm: base64 of 16 kHz mono Int16; flush: the video paused or jumped
@@ -36,7 +37,7 @@ import {
   around, checkPrompt, checkSystem, explainFailure, maskSwearing, NoAnswer, ENGLISH_SHARE, ENGLISH_WORDS, englishShare, decisionPicks, decisionRequest, isQuestion, jevPicks, jevRequest, parseCheck, parsePicks,
   localPicks, PICK_SYSTEM, pickPrompt, sameItem, splitSentences, wordCount,
 } from './listen-text.mjs';
-import { askDecision, decisionModel, stopDecision, warmDecision } from './decision.mjs';
+import { askDecision, decisionInfo, stopDecision, warmDecision } from './decision.mjs';
 import { claimsDir } from './speech.mjs';
 
 const KEY_FILE = path.join(os.homedir(), '.page-remix', 'typesafe-key');
@@ -53,7 +54,8 @@ function jevKey() {
 
 /** For hello: what the detectors need. Says where a key was found, never the key. */
 export function listenInfo() {
-  return { local: !!claimsDir(), decision: decisionModel(), jevKey: fs.existsSync(KEY_FILE) ? 'saved' : process.env.TYPESAFE_API_KEY ? 'environment' : null };
+  const decision = decisionInfo();
+  return { local: !!claimsDir(), decision: decision?.name ?? null, preferred: decision?.preferred ? 'decision' : null, jevKey: fs.existsSync(KEY_FILE) ? 'saved' : process.env.TYPESAFE_API_KEY ? 'environment' : null };
 }
 
 function saveKey(key) {
@@ -170,9 +172,9 @@ export function sweep(workdir, olderThanMs = 5 * 60_000) {
 
 /**
  * @param deps shellArgs, kill, workdir: from host.mjs; ready: waits until the CLIs can be found; worker: {start, request} from speech.mjs;
- *   ask, fetch, decide: replaced in tests
+ *   ask, fetch, decide, decision, warm: replaced in tests (the real warm loads the model)
  */
-export function createListener({ send, shellArgs, kill, workdir, worker, ready = async () => {}, ask, fetch: doFetch = globalThis.fetch, decide = askDecision, now = Date.now }) {
+export function createListener({ send, shellArgs, kill, workdir, worker, ready = async () => {}, ask, fetch: doFetch = globalThis.fetch, decide = askDecision, decision = decisionInfo, warm = warmDecision, now = Date.now }) {
   /** running CLI calls: child -> what it is for */
   const children = new Map();
   /** removes the files of a running call */
@@ -269,10 +271,35 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ready =
     return jevPicks((await res.json()).answers, lines);
   }
 
+  /**
+   * Asks only about what the user wants to see. That can change while the model answers: what was turned
+   * off is ignored then, and what was turned on is asked too, or these sentences would be skipped.
+   * @returns the picks, or null when there was nothing to ask
+   */
+  async function pickDecision(v, lines, before) {
+    const answers = {};
+    const asked = { claims: false, questions: false };
+    let calls = 0;
+    // at most two rounds: each one asks a kind that wasn't asked yet
+    while (!calls || (videos.get(v.id) === v && v.options.detector === 'decision')) {
+      const kinds = { claims: v.options.claims && !asked.claims, questions: v.options.questions && !asked.questions };
+      if (!kinds.claims && !kinds.questions) break;
+      asked.claims ||= kinds.claims;
+      asked.questions ||= kinds.questions;
+      const request = decisionRequest(lines, before, kinds);
+      if (!Object.keys(request.questions).length) break;
+      calls++;
+      Object.assign(answers, await decide(request));
+    }
+    if (!calls) return null;
+    return decisionPicks(answers, lines, decision()?.claimCutoff, { claims: asked.claims && v.options.claims, questions: asked.questions && v.options.questions });
+  }
+
+  /** @returns the picks, or null when no detector had to be asked */
   async function pick(v, lines, before) {
     const { detector, model, effort } = v.options;
     if (detector === 'jev') return pickJev(lines, before);
-    if (detector === 'decision') return decisionPicks(await decide(decisionRequest(lines, before)), lines);
+    if (detector === 'decision') return pickDecision(v, lines, before);
     if (detector === 'local') {
       const dir = claimsDir();
       if (!dir) throw new Error('The local claim model isn’t installed. Choose another detector in the mod’s settings.');
@@ -309,6 +336,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ready =
   function readOptions(o = {}) {
     const x = { ...OPTIONS, ...o };
     if (!['claude', 'codex', 'jev', 'local', 'decision'].includes(x.detector)) throw new Error('Unknown detector');
+    if (x.chosen === false && decision()?.preferred) x.detector = 'decision';
     x.everySeconds = Math.min(120, Math.max(5, Number(x.everySeconds) || 20));
     return x;
   }
@@ -341,12 +369,18 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ready =
     const batch = lines.map((l) => l.text);
     if (!batch.length) return;
     v.busy = true;
+    const lastPick = v.lastPick;
     v.lastPick = now();
     const before = v.done.slice(-4);
     try {
       // a couple of words can't be a claim, and asking about them only costs time
       const worth = batch.some((s) => wordCount(s) >= 4);
       const picks = worth ? await pick(v, batch, before) : [];
+      if (!picks) {
+        // no call was made: that neither proves a failing detector works again nor restarts its pause
+        v.lastPick = lastPick;
+        return;
+      }
       if (v.failures) tell(v, 'problem', { message: '' });
       v.failures = 0;
       const items = [];
@@ -408,6 +442,10 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ready =
     stop(v.id);
   }
 
+  const usesDecision = (o) => o.detector === 'decision' && (o.claims || o.questions);
+  /** Loads the model before the first sentences. A failure is reported with them. */
+  const warmUp = () => void warm().catch(() => {});
+
   function start(id, options) {
     stop(id);
     const v = { id, options: readOptions(options), waiting: [], done: [], log: [], recent: [], words: '', english: true, busy: false, failures: 0, lastPick: 0, queued: 0, timer: undefined };
@@ -416,7 +454,7 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ready =
       if (videos.get(id) !== v) return;
       await worker.start();
       await worker.request({ kind: 'phraseOpen', sid: id });
-      if (v.options.detector === 'decision') void warmDecision().catch(() => {}); // a failure is reported with the first sentences
+      if (usesDecision(v.options)) warmUp(); // not while claims and questions are both off
       tell(v, 'ready');
     }).catch((e) => fail(v, e));
   }
@@ -508,8 +546,11 @@ export function createListener({ send, shellArgs, kill, workdir, worker, ready =
         case 'listenOptions': {
           const v = videos.get(id);
           if (v) {
+            const old = v.options;
             v.options = readOptions(m.options);
             v.failures = 0;
+            // it wasn't loaded at the start, because nothing was wanted from it
+            if (old.detector === 'decision' && !usesDecision(old) && usesDecision(v.options)) warmUp();
             schedule(v);
           }
           return;

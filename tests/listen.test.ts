@@ -191,7 +191,7 @@ describe('listener', () => {
       return Object.fromEntries(ids.map((id) => [id, { noul: 0.1 }]));
     };
     const worker = { start: async () => ({}), request: async (m: any) => (m.kind === 'phraseFeed' ? { phrases: phrases.splice(0) } : {}) };
-    listener = createListener({ send: (m: any) => sent.push(m), shellArgs: (a: any) => a, kill: vi.fn(), workdir: '.', worker, ask, decide });
+    listener = createListener({ send: (m: any) => sent.push(m), shellArgs: (a: any) => a, kill: vi.fn(), workdir: '.', worker, ask, decide, warm: async () => {} });
     listener.handle({ type: 'listenStart', id: 'a', options: { detector: 'decision' } });
     await settle();
     await say('a', Array.from({ length: 14 }, (_, i) => `This is the sentence number ${i} about the moon.`).join(' '));

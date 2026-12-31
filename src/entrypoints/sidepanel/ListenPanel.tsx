@@ -19,7 +19,7 @@ interface Companion {
   state: 'checking' | 'missing' | 'old' | 'ready';
   agents: Agent[];
   speech?: { available: boolean; reason?: string; model?: string; download?: number };
-  listen?: { local: boolean; decision?: string | null; jevKey: 'saved' | 'environment' | null };
+  listen?: { local: boolean; decision?: string | null; preferred?: 'decision' | null; jevKey: 'saved' | 'environment' | null };
 }
 
 function useCompanion() {
@@ -31,7 +31,7 @@ function useCompanion() {
     p.onMessage.addListener((m: any) => {
       if (closed) return;
       if (m.type === 'hello') set({ state: m.listen ? 'ready' : 'old', agents: m.agents ?? [], speech: m.speech, listen: m.listen });
-      else if (m.type === 'listenInfo') set((x) => ({ ...x, listen: { local: m.local, decision: m.decision, jevKey: m.jevKey } }));
+      else if (m.type === 'listenInfo') set((x) => ({ ...x, listen: { local: m.local, decision: m.decision, preferred: m.preferred, jevKey: m.jevKey } }));
     });
     p.onDisconnect.addListener(() => {
       void browser.runtime.lastError;
@@ -229,6 +229,8 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
           : '';
 
   const local = companion.state === 'ready' ? companion.listen : null;
+  /** the companion decides the same way (readOptions in listen.mjs) */
+  const detector = !l.detectorChosen && local?.preferred ? local.preferred : l.detector;
   return (
     <div className="listen-panel">
       {trouble && <p className="warn small">{trouble}</p>}
@@ -297,20 +299,20 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
         <Choice
           name="listen-detector"
           label="Found by"
-          value={l.detector}
-          onChange={(detector) => set({ detector })}
+          value={detector}
+          onChange={(detector) => set({ detector, detectorChosen: true })}
           options={[
             { id: 'claude', label: 'Claude, small model', tag: missing('claude') ? 'Not found' : 'Your plan', disabled: missing('claude'), hint: missing('claude') ? 'Claude Code was not found on this computer.' : 'Rewrites each claim so it reads well.' },
             { id: 'codex', label: 'ChatGPT, small model', tag: missing('codex') ? 'Not found' : 'Your plan', disabled: missing('codex'), hint: missing('codex') ? 'Codex was not found on this computer.' : 'Like Claude, but slower to answer.' },
             { id: 'jev', label: 'Decision model (TypeSafe Jev)', tag: '1¢ an hour', hint: 'The quickest online option. Shows sentences as they were said.' },
-            { id: 'decision', label: 'On this computer, decision model', tag: local && !local.decision ? 'Not installed' : 'Free', disabled: !!local && !local.decision, hint: 'The transcript stays here until you check something. Uses the graphics card while it listens.' },
+            { id: 'decision', label: 'On this computer, decision model', tag: local && !local.decision ? 'Not installed' : 'Free', disabled: !!local && !local.decision, hint: `The transcript stays here until you check something. Uses the graphics card while it listens.${local?.decision ? ` Model: ${local.decision}.` : ''}` },
             { id: 'local', label: 'On this computer, small model', tag: local && !local.local ? 'Not installed' : 'Free', disabled: !!local && !local.local, hint: 'Also private. Needs no graphics card, but misses more claims.' },
           ]}
         />
-        {l.detector === 'jev' && companion.state === 'ready' && <KeyField found={companion.listen?.jevKey ?? null} onSave={companion.saveKey} />}
-        {(l.detector === 'claude' || l.detector === 'codex') && (
+        {detector === 'jev' && companion.state === 'ready' && <KeyField found={companion.listen?.jevKey ?? null} onSave={companion.saveKey} />}
+        {(detector === 'claude' || detector === 'codex') && (
           <div className="set-grid">
-            <ModelSelect label="Model" id={l.detector} agent={agent(l.detector)} value={l.pickModel[l.detector]} onChange={(m) => set({ pickModel: { ...l.pickModel, [l.detector]: m } })} />
+            <ModelSelect label="Model" id={detector} agent={agent(detector)} value={l.pickModel[detector]} onChange={(m) => set({ pickModel: { ...l.pickModel, [detector]: m } })} />
             <Amount label="Ask it every" unit="seconds" value={l.everySeconds} range={LISTEN_RANGES.everySeconds} onChange={(everySeconds) => set({ everySeconds })} />
             <p className="small muted set-hint">Questions are sent sooner. A longer wait uses less of your plan.</p>
           </div>
@@ -395,7 +397,7 @@ export function ListenPanel({ active, enabled }: { active: ActiveTab | null; ena
 
       <p className="small muted listen-foot">
         The sound is turned into text on this computer and never saved.{' '}
-        {l.detector === 'local' || l.detector === 'decision' ? 'Only what you check is sent to the model you chose, with the words around it and the video’s title and channel.' : 'The text is sent to the model that finds claims. What you check goes to the model that answers, with the words around it and the video’s title and channel.'}
+        {detector === 'local' || detector === 'decision' ? 'Only what you check is sent to the model you chose, with the words around it and the video’s title and channel.' : 'The text is sent to the model that finds claims. What you check goes to the model that answers, with the words around it and the video’s title and channel.'}
       </p>
     </div>
   );

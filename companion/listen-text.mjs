@@ -141,29 +141,49 @@ export function jevPicks(answers, lines) {
 export const DECISION_CLAIM = 0.88;
 export const DECISION_QUESTION = 0.5;
 
+const BOTH = { claims: true, questions: true };
+
 /**
- * One question per sentence. The open models answer Jev's "is it a checkable
+ * The id of the question about a sentence, or null when there is nothing to ask. Every question costs
+ * the model a full pass over the transcript, so a sentence said twice in a batch shares one: the state
+ * is the same for both, and so is the answer.
+ */
+function decisionId(lines, line, kinds) {
+  const question = isQuestion(line);
+  if (wordCount(line) < 4 || !(question ? kinds.questions : kinds.claims)) return null;
+  return `${question ? 'ask' : 'fact'}${lines.indexOf(line)}`;
+}
+
+/**
+ * One question per different sentence. The open models answer Jev's "is it a checkable
  * fact" well, but the two others poorly: combining all three made them worse,
  * and one question takes a third of the time.
+ *
+ * `kinds`: which of {claims, questions} to ask about. The state always holds every sentence in order.
+ * `questions` can come back empty, and models refuse that: don't send it.
  */
-export function decisionRequest(lines, before = []) {
+export function decisionRequest(lines, before = [], kinds = BOTH) {
   const all = jevRequest(lines, before);
   const questions = {};
-  lines.forEach((line, i) => {
-    if (wordCount(line) < 4) return;
-    const id = `${isQuestion(line) ? 'ask' : 'fact'}${i}`;
-    questions[id] = all.questions[id];
-  });
+  for (const line of lines) {
+    const id = decisionId(lines, line, kinds);
+    if (id) questions[id] = all.questions[id];
+  }
   return { state: all.state, questions };
 }
 
-export function decisionPicks(answers, lines) {
-  return lines.flatMap((said, i) => {
-    if (wordCount(said) < 4) return [];
+/**
+ * `claimCutoff`: for a model whose chances run higher or lower than d3-mini's.
+ * `kinds`: as for decisionRequest; every sentence of these kinds must have its answer.
+ */
+export function decisionPicks(answers, lines, claimCutoff = DECISION_CLAIM, kinds = BOTH) {
+  return lines.flatMap((said) => {
+    const id = decisionId(lines, said, kinds);
+    if (!id) return [];
     const question = isQuestion(said);
-    const p = answers?.[`${question ? 'ask' : 'fact'}${i}`]?.noul;
+    const p = answers?.[id]?.noul;
     if (typeof p !== 'number') throw new Error('The local decision model sent an incomplete answer.');
-    return p >= (question ? DECISION_QUESTION : DECISION_CLAIM) ? [{ kind: question ? 'question' : 'claim', text: tidy(said), said }] : [];
+    return p >= (question ? DECISION_QUESTION : claimCutoff) ? [{ kind: question ? 'question' : 'claim', text: tidy(said), said }] : [];
   });
 }
 
